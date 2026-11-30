@@ -9,7 +9,7 @@ import MaintenanceCore
 ///
 /// It reads with GraphQL queries only and has no write path. A refresh takes two steps: a light search
 /// per owner finds the dependency updates, then their details are fetched by id (ADR 0013).
-public struct GitHubAdapter: PlatformAdapter, RateLimitReporting {
+public struct GitHubAdapter: PlatformAdapter, RateLimitReporting, OwnerDiscovering, DiagnosticsReporting {
     public static let defaultHost = "github.com"
 
     public let platform: Platform = .gitHub
@@ -60,6 +60,17 @@ public struct GitHubAdapter: PlatformAdapter, RateLimitReporting {
         return AccountInfo(login: viewer.login, displayName: viewer.name)
     }
 
+    /// The account and every organisation it is a member of, the account first.
+    public func discoverOwners() async throws -> [String] {
+        let viewer = try await client.run(Queries.viewer, as: ViewerPayload.self).payload.viewer
+        return [viewer.login] + (viewer.organizations?.nodes ?? []).compactMap { $0?.login }
+    }
+
+    /// The scopes of the token, as GitHub reported them with the last answer. `nil` for fine-grained tokens.
+    public func tokenScopes() async -> [String]? {
+        await client.tokenScopes
+    }
+
     public func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
         var diagnostics = Diagnostics()
         let startCount = await client.requestCount
@@ -81,7 +92,7 @@ public struct GitHubAdapter: PlatformAdapter, RateLimitReporting {
 
         diagnostics.updatePullRequests = updates.count
         diagnostics.requestCount = await client.requestCount - startCount
-        diagnostics.tokenScopes = await client.tokenScopes
+        diagnostics.tokenCanWrite = TokenScopes.canWrite(await client.tokenScopes)
         await notes.store(diagnostics)
         return updates
     }
@@ -145,27 +156,16 @@ public struct GitHubAdapter: PlatformAdapter, RateLimitReporting {
     }
 
     /// What the last refresh found out, for the Diagnostics panel. Contains no token and no pull request body.
-    public func lastDiagnostics() async -> Diagnostics? {
+    public func refreshDiagnostics() async -> RefreshDiagnostics? {
         await notes.diagnostics
     }
 
-    public struct Diagnostics: Hashable, Sendable {
-        /// The owners that were searched.
-        public var owners: [String] = []
-        public var requestCount = 0
-        /// All open pull requests the search found, updates or not.
-        public var fetchedPullRequests = 0
-        public var updatePullRequests = 0
-        /// Pull requests that were dropped because their data was malformed or pointed to another host.
-        public var skippedPullRequests = 0
-        /// `false` when the alerts could not be read; the `security` label is the fallback then.
-        public var securityAlertsReadable: Bool?
-        /// Messages of errors that GitHub sent together with data, for example for an organisation that
-        /// requires single sign-on.
-        public var partialErrors: [String] = []
-        /// The scopes of a classic token, as GitHub reports them. `nil` for fine-grained tokens.
-        public var tokenScopes: [String]?
+    /// The same under its earlier name.
+    public func lastDiagnostics() async -> RefreshDiagnostics? {
+        await notes.diagnostics
     }
+
+    public typealias Diagnostics = RefreshDiagnostics
 
     private actor Notes {
         var diagnostics: Diagnostics?

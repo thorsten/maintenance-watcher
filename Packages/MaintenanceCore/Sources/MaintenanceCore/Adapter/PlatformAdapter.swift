@@ -80,3 +80,38 @@ public enum AdapterError: Error, Hashable, Sendable {
     case network
     case unexpected(String)
 }
+
+/// Adapters that can list the owners a refresh would search by default: the account itself and the
+/// organisations it is a member of. Settings uses it to offer each owner as a switch (F1).
+public protocol OwnerDiscovering: Sendable {
+    func discoverOwners() async throws -> [String]
+}
+
+/// What a refresh found out besides the list, for the Diagnostics panel. Platform-neutral; it contains
+/// no token and no pull request body.
+public struct RefreshDiagnostics: Hashable, Sendable {
+    /// The owners that were searched.
+    public var owners: [String] = []
+    public var requestCount = 0
+    /// All open pull requests the search found, updates or not.
+    public var fetchedPullRequests = 0
+    public var updatePullRequests = 0
+    /// Pull requests that were dropped because their data was malformed or pointed to another host.
+    public var skippedPullRequests = 0
+    /// `false` when security alerts could not be read; the `security` label is the fallback then.
+    /// `nil` when there was nothing to read.
+    public var securityAlertsReadable: Bool?
+    /// Messages of errors that the platform sent together with data, for example for an organisation
+    /// that requires single sign-on.
+    public var partialErrors: [String] = []
+    /// Whether the token could also write. `nil` when the platform does not say.
+    public var tokenCanWrite: Bool?
+
+    public init() {}
+}
+
+/// Adapters that can explain their last refresh.
+public protocol DiagnosticsReporting: Sendable {
+    /// `nil` until the first successful refresh.
+    func refreshDiagnostics() async -> RefreshDiagnostics?
+}
