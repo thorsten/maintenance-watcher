@@ -22,7 +22,10 @@ enum DependabotParser {
             }
         }
         return entries.map { entry in
-            let change = changes.byName[entry.name]
+            // Dependabot names a Maven package `group:artifact` in the metadata but `artifact` in its text.
+            // With one package on each side they can only mean the same change.
+            let onlyChange = entries.count == 1 && changes.ordered.count == 1 ? changes.ordered.first : nil
+            let change = changes.byName[entry.name] ?? onlyChange
             return ParsedUpdate(
                 update: PackageUpdate(
                     ecosystem: ecosystem,

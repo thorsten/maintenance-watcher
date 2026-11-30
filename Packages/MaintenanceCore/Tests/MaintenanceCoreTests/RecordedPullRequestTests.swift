@@ -154,6 +154,32 @@ struct RecordedPullRequestTests {
         #expect(pullRequest.updateType == .major)
     }
 
+    @Test("Dependabot: a Maven package is named differently in metadata and text")
+    func dependabotMavenName() throws {
+        let message = """
+            Bump gson from 2.8.5 to 2.8.9
+
+            Bumps [gson](https://github.com/google/gson) from 2.8.5 to 2.8.9.
+
+            ---
+            updated-dependencies:
+            - dependency-name: com.google.code.gson:gson
+              dependency-type: direct:production
+            ...
+            """
+        let snapshot = Fixtures.snapshot(
+            title: "Bump gson from 2.8.5 to 2.8.9", author: "dependabot", headBranch: "dependabot/maven/gson-2.8.9",
+            commitMessages: [message]
+        )
+        let pullRequest = try #require(PullRequestClassifier.classify(snapshot))
+
+        #expect(
+            pullRequest.updates == [
+                PackageUpdate(ecosystem: "maven", name: "com.google.code.gson:gson", from: "2.8.5", to: "2.8.9")
+            ])
+        #expect(pullRequest.updateType == .patch)
+    }
+
     @Test("Renovate: a digest row and the stated update type")
     func renovateDigestTable() throws {
         let body = """
