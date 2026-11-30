@@ -8,7 +8,7 @@ Maintenance Watcher is a read-only macOS menu bar app that shows every open depe
 
 ## Hard boundaries
 
-- **The app never writes to a hosting platform.** No GraphQL mutation and no REST call other than GET may appear in the code base. `PlatformAdapter` has no write methods and must not get any. `scripts/check-read-only.sh` checks this.
+- **The app never writes to a hosting platform.** No GraphQL mutation and no REST write may appear in the code base. GraphQL reads use POST; that method is set in exactly one place, the GraphQL client, which sends only the query documents in `Queries.swift`. `PlatformAdapter` has no write methods and must not get any. `scripts/check-read-only.sh` and the adapter's `ReadOnlyTests` check this.
 - **Platform knowledge lives only in adapters.** The core and the UI use the domain model and nothing else.
 - **`MaintenanceCore` imports neither AppKit nor SwiftUI.** Foundation only. It must build and pass `swift test` on Linux.
 - **Tokens never reach logs, error messages, settings files or the UI.**
@@ -20,7 +20,7 @@ Maintenance Watcher is a read-only macOS menu bar app that shows every open depe
 | Path | What belongs there |
 | --- | --- |
 | `Packages/MaintenanceCore/Sources/MaintenanceCore` | Domain model, `PlatformAdapter` protocol, classification, parsing, sorting, counter, change detection, mock adapter. Foundation only. |
-| `Packages/MaintenanceCore/Sources/GitHubAdapter` | The GitHub adapter. Sibling targets for other platforms come later. |
+| `Packages/MaintenanceCore/Sources/GitHubAdapter` | The GitHub adapter: GraphQL queries (recorded in `docs/GITHUB-QUERIES.md`), mapping, error handling. Sibling targets for other platforms come later. |
 | `Packages/MaintenanceCore/Tests` | Unit tests and fixtures: recorded pull requests in `MaintenanceCoreTests/Fixtures`, later recorded API responses. |
 | `App/Sources` | The app target: menu bar item, popover, view models, later settings, keychain, scheduler, notifications, updater. No business logic. |
 | `AppTests` | View model tests, driven by the mock adapter. |
@@ -56,7 +56,7 @@ xcodebuild -project MaintenanceWatcher.xcodeproj -scheme MaintenanceWatcher \
 # Mock mode: fixed sample list, no network
 open -n "build/DerivedData/Build/Products/Debug/Maintenance Watcher.app" --args --mock
 
-# Live mode: the GitHub adapter is a placeholder until M2 and reports an error line
+# Live mode: reads the token from `gh auth token` and queries GitHub (read-only)
 open -n "build/DerivedData/Build/Products/Debug/Maintenance Watcher.app"
 ```
 
@@ -75,7 +75,8 @@ swift format format --in-place --recursive App AppTests Packages   # apply forma
 ## Working rules
 
 - Test-first for core logic. Table-driven tests with real-world inputs.
-- Fixtures instead of live calls in tests. No test touches the network.
+- Fixtures instead of live calls in tests. No test touches the network or reads a real token.
+- Verify every GraphQL field against the live schema before use, and keep `docs/GITHUB-QUERIES.md` in step with `Queries.swift`.
 - One milestone at a time, in the order of the specification. Do not start a milestone before the previous one passes its checks.
 - An ADR in `docs/adr` for every decision that changes or completes the specification.
 - Dependencies come through Swift Package Manager only and are pinned. Sparkle is the only expected runtime dependency; another one needs an ADR.

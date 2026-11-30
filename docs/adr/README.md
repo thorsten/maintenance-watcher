@@ -16,3 +16,5 @@ Each record has: Status, Context, Decision, Consequences.
 | [0008](0008-list-order-and-ignore-list.md) | Order of repository groups, and what the ignore list hides |
 | [0009](0009-snapshot-and-parsing.md) | Adapters deliver snapshots; the core classifies and parses |
 | [0010](0010-change-detection.md) | Change detection for notifications |
+| [0011](0011-github-adapter.md) | GitHub adapter: token, read-only with GraphQL, alerts, errors |
+| [0012](0012-renovate-onboarding.md) | Renovate's onboarding pull request is not a dependency update |

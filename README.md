@@ -2,7 +2,7 @@
 
 A read-only macOS menu bar app that shows every open dependency-update pull request across your repositories, and how many of them wait for your review.
 
-> **Status: milestone M1 (core).** The core classifies, parses, sorts and counts dependency-update pull requests and detects changes for notifications, all tested against recorded pull requests. The app still shows mock data: it does not talk to GitHub yet, and there is no release to install.
+> **Status: milestone M2 (GitHub adapter).** The app reads your open dependency-update pull requests from GitHub through the GitHub CLI login and shows the counter and the list. Opening a pull request, scheduled refresh, settings and notifications are not built yet, and there is no release to install.
 
 ## What it will do
 
@@ -37,11 +37,12 @@ xcodegen generate
 open MaintenanceWatcher.xcodeproj
 ```
 
-Start with mock data, without any network access:
+Build and start. Without arguments the app reads your token from `gh auth token` and queries GitHub, read-only. With `--mock` it shows a fixed sample list and needs no network:
 
 ```sh
 xcodebuild -project MaintenanceWatcher.xcodeproj -scheme MaintenanceWatcher \
   -destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData build
+open -n "build/DerivedData/Build/Products/Debug/Maintenance Watcher.app"
 open -n "build/DerivedData/Build/Products/Debug/Maintenance Watcher.app" --args --mock
 ```
 
