@@ -38,6 +38,8 @@ Maintenance Watcher has its own key pair. Do not reuse the key of another app.
 
 Repository Settings > Pages > Build and deployment > Source: **GitHub Actions**. The site appears at <https://thorsten.github.io/maintenance-watcher/>, the update feed at `…/appcast.xml`.
 
+The `github-pages` environment accepts deployments from `main` only. Leave it that way: after a release the Release workflow starts the Pages workflow on `main`, which takes the feed from the new release.
+
 ### 4. The Homebrew tap
 
 Create the repository `thorsten/homebrew-tap`. Create a fine-grained token with **Contents: read and write on that repository only** and store it as the secret `HOMEBREW_TAP_TOKEN`. This is the release workflow's write access; the app itself never writes to a hosting platform.
