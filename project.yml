@@ -1,0 +1,71 @@
+# The Xcode project is generated from this file: run `xcodegen generate`.
+# MaintenanceWatcher.xcodeproj is not committed (see docs/adr/0003).
+name: MaintenanceWatcher
+
+options:
+  minimumXcodeGenVersion: "2.40.0"
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    SWIFT_TREAT_WARNINGS_AS_ERRORS: YES
+    GCC_TREAT_WARNINGS_AS_ERRORS: YES
+    # Apple silicon only.
+    ARCHS: arm64
+    MARKETING_VERSION: "0.0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    # No signing identity before milestone M5. "-" signs ad hoc, which needs no certificate.
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+
+packages:
+  MaintenanceCore:
+    path: Packages/MaintenanceCore
+
+targets:
+  MaintenanceWatcher:
+    type: application
+    platform: macOS
+    sources:
+      - path: App/Sources
+    dependencies:
+      - package: MaintenanceCore
+        product: MaintenanceCore
+      - package: MaintenanceCore
+        product: GitHubAdapter
+    settings:
+      base:
+        PRODUCT_NAME: Maintenance Watcher
+        PRODUCT_MODULE_NAME: MaintenanceWatcher
+        PRODUCT_BUNDLE_IDENTIFIER: info.rinne.maintenance-watcher
+        ENABLE_HARDENED_RUNTIME: YES
+        GENERATE_INFOPLIST_FILE: YES
+        INFOPLIST_KEY_CFBundleDisplayName: Maintenance Watcher
+        # Menu bar app: no Dock icon.
+        INFOPLIST_KEY_LSUIElement: YES
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.developer-tools
+        INFOPLIST_KEY_NSHumanReadableCopyright: "Copyright © 2026 Thorsten Rinne. MIT licence."
+    scheme:
+      testTargets:
+        - MaintenanceWatcherTests
+
+  MaintenanceWatcherTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - path: AppTests
+    dependencies:
+      - target: MaintenanceWatcher
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: info.rinne.maintenance-watcher.tests
+        # Set by hand because the product name differs from the target name.
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Maintenance Watcher.app/Contents/MacOS/Maintenance Watcher"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        GENERATE_INFOPLIST_FILE: YES
