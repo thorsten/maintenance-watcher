@@ -38,6 +38,8 @@ final class AppController {
     let model: PullRequestListModel
 
     var screen = Screen.list
+    /// Usable height of the display the popover opens on; the popover's height follows it.
+    var screenHeight: CGFloat?
     var showsFilter = false
 
     private(set) var owners: [String] = []

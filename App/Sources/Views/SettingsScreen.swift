@@ -54,7 +54,7 @@ struct SettingsScreen: View {
                 }
                 .padding(10)
             }
-            .frame(maxHeight: 460)
+            .frame(maxHeight: PopoverLayout.scrollHeight(screenHeight: controller.screenHeight))
         }
         .onExitCommand { done() }
     }

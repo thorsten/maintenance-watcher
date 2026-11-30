@@ -15,7 +15,7 @@ struct PopoverView: View {
             case .settings: SettingsScreen(controller: controller)
             }
         }
-        .frame(width: 460)
+        .frame(width: PopoverLayout.width)
     }
 }
 
@@ -179,8 +179,7 @@ private struct ListScreen: View {
                     }
                 }
             }
-            // About ten rows without scrolling.
-            .frame(maxHeight: 400)
+            .frame(maxHeight: PopoverLayout.scrollHeight(screenHeight: controller.screenHeight))
         }
     }
 

@@ -81,6 +81,7 @@ final class StatusItemController: NSObject {
     }
 
     private func showPopover(from button: NSStatusBarButton) {
+        controller.screenHeight = button.window?.screen?.visibleFrame.height
         popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
     }
 
