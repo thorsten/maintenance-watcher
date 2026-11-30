@@ -1,26 +1,14 @@
-import GitHubAdapter
-import MaintenanceCore
 import Testing
 
 @testable import MaintenanceWatcher
 
 @Suite("Launch options")
 struct LaunchOptionsTests {
-    @Test("--mock selects the mock adapter")
+    @Test("--mock selects mock mode")
     func mockArgument() {
-        let options = LaunchOptions(arguments: ["/path/to/app", "--mock"], environment: [:])
-
-        #expect(options.useMock)
-        #expect(options.makeAdapter() is MockAdapter)
-    }
-
-    @Test("without --mock the GitHub adapter is used")
-    func defaultIsLive() {
-        let options = LaunchOptions(arguments: ["/path/to/app"], environment: [:])
-
-        #expect(!options.useMock)
-        #expect(!options.isRunningTests)
-        #expect((options.makeAdapter() as? GitHubAdapter)?.host == "github.com")
+        #expect(LaunchOptions(arguments: ["/path/to/app", "--mock"], environment: [:]).useMock)
+        #expect(!LaunchOptions(arguments: ["/path/to/app"], environment: [:]).useMock)
+        #expect(!LaunchOptions(arguments: ["/path/to/app"], environment: [:]).isRunningTests)
     }
 
     @Test("the app knows when it is only the host of its tests")

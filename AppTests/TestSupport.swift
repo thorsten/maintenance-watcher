@@ -73,3 +73,31 @@ extension UpdatePullRequest {
         )
     }
 }
+
+/// Keeps the ledger in memory.
+final class MemoryLedgerStore: LedgerStoring, @unchecked Sendable {
+    private let lock = NSLock()
+    private var ledger = NotificationLedger()
+
+    func load() -> NotificationLedger { lock.withLock { ledger } }
+    func save(_ ledger: NotificationLedger) { lock.withLock { self.ledger = ledger } }
+}
+
+/// Records what would have been shown as a system notification.
+@MainActor
+final class RecordingNotifier: NotificationPosting {
+    private(set) var posted: [NotificationContent] = []
+
+    func post(_ notifications: [NotificationContent]) async {
+        posted += notifications
+    }
+}
+
+/// Records the events that would have been written to the log file.
+final class RecordingLogger: EventLogging, @unchecked Sendable {
+    private let lock = NSLock()
+    private var recorded: [LogEvent] = []
+
+    var events: [LogEvent] { lock.withLock { recorded } }
+    func log(_ event: LogEvent) { lock.withLock { recorded.append(event) } }
+}

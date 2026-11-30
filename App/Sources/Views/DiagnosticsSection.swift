@@ -1,0 +1,94 @@
+import SwiftUI
+
+/// A titled group of settings.
+struct Section<Content: View>: View {
+    let title: String
+    @ViewBuilder var content: Content
+
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(verbatim: title)
+                .font(.subheadline.weight(.semibold))
+            content
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// "Why do no pull requests show up?": the checks, each with pass or fail and one line.
+struct DiagnosticsSection: View {
+    let controller: AppController
+    @Binding var includeNames: Bool
+
+    var body: some View {
+        let strings = controller.strings
+        Section(strings(.settingsDiagnostics)) {
+            Toggle(isOn: $includeNames) {
+                Text(verbatim: strings(.diagNames))
+            }
+            HStack {
+                Button {
+                    Task { await controller.runDiagnostics() }
+                } label: {
+                    Text(verbatim: strings(controller.isRunningDiagnostics ? .diagRunning : .diagRun))
+                }
+                // The checks use the applied settings, not the draft.
+                .disabled(
+                    controller.isRunningDiagnostics
+                        || includeNames != controller.settings.general.diagnosticsIncludeNames)
+                if controller.isRunningDiagnostics {
+                    ProgressView().controlSize(.small)
+                }
+                Spacer()
+                if controller.report != nil {
+                    Button {
+                        controller.copyDiagnostics()
+                    } label: {
+                        Text(verbatim: strings(.diagCopy))
+                    }
+                }
+            }
+            if let report = controller.report {
+                ForEach(report.checks) { check in
+                    HStack(alignment: .firstTextBaseline, spacing: 6) {
+                        Image(systemName: check.result.symbolName)
+                            .accessibilityLabel(strings(check.result.key))
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(verbatim: check.title)
+                                .font(.callout.weight(.medium))
+                            Text(verbatim: check.detail)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .textSelection(.enabled)
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+extension DiagnosticCheck.Result {
+    /// A shape per result; never colour alone.
+    var symbolName: String {
+        switch self {
+        case .pass: "checkmark.circle"
+        case .fail: "xmark.octagon"
+        case .info: "info.circle"
+        }
+    }
+
+    var key: L10n {
+        switch self {
+        case .pass: .diagPass
+        case .fail: .diagFail
+        case .info: .diagInfo
+        }
+    }
+}

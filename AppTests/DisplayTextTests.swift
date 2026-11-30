@@ -8,9 +8,11 @@ import Testing
 @Suite("Display text")
 struct DisplayTextTests {
     private let list = MockData.pullRequests(now: Date(timeIntervalSince1970: 1_796_000_000))
+    private let english = Strings(language: .en)
+    private let german = Strings(language: .de)
 
-    private func summary(_ number: Int) -> String? {
-        list.first { $0.number == number }?.summary
+    private func summary(_ number: Int, german useGerman: Bool = false) -> String? {
+        list.first { $0.number == number }?.summary(useGerman ? german : english)
     }
 
     @Test("a single update shows package and version change")
@@ -21,11 +23,13 @@ struct DisplayTextTests {
     @Test("a grouped update shows the number of packages")
     func groupedUpdate() {
         #expect(summary(150) == "4 packages")
+        #expect(summary(150, german: true) == "4 Pakete")
     }
 
     @Test("an unparsed pull request falls back to its title")
     func unparsed() {
         #expect(summary(27) == "Update dependencies")
+        #expect(summary(27, german: true) == "Update dependencies")
     }
 
     @Test("a package line shows whatever versions are known")
@@ -50,17 +54,30 @@ struct DisplayTextTests {
         #expect(pullRequest.age(now: now) == expected)
     }
 
-    @Test(
-        "the age of the list reads naturally",
-        arguments: [
-            (0, "just now"), (59, "just now"), (60, "1 min ago"), (3599, "59 min ago"), (3600, "1 h ago"),
-            (47 * 3600, "47 h ago"), (48 * 3600, "2 d ago"), (-30, "just now"),
-        ]
-    )
-    func refreshAge(seconds: Int, expected: String) {
-        let now = Date(timeIntervalSince1970: 1_796_000_000)
+    struct RefreshAgeCase: Sendable {
+        var seconds: Int
+        var english: String
+        var german: String
+    }
 
-        #expect(RefreshAge.text(since: now.addingTimeInterval(TimeInterval(-seconds)), now: now) == expected)
+    static let refreshAges: [RefreshAgeCase] = [
+        RefreshAgeCase(seconds: 0, english: "just now", german: "gerade eben"),
+        RefreshAgeCase(seconds: 59, english: "just now", german: "gerade eben"),
+        RefreshAgeCase(seconds: 60, english: "1 min ago", german: "vor 1 Min."),
+        RefreshAgeCase(seconds: 3599, english: "59 min ago", german: "vor 59 Min."),
+        RefreshAgeCase(seconds: 3600, english: "1 h ago", german: "vor 1 Std."),
+        RefreshAgeCase(seconds: 47 * 3600, english: "47 h ago", german: "vor 47 Std."),
+        RefreshAgeCase(seconds: 48 * 3600, english: "2 d ago", german: "vor 2 Tg."),
+        RefreshAgeCase(seconds: -30, english: "just now", german: "gerade eben"),
+    ]
+
+    @Test("the age of the list reads naturally in both languages", arguments: refreshAges)
+    func refreshAge(_ testCase: RefreshAgeCase) {
+        let now = Date(timeIntervalSince1970: 1_796_000_000)
+        let date = now.addingTimeInterval(TimeInterval(-testCase.seconds))
+
+        #expect(RefreshAge.text(since: date, now: now, strings: english) == testCase.english)
+        #expect(RefreshAge.text(since: date, now: now, strings: german) == testCase.german)
     }
 
     @Test("the menu bar item: counter hidden at zero, and a label that names every state")
@@ -70,6 +87,8 @@ struct DisplayTextTests {
         #expect(
             StatusItemAppearance(status: .normal, counter: 7).accessibilityLabel == "Maintenance Watcher, 7 to review")
         #expect(StatusItemAppearance(status: .normal, counter: 0).accessibilityLabel == "Maintenance Watcher")
+        let inGerman = StatusItemAppearance(status: .attention, counter: 7, strings: german)
+        #expect(inGerman.accessibilityLabel == "Maintenance Watcher, 7 zu prüfen, braucht Aufmerksamkeit")
 
         let states: [MenuBarStatus] = [.normal, .attention, .error, .refreshing]
         let appearances = states.map { StatusItemAppearance(status: $0, counter: 3) }
@@ -81,9 +100,24 @@ struct DisplayTextTests {
         #expect(appearances.allSatisfy { $0.title == "3" })
     }
 
-    @Test("every CI status has its own symbol and label, so colour is never the only signal")
-    func ciStatusIsDistinguishable() {
+    @Test("every state has its own symbol and wording, so colour is never the only signal")
+    func statesAreDistinguishable() {
         #expect(Set(CIStatus.allCases.map(\.symbolName)).count == CIStatus.allCases.count)
-        #expect(Set(CIStatus.allCases.map(\.label)).count == CIStatus.allCases.count)
+        for strings in [english, german] {
+            #expect(Set(CIStatus.allCases.map { strings($0.key) }).count == CIStatus.allCases.count)
+            #expect(Set(UpdateType.allCases.map { strings($0.key) }).count == UpdateType.allCases.count)
+            #expect(Set(Origin.allCases.map { strings($0.key) }).count == Origin.allCases.count)
+        }
+        let results: [DiagnosticCheck.Result] = [.pass, .fail, .info]
+        #expect(Set(results.map(\.symbolName)).count == 3)
+    }
+
+    @Test("errors read as one clear line in both languages")
+    func errorMessages() {
+        #expect(AdapterError.network.message(english) == "The hosting platform cannot be reached.")
+        #expect(AdapterError.network.message(german) == "Die Hosting-Plattform ist nicht erreichbar.")
+        #expect(AdapterError.auth.message(german).contains("gh auth login"))
+        // A message from the platform is shown as it came.
+        #expect(AdapterError.unexpected("GitHub answered with HTTP status 418.").message(german).contains("418"))
     }
 }

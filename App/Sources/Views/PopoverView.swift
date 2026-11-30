@@ -2,34 +2,64 @@ import AppKit
 import MaintenanceCore
 import SwiftUI
 
-/// The whole product in one popover: header, grouped list, and the empty, error and offline states.
+/// The whole product in one popover: the list, and Settings as a panel inside it.
 struct PopoverView: View {
-    let model: PullRequestListModel
+    let controller: AppController
     /// Closes the popover (Esc).
     var close: () -> Void = {}
 
-    @FocusState private var listHasFocus: Bool
+    var body: some View {
+        Group {
+            switch controller.screen {
+            case .list: ListScreen(controller: controller, close: close)
+            case .settings: SettingsScreen(controller: controller)
+            }
+        }
+        .frame(width: 460)
+    }
+}
+
+/// Header, filter, grouped list, and the empty, error and offline states.
+private struct ListScreen: View {
+    let controller: AppController
+    let close: () -> Void
+
+    @FocusState private var focus: Focus?
+
+    private enum Focus {
+        case list, filter
+    }
+
+    private var model: PullRequestListModel { controller.model }
+    private var strings: Strings { controller.strings }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
             Divider()
+            if let problem = controller.settingsProblem {
+                noteLine(problem.message(strings), symbolName: "exclamationmark.triangle")
+                Divider()
+            }
             if let error = model.error {
-                noteLine(error.message, symbolName: "exclamationmark.triangle")
+                noteLine(error.message(strings), symbolName: "exclamationmark.triangle")
                 Divider()
             } else if model.isScheduleStretched {
-                noteLine("GitHub's rate limit is low. Refreshing less often.", symbolName: "tortoise")
+                noteLine(strings(.noteRateLimit), symbolName: "tortoise")
+                Divider()
+            }
+            if controller.showsFilter {
+                FilterBar(controller: controller, focus: $focus, filterFocus: .filter)
                 Divider()
             }
             content
             Divider()
             footer
         }
-        .frame(width: 460)
         .focusable()
         .focusEffectDisabled()
-        .focused($listHasFocus)
-        .onAppear { listHasFocus = true }
+        .focused($focus, equals: .list)
+        .onAppear { focus = .list }
         .onKeyPress(.downArrow) {
             model.moveSelection(by: 1)
             return .handled
@@ -39,7 +69,7 @@ struct PopoverView: View {
             return .handled
         }
         .onKeyPress(.return) {
-            model.openSelection() ? .handled : .ignored
+            focus == .list && model.openSelection() ? .handled : .ignored
         }
         .onKeyPress(.escape) {
             close()
@@ -48,9 +78,9 @@ struct PopoverView: View {
     }
 
     private var header: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             VStack(alignment: .leading, spacing: 1) {
-                Text("\(model.totalCount) open updates, \(model.counter) to review")
+                Text(verbatim: strings(.headerSummary, model.totalCount, model.counter))
                     .font(.headline)
                 // Redrawn every half minute so the age stays true while the popover is open.
                 TimelineView(.periodic(from: .now, by: 30)) { _ in
@@ -63,26 +93,53 @@ struct PopoverView: View {
             if model.isRefreshing {
                 ProgressView().controlSize(.small)
             }
-            Button {
+            iconButton(
+                strings(.actionFilter) + " (⌘F)",
+                controller.showsFilter ? "line.3.horizontal.decrease.circle.fill" : "line.3.horizontal.decrease.circle"
+            ) {
+                controller.showsFilter.toggle()
+                focus = controller.showsFilter ? .filter : .list
+            }
+            .keyboardShortcut("f")
+            iconButton(strings(.actionSettings), "gearshape") {
+                controller.screen = .settings
+            }
+            .keyboardShortcut(",")
+            iconButton(strings(.actionRefresh) + " (⌘R)", "arrow.clockwise") {
                 Task { await model.refresh() }
-            } label: {
-                Label("Refresh", systemImage: "arrow.clockwise")
-                    .labelStyle(.iconOnly)
             }
             .keyboardShortcut("r")
             .disabled(model.isRefreshing)
-            .help("Refresh (⌘R)")
         }
         .padding(10)
     }
 
-    /// "Last refresh 3 min ago", or how old the list on screen is when the last refresh failed.
-    private var refreshLine: String {
-        guard let lastRefresh = model.lastRefresh else {
-            return model.isRefreshing ? "Refreshing…" : "Not refreshed yet"
+    private func iconButton(_ label: String, _ symbolName: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Label {
+                Text(verbatim: label)
+            } icon: {
+                Image(systemName: symbolName)
+            }
+            .labelStyle(.iconOnly)
         }
-        let age = RefreshAge.text(since: lastRefresh)
-        return model.error == nil ? "Last refresh \(age)" : "List from \(age)"
+        .help(label)
+    }
+
+    /// "Last refresh 3 min ago", or how old the list on screen is when the last refresh failed. With a
+    /// filter it also says how much of the list is shown.
+    private var refreshLine: String {
+        var parts: [String] = []
+        if let lastRefresh = model.lastRefresh {
+            let age = RefreshAge.text(since: lastRefresh, strings: strings)
+            parts.append(strings(model.error == nil ? .headerLastRefresh : .headerListFrom, age))
+        } else {
+            parts.append(strings(model.isRefreshing ? .headerRefreshing : .headerNever))
+        }
+        if !model.filter.isEmpty {
+            parts.append(strings(.headerShown, model.shownCount, model.totalCount))
+        }
+        return parts.joined(separator: " · ")
     }
 
     private func noteLine(_ text: String, symbolName: String) -> some View {
@@ -92,7 +149,8 @@ struct PopoverView: View {
             Image(systemName: symbolName)
         }
         .font(.callout)
-        .lineLimit(2)
+        .lineLimit(3)
+        .fixedSize(horizontal: false, vertical: true)
         .padding(.horizontal, 10)
         .padding(.vertical, 6)
     }
@@ -109,7 +167,7 @@ struct PopoverView: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 2) {
                         ForEach(model.groups) { group in
-                            RepositorySection(model: model, group: group)
+                            RepositorySection(controller: controller, group: group)
                         }
                     }
                     .padding(.horizontal, 6)
@@ -127,20 +185,27 @@ struct PopoverView: View {
     }
 
     private var emptyLine: String {
-        if model.lastRefresh != nil { return "No open dependency updates." }
-        return model.isRefreshing ? "Loading…" : "No data yet."
+        if model.totalCount > 0 { return strings(.emptyFiltered) }
+        if model.lastRefresh != nil { return strings(.emptyNone) }
+        return strings(model.isRefreshing ? .emptyLoading : .emptyNoData)
     }
 
     private var footer: some View {
         HStack {
             if model.isMock {
-                Label("Mock data", systemImage: "theatermasks")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                Label {
+                    Text(verbatim: strings(.footerMock))
+                } icon: {
+                    Image(systemName: "theatermasks")
+                }
+                .font(.caption)
+                .foregroundStyle(.secondary)
             }
             Spacer()
-            Button("Quit") {
+            Button {
                 NSApplication.shared.terminate(nil)
+            } label: {
+                Text(verbatim: strings(.actionQuit))
             }
             .keyboardShortcut("q")
         }
@@ -148,12 +213,22 @@ struct PopoverView: View {
     }
 }
 
+extension SettingsStore.Problem {
+    func message(_ strings: Strings) -> String {
+        switch self {
+        case .unreadable: strings(.settingsProblemUnreadable)
+        case .newerVersion(let version): strings(.settingsProblemNewer, version)
+        }
+    }
+}
+
 /// One repository with its pull requests, collapsible.
 private struct RepositorySection: View {
-    let model: PullRequestListModel
+    let controller: AppController
     let group: RepositoryGroup
 
     var body: some View {
+        let model = controller.model
         let isCollapsed = model.isCollapsed(group)
         Button {
             model.toggleCollapsed(group)
@@ -176,12 +251,11 @@ private struct RepositorySection: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("\(group.repository.fullName), \(group.pullRequests.count) open updates")
-        .accessibilityHint(isCollapsed ? "Expands the group" : "Collapses the group")
+        .accessibilityLabel(controller.strings(.groupCount, group.repository.fullName, group.pullRequests.count))
 
         if !isCollapsed {
             ForEach(group.pullRequests) { pullRequest in
-                PullRequestRow(model: model, pullRequest: pullRequest)
+                PullRequestRow(controller: controller, pullRequest: pullRequest)
                     .id(pullRequest.id)
             }
         }
@@ -190,6 +264,18 @@ private struct RepositorySection: View {
 
 #Preview("List") {
     PreviewHost(adapter: MockAdapter())
+}
+
+#Preview("List, German") {
+    PreviewHost(adapter: MockAdapter(), language: .de)
+}
+
+#Preview("Filtered") {
+    PreviewHost(adapter: MockAdapter(), filter: ListFilter(ciStatuses: [.failing]))
+}
+
+#Preview("Filter matches nothing") {
+    PreviewHost(adapter: MockAdapter(), filter: ListFilter(text: "no such package"))
 }
 
 #Preview("Empty") {
@@ -208,6 +294,10 @@ private struct RepositorySection: View {
     PreviewHost(adapter: MockAdapter.failing(.rateLimited(resetAt: Date().addingTimeInterval(1800))), cached: true)
 }
 
-#Preview("Not refreshed yet") {
-    PopoverView(model: PullRequestListModel(adapter: MockAdapter(), isMock: true))
+#Preview("Settings") {
+    PreviewHost(adapter: MockAdapter(), screen: .settings)
+}
+
+#Preview("Settings, German") {
+    PreviewHost(adapter: MockAdapter(), language: .de, screen: .settings)
 }

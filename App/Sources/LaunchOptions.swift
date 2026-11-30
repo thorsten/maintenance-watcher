@@ -1,6 +1,4 @@
 import Foundation
-import GitHubAdapter
-import MaintenanceCore
 
 /// What the launch arguments and the environment ask for.
 struct LaunchOptions: Equatable {
@@ -17,11 +15,5 @@ struct LaunchOptions: Equatable {
     ) {
         useMock = arguments.contains(Self.mockArgument)
         isRunningTests = environment["XCTestConfigurationFilePath"] != nil
-    }
-
-    func makeAdapter() -> any PlatformAdapter {
-        if useMock { return MockAdapter() }
-        let host = GitHubAdapter.defaultHost
-        return GitHubAdapter(host: host, tokenProvider: { try await GitHubCLI().token(host: host) })
     }
 }

@@ -17,7 +17,10 @@ final class RefreshScheduler {
         wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didWakeNotification, object: nil, queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in self?.restart() }
+            Task { @MainActor in
+                guard let self, self.model.refreshesOnWake else { return }
+                self.restart()
+            }
         }
     }
 

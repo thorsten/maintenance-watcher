@@ -8,19 +8,20 @@ import SwiftUI
 /// (ADR 0014).
 @MainActor
 final class StatusItemController: NSObject {
-    private let model: PullRequestListModel
+    private let controller: AppController
+    private var model: PullRequestListModel { controller.model }
     private let statusItem: NSStatusItem
     private let popover = NSPopover()
 
-    init(model: PullRequestListModel) {
-        self.model = model
+    init(controller: AppController) {
+        self.controller = controller
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         super.init()
 
         popover.behavior = .transient
         popover.animates = false
         popover.contentViewController = NSHostingController(
-            rootView: PopoverView(model: model, close: { [weak self] in self?.popover.performClose(nil) })
+            rootView: PopoverView(controller: controller, close: { [weak self] in self?.popover.performClose(nil) })
         )
 
         if let button = statusItem.button {
@@ -38,6 +39,7 @@ final class StatusItemController: NSObject {
         withObservationTracking {
             _ = model.counter
             _ = model.status
+            _ = model.strings.languageCode
         } onChange: { [weak self] in
             Task { @MainActor in
                 self?.update()
@@ -48,7 +50,7 @@ final class StatusItemController: NSObject {
 
     private func update() {
         guard let button = statusItem.button else { return }
-        let appearance = StatusItemAppearance(status: model.status, counter: model.counter)
+        let appearance = StatusItemAppearance(status: model.status, counter: model.counter, strings: model.strings)
         let image = NSImage(named: appearance.imageName)
         image?.isTemplate = true
         image?.size = NSSize(width: 18, height: 18)
@@ -71,21 +73,29 @@ final class StatusItemController: NSObject {
         if popover.isShown {
             popover.performClose(nil)
         } else {
-            popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            showPopover(from: button)
             // A menu bar app is not active by default; without this the popover gets no key presses.
             NSApp.activate()
             popover.contentViewController?.view.window?.makeKey()
         }
     }
 
+    private func showPopover(from button: NSStatusBarButton) {
+        popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+    }
+
     private func showMenu() {
+        let strings = model.strings
         let menu = NSMenu()
-        let refresh = NSMenuItem(title: "Refresh", action: #selector(refresh), keyEquivalent: "r")
+        let refresh = NSMenuItem(title: strings(.actionRefresh), action: #selector(refresh), keyEquivalent: "r")
         refresh.target = self
         refresh.isEnabled = !model.isRefreshing
         menu.addItem(refresh)
+        let settings = NSMenuItem(title: strings(.actionSettings), action: #selector(openSettings), keyEquivalent: ",")
+        settings.target = self
+        menu.addItem(settings)
         menu.addItem(.separator())
-        let quit = NSMenuItem(title: "Quit Maintenance Watcher", action: #selector(quit), keyEquivalent: "q")
+        let quit = NSMenuItem(title: strings(.actionQuitApp), action: #selector(quit), keyEquivalent: "q")
         quit.target = self
         menu.addItem(quit)
 
@@ -97,6 +107,14 @@ final class StatusItemController: NSObject {
 
     @objc private func refresh() {
         Task { await model.refresh() }
+    }
+
+    @objc private func openSettings() {
+        controller.screen = .settings
+        guard !popover.isShown, let button = statusItem.button else { return }
+        showPopover(from: button)
+        NSApp.activate()
+        popover.contentViewController?.view.window?.makeKey()
     }
 
     @objc private func quit() {
@@ -113,22 +131,25 @@ struct StatusItemAppearance: Equatable {
     let title: String
     let accessibilityLabel: String
 
-    init(status: MenuBarStatus, counter: Int) {
+    init(status: MenuBarStatus, counter: Int, strings: Strings = .english) {
         title = counter > 0 ? "\(counter)" : ""
-        let review = counter > 0 ? ", \(counter) to review" : ""
+        var parts = [strings(.statusName)]
+        if counter > 0 {
+            parts.append(strings(.statusToReview, counter))
+        }
         switch status {
         case .normal:
             imageName = "Glyph"
-            accessibilityLabel = "Maintenance Watcher\(review)"
         case .attention:
             imageName = "GlyphAttention"
-            accessibilityLabel = "Maintenance Watcher\(review), needs attention"
+            parts.append(strings(.statusAttention))
         case .error:
             imageName = "GlyphError"
-            accessibilityLabel = "Maintenance Watcher\(review), last refresh failed"
+            parts.append(strings(.statusError))
         case .refreshing:
             imageName = "GlyphRefreshing"
-            accessibilityLabel = "Maintenance Watcher\(review), refreshing"
+            parts.append(strings(.statusRefreshing))
         }
+        accessibilityLabel = parts.joined(separator: ", ")
     }
 }

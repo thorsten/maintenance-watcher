@@ -21,8 +21,10 @@ final class PullRequestListModel {
     private(set) var groups: [RepositoryGroup] = []
     /// The menu bar counter (F5).
     private(set) var counter = 0
-    /// All open update pull requests, including drafts and approved ones.
+    /// All visible update pull requests, including drafts and approved ones.
     private(set) var totalCount = 0
+    /// How many of them the filter lets through.
+    private(set) var shownCount = 0
     private(set) var needsAttention = false
     /// When the list on screen was fetched. After a restart this is the age of the cached list.
     private(set) var lastRefresh: Date?
@@ -38,13 +40,26 @@ final class PullRequestListModel {
     private(set) var selection: PullRequestID?
 
     let isMock: Bool
-    let host: String
+    private(set) var host: String
     var refreshInterval = RefreshPolicy.defaultInterval
+    var refreshesOnWake = true
+    /// The language of every text the model hands out.
+    var strings = Strings.english
+    /// Hidden repositories and packages (F10).
+    var ignoreList = IgnoreList.empty { didSet { if ignoreList != oldValue { present() } } }
+    /// What the owner wants to see of the list (F6).
+    var filter = ListFilter.none { didSet { if filter != oldValue { present() } } }
+    var enabledNotificationKinds = Set(NotificationEvent.Kind.allCases)
 
-    private let adapter: any PlatformAdapter
-    private let scope: Scope
+    private(set) var adapter: any PlatformAdapter
+    private(set) var scope: Scope
+    /// The list as the adapter delivered it, before the ignore list and the filter.
+    private var pullRequests: [UpdatePullRequest] = []
     private let cache: any ListCaching
     private let links: any LinkOpening
+    private let ledgerStore: any LedgerStoring
+    private let notifier: any NotificationPosting
+    private let logger: any EventLogging
     private let now: () -> Date
 
     init(
@@ -54,6 +69,9 @@ final class PullRequestListModel {
         scope: Scope = .default,
         cache: any ListCaching = NoListCache(),
         links: any LinkOpening = NoLinkOpener(),
+        ledgerStore: any LedgerStoring = NoLedgerStore(),
+        notifier: any NotificationPosting = NoNotifier(),
+        logger: any EventLogging = NoLogger(),
         now: @escaping () -> Date = Date.init
     ) {
         self.adapter = adapter
@@ -62,9 +80,13 @@ final class PullRequestListModel {
         self.scope = scope
         self.cache = cache
         self.links = links
+        self.ledgerStore = ledgerStore
+        self.notifier = notifier
+        self.logger = logger
         self.now = now
         if let cached = cache.load() {
-            show(cached.pullRequests)
+            pullRequests = cached.pullRequests
+            present()
             lastRefresh = cached.savedAt
         }
     }
@@ -80,35 +102,81 @@ final class PullRequestListModel {
         guard !isRefreshing else { return }
         isRefreshing = true
         defer { isRefreshing = false }
+        let started = now()
+        logger.log(.refreshStarted)
 
         do {
-            let pullRequests = try await adapter.listUpdatePullRequests(in: scope)
-            show(pullRequests)
+            pullRequests = try await adapter.listUpdatePullRequests(in: scope)
+            let overview = present()
             lastRefresh = now()
             error = nil
             cache.save(pullRequests, at: now())
+            logger.log(
+                .refreshFinished(
+                    updates: overview.totalCount, counter: overview.counter, seconds: now().timeIntervalSince(started)
+                )
+            )
+            await notify(about: overview)
         } catch let adapterError as AdapterError {
             error = adapterError
+            logger.log(.refreshFailed(adapterError))
         } catch {
             // Never pass an unknown error's text on: it could carry request details.
             self.error = .unexpected("Unexpected error.")
+            logger.log(.refreshFailed(.unexpected("")))
         }
         if let reporting = adapter as? any RateLimitReporting {
             rateLimit = await reporting.rateLimitStatus()
+            if let rateLimit, rateLimit.isLow {
+                logger.log(.rateLimitLow(remaining: rateLimit.remaining))
+            }
         }
     }
 
-    private func show(_ pullRequests: [UpdatePullRequest]) {
-        let overview = PullRequestOverview(pullRequests: pullRequests)
+    /// Another adapter, host or scope, after the settings changed. The list stays until the next refresh.
+    func reconfigure(adapter: any PlatformAdapter, host: String, scope: Scope) {
+        self.adapter = adapter
+        self.host = host
+        self.scope = scope
+    }
+
+    /// Applies the ignore list and the filter to the fetched list and shows the result.
+    @discardableResult
+    private func present() -> PullRequestOverview {
+        let overview = PullRequestOverview(pullRequests: pullRequests, ignoring: ignoreList, filter: filter)
         groups = overview.groups
         counter = overview.counter
         totalCount = overview.totalCount
+        shownCount = overview.shownCount
         needsAttention = overview.needsAttention
         let present = Set(overview.pullRequests.map(\.id))
         expanded.formIntersection(present)
         if let selection, !present.contains(selection) {
             self.selection = nil
         }
+        return overview
+    }
+
+    /// Notifies about what changed since the last refresh (F9). Hidden pull requests never notify; a
+    /// filter does not silence anything.
+    private func notify(about overview: PullRequestOverview) async {
+        let result = ChangeDetector.detect(
+            current: overview.unfiltered, ledger: ledgerStore.load(), enabledKinds: enabledNotificationKinds
+        )
+        ledgerStore.save(result.ledger)
+        // A link that the policy would not open is not put into a notification either.
+        let contents = result.events
+            .filter { LinkPolicy.allows($0.pullRequest.webURL, host: host) }
+            .map { NotificationContent($0, strings: strings) }
+        guard !contents.isEmpty else { return }
+        await notifier.post(contents)
+        logger.log(.notificationsPosted(contents.count))
+    }
+
+    /// Opens a link from a notification, if the policy allows it.
+    func open(_ url: URL) {
+        guard LinkPolicy.allows(url, host: host) else { return }
+        links.open(url)
     }
 
     // MARK: Schedule

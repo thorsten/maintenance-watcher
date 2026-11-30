@@ -30,6 +30,8 @@ identifier_name:
     - id
     - ci
     - to
+    - en
+    - de
 
 custom_rules:
   core_foundation_only:

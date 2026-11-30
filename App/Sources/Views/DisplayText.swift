@@ -5,14 +5,12 @@ import MaintenanceCore
 
 extension UpdatePullRequest {
     /// One line for the row: `symfony/console 7.3.1 → 7.3.2`, `4 packages`, or the title when nothing was parsed.
-    var summary: String {
+    func summary(_ strings: Strings) -> String {
         guard let first = updates.first else { return title }
-        guard updates.count == 1 else { return "\(updates.count) packages" }
+        guard updates.count == 1 else { return strings(.rowPackages, updates.count) }
         return first.summary
     }
-}
 
-extension UpdatePullRequest {
     /// The age in the shortest readable form: `40m`, `5h`, `2d`, `3w`, `4mo`.
     func age(now: Date = Date()) -> String {
         let minutes = max(Int(now.timeIntervalSince(createdAt) / 60), 0)
@@ -28,13 +26,13 @@ extension UpdatePullRequest {
 
 enum RefreshAge {
     /// How long ago the list was fetched: `just now`, `3 min ago`, `2 h ago`, `4 d ago`.
-    static func text(since date: Date, now: Date = Date()) -> String {
+    static func text(since date: Date, now: Date = Date(), strings: Strings) -> String {
         let minutes = Int(now.timeIntervalSince(date) / 60)
         switch minutes {
-        case ..<1: return "just now"
-        case ..<60: return "\(minutes) min ago"
-        case ..<(48 * 60): return "\(minutes / 60) h ago"
-        default: return "\(minutes / (24 * 60)) d ago"
+        case ..<1: return strings(.ageJustNow)
+        case ..<60: return strings(.ageMinutes, minutes)
+        case ..<(48 * 60): return strings(.ageHours, minutes / 60)
+        default: return strings(.ageDays, minutes / (24 * 60))
         }
     }
 }
@@ -51,27 +49,35 @@ extension PackageUpdate {
 }
 
 extension UpdateType {
-    var label: String { rawValue }
+    var key: L10n {
+        switch self {
+        case .major: .typeMajor
+        case .minor: .typeMinor
+        case .patch: .typePatch
+        case .digest: .typeDigest
+        case .unknown: .typeUnknown
+        }
+    }
 }
 
 extension Origin {
-    var label: String {
+    var key: L10n {
         switch self {
-        case .dependabot: "Dependabot"
-        case .renovate: "Renovate"
-        case .agent: "Agent"
-        case .unknown: "Other"
+        case .dependabot: .originDependabot
+        case .renovate: .originRenovate
+        case .agent: .originAgent
+        case .unknown: .originUnknown
         }
     }
 }
 
 extension CIStatus {
-    var label: String {
+    var key: L10n {
         switch self {
-        case .passing: "CI passing"
-        case .failing: "CI failing"
-        case .pending: "CI pending"
-        case .none: "No CI"
+        case .passing: .ciPassing
+        case .failing: .ciFailing
+        case .pending: .ciPending
+        case .none: .ciNone
         }
     }
 
@@ -87,11 +93,11 @@ extension CIStatus {
 
 extension AdapterError {
     /// One clear line for the popover. Never contains a token.
-    var message: String {
+    func message(_ strings: Strings) -> String {
         switch self {
-        case .auth: "Not signed in. Run `gh auth login` in a terminal, then refresh."
-        case .rateLimited: "Rate limit reached. The next refresh waits for the reset."
-        case .network: "The hosting platform cannot be reached."
+        case .auth: strings(.errorAuth)
+        case .rateLimited: strings(.errorRateLimited)
+        case .network: strings(.errorNetwork)
         case .unexpected(let detail): detail
         }
     }

@@ -2,7 +2,8 @@ import Foundation
 import MaintenanceCore
 import SwiftUI
 
-// Every preview is backed by the mock adapter. Nothing here touches the network or the disk.
+// Every preview is backed by the mock adapter. Nothing here touches the network, the disk, the keychain
+// or the login items.
 
 enum PreviewData {
     static let pullRequests = MockData.pullRequests(now: Date())
@@ -21,17 +22,58 @@ struct PreviewCache: ListCaching {
     func save(_ pullRequests: [UpdatePullRequest], at date: Date) {}
 }
 
+/// A token store that forgets: nothing is ever kept.
+struct NoTokenStore: TokenStoring {
+    func token(host: String) -> String? { nil }
+    func save(_ token: String, host: String) -> Bool { false }
+    func delete(host: String) -> Bool { true }
+}
+
+extension AppController {
+    /// A controller that lives in memory only, around one adapter.
+    static func inMemory(
+        adapter: any PlatformAdapter,
+        settings: AppSettings = AppSettings(),
+        cache: any ListCaching = NoListCache()
+    ) -> AppController {
+        let dependencies = Dependencies(
+            settingsStore: nil,
+            tokenStore: NoTokenStore(),
+            loginItem: MemoryLoginItem(),
+            logger: NoLogger(),
+            makeAdapter: { _, _ in adapter }
+        )
+        let controller = AppController(dependencies: dependencies) { adapter, _ in
+            PullRequestListModel(adapter: adapter, isMock: true, cache: cache)
+        }
+        controller.apply(settings)
+        return controller
+    }
+}
+
 /// Shows the popover for an adapter and refreshes once, as the app does at launch.
 struct PreviewHost: View {
-    @State private var model: PullRequestListModel
+    @State private var controller: AppController
 
-    init(adapter: MockAdapter, cached: Bool = false) {
+    init(
+        adapter: MockAdapter,
+        cached: Bool = false,
+        language: AppSettings.Language = .en,
+        filter: ListFilter = .none,
+        screen: AppController.Screen = .list
+    ) {
+        var settings = AppSettings()
+        settings.general.language = language
+        settings.filters = filter
         let cache: any ListCaching = cached ? PreviewCache() : NoListCache()
-        _model = State(initialValue: PullRequestListModel(adapter: adapter, isMock: true, cache: cache))
+        let controller = AppController.inMemory(adapter: adapter, settings: settings, cache: cache)
+        controller.screen = screen
+        controller.showsFilter = !filter.isEmpty
+        _controller = State(initialValue: controller)
     }
 
     var body: some View {
-        PopoverView(model: model)
-            .task { await model.refresh() }
+        PopoverView(controller: controller)
+            .task { await controller.model.refresh() }
     }
 }

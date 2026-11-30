@@ -4,8 +4,11 @@ import SwiftUI
 /// One line per pull request. A click opens it in the browser; the context menu copies its link.
 /// Titles and package names are untrusted input and are shown verbatim.
 struct PullRequestRow: View {
-    let model: PullRequestListModel
+    let controller: AppController
     let pullRequest: UpdatePullRequest
+
+    private var model: PullRequestListModel { controller.model }
+    private var strings: Strings { controller.strings }
 
     var body: some View {
         let isGrouped = pullRequest.updates.count > 1
@@ -15,10 +18,10 @@ struct PullRequestRow: View {
                 // Status is never shown by colour alone: the symbol differs and carries a label.
                 Image(systemName: pullRequest.ci.symbolName)
                     .foregroundStyle(ciColor)
-                    .help(pullRequest.ci.label)
-                    .accessibilityLabel(pullRequest.ci.label)
+                    .help(strings(pullRequest.ci.key))
+                    .accessibilityLabel(strings(pullRequest.ci.key))
 
-                Text(verbatim: pullRequest.summary)
+                Text(verbatim: pullRequest.summary(strings))
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .layoutPriority(1)
@@ -32,20 +35,20 @@ struct PullRequestRow: View {
                     }
                     .buttonStyle(.plain)
                     .foregroundStyle(.secondary)
-                    .help(isExpanded ? "Hide packages" : "Show packages")
-                    .accessibilityLabel(isExpanded ? "Hide packages" : "Show packages")
+                    .help(strings(isExpanded ? .rowHidePackages : .rowShowPackages))
+                    .accessibilityLabel(strings(isExpanded ? .rowHidePackages : .rowShowPackages))
                 }
 
                 Spacer(minLength: 4)
 
                 if pullRequest.isSecurity {
-                    Badge(text: "security", symbolName: "exclamationmark.shield", tint: .red)
+                    Badge(text: strings(.badgeSecurity), symbolName: "exclamationmark.shield", tint: .red)
                 }
                 if pullRequest.isDraft {
-                    Badge(text: "draft")
+                    Badge(text: strings(.badgeDraft))
                 }
-                Badge(text: pullRequest.updateType.label)
-                Badge(text: pullRequest.origin.label)
+                Badge(text: strings(pullRequest.updateType.key))
+                Badge(text: strings(pullRequest.origin.key))
 
                 Text(verbatim: pullRequest.age())
                     .font(.caption)
@@ -80,8 +83,31 @@ struct PullRequestRow: View {
             model.open(pullRequest)
         }
         .contextMenu {
-            Button("Open in Browser") { model.open(pullRequest) }
-            Button("Copy Link") { model.copyLink(of: pullRequest) }
+            Button {
+                model.open(pullRequest)
+            } label: {
+                Text(verbatim: strings(.rowOpen))
+            }
+            Button {
+                model.copyLink(of: pullRequest)
+            } label: {
+                Text(verbatim: strings(.rowCopy))
+            }
+            Divider()
+            Button {
+                controller.ignoreRepository(of: pullRequest)
+            } label: {
+                Text(verbatim: strings(.rowIgnoreRepository))
+            }
+            // A grouped update is only hidden when every package in it is ignored, so the offer is made
+            // for single packages.
+            if pullRequest.updates.count == 1, let package = pullRequest.updates.first {
+                Button {
+                    controller.ignorePackage(package.name)
+                } label: {
+                    Text(verbatim: strings(.rowIgnorePackage, package.name))
+                }
+            }
         }
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isLink)
@@ -120,12 +146,5 @@ private struct Badge: View {
 }
 
 #Preview("Every mock row") {
-    let model = PullRequestListModel(adapter: MockAdapter(), isMock: true)
-    VStack(alignment: .leading, spacing: 0) {
-        ForEach(PreviewData.pullRequests) { pullRequest in
-            PullRequestRow(model: model, pullRequest: pullRequest)
-        }
-    }
-    .padding()
-    .frame(width: 460)
+    PreviewHost(adapter: MockAdapter())
 }
