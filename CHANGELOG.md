@@ -2,6 +2,14 @@
 
 Generated from the commit history by `scripts/changelog.sh`. Do not edit by hand.
 
+## v0.5.0 (2026-11-30)
+
+### Features
+
+- **site:** keep English only and add the legal notice (f559a26)
+- **site:** add the project site in English and German (880d9e5)
+- **app:** add signed updates with Sparkle (5431ba9)
+
 ## v0.4.0 (2026-11-30)
 
 ### Features
