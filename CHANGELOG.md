@@ -2,6 +2,16 @@
 
 Generated from the commit history by `scripts/changelog.sh`. Do not edit by hand.
 
+## v0.5.3 (2026-11-30)
+
+### Features
+
+- **app:** widen the popover and let its height follow the screen (e20e984)
+
+### Fixes
+
+- **ci:** let the Pages deployment survive a re-run and a slow listing (964682c)
+
 ## v0.5.2 (2026-11-30)
 
 ### Features
