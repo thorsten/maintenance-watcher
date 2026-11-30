@@ -21,21 +21,56 @@ public struct AccountInfo: Hashable, Codable, Sendable {
     }
 }
 
-/// Which repositories a refresh covers.
+/// Which repositories a refresh covers (F1).
 ///
-/// An empty scope means the adapter's default: the account itself and every organisation it is a member of.
+/// With no owners given, the adapter discovers them: the account itself and every organisation it is a member of.
 public struct Scope: Hashable, Codable, Sendable {
-    /// Owners (accounts and organisations) to search. Empty means the adapter's default.
-    public let owners: [String]
+    /// Owners (accounts and organisations) to search. Empty means: discover them.
+    public var owners: [String]
+    /// Discovered owners that are switched off.
+    public var excludedOwners: [String]
     /// Single repositories that are searched in addition to the owners.
-    public let extraRepositories: [RepositoryRef]
+    public var extraRepositories: [RepositoryRef]
+    public var includeForks: Bool
+    public var includeArchived: Bool
 
-    public init(owners: [String] = [], extraRepositories: [RepositoryRef] = []) {
+    public init(
+        owners: [String] = [],
+        excludedOwners: [String] = [],
+        extraRepositories: [RepositoryRef] = [],
+        includeForks: Bool = false,
+        includeArchived: Bool = false
+    ) {
         self.owners = owners
+        self.excludedOwners = excludedOwners
         self.extraRepositories = extraRepositories
+        self.includeForks = includeForks
+        self.includeArchived = includeArchived
     }
 
     public static let `default` = Scope()
+}
+
+/// The API budget an adapter last saw. The scheduler stretches its interval when it runs low.
+public struct RateLimitStatus: Hashable, Codable, Sendable {
+    public let limit: Int
+    public let remaining: Int
+    public let resetAt: Date
+
+    public init(limit: Int, remaining: Int, resetAt: Date) {
+        self.limit = limit
+        self.remaining = remaining
+        self.resetAt = resetAt
+    }
+
+    /// Less than a tenth of the budget is left.
+    public var isLow: Bool { remaining * 10 < limit }
+}
+
+/// Adapters whose platform has a request budget report it here.
+public protocol RateLimitReporting: Sendable {
+    /// `nil` until the first successful request.
+    func rateLimitStatus() async -> RateLimitStatus?
 }
 
 /// Every failure an adapter may report. Messages must never contain a token.
