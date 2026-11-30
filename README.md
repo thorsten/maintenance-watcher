@@ -2,9 +2,9 @@
 
 A read-only macOS menu bar app that shows every open dependency-update pull request across your repositories, and how many of them wait for your review.
 
-> **Status: milestone M3 (menu bar and list).** The app is usable day to day: it reads your open dependency-update pull requests from GitHub through the GitHub CLI login, shows the counter in the menu bar and the grouped list in a popover, opens a pull request in the browser, refreshes every five minutes and keeps the last list when you are offline. Settings, filters and notifications are not built yet. There is no signed release; you build it yourself.
+> **Status: milestone M4 (settings and notifications).** The app is feature-complete for daily use: counter and grouped list, filters, ignore list, settings, an own token in the keychain, notifications, launch at login, diagnostics, English and German. What is missing for v1.0 is release quality: a signed and notarised build, automatic updates, the Homebrew cask and the website. Until then you build it yourself.
 
-## What it will do
+## What it does
 
 - One number in the menu bar: update pull requests that need your review.
 - One list: all open update pull requests, grouped by repository, with update type, CI status, age and origin (Dependabot, Renovate, maintenance agent).
@@ -55,7 +55,7 @@ scripts/check.sh              # everything CI runs
 scripts/check.sh --core-only  # the core package only; also works on Linux
 ```
 
-Layout, boundaries and working rules are in [AGENTS.md](AGENTS.md). Decisions are recorded in [docs/adr](docs/adr).
+Layout, boundaries and working rules are in [AGENTS.md](AGENTS.md). Decisions are recorded in [docs/adr](docs/adr). When something does not work, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ### Releases
 

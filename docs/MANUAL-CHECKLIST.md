@@ -55,6 +55,36 @@ Needs `gh auth login` once. The app only reads.
 - [ ] Put the Mac to sleep and wake it: the app refreshes shortly after.
 - [ ] With `gh auth logout` (or `gh` moved away) a refresh shows "Not signed in. Run `gh auth login` …" and keeps the list.
 
+## Filter, settings and language (mock mode)
+
+Mock mode keeps nothing: no settings file, keychain, cache or log is touched.
+
+- [ ] The header has three buttons: filter, gear, refresh. Cmd+F shows the filter bar and puts the cursor into its text field.
+- [ ] Typing `symfony` leaves two rows; the header says "2 of 10 shown". The menu bar counter stays `8`.
+- [ ] The menus Type, CI and Origin each narrow the list and show how many values are on, for example "CI (2)". "Security only" leaves one row. Clear resets everything.
+- [ ] A filter that matches nothing shows "No update matches the filter."
+- [ ] A right click on a single-package row offers "Ignore Repository" and "Ignore Package …"; on a grouped row only "Ignore Repository". Choosing one removes the rows and lowers the counter.
+- [ ] The gear, Cmd+Comma and "Settings…" in the right-click menu open Settings inside the popover; Done and Esc return to the list.
+- [ ] Settings > General > Language: German, then Done. Every text in the popover, the right-click menu and the tooltip is German. Back to English works without a restart.
+- [ ] Settings > General > Appearance: Light and Dark change the popover at once after Done; System follows macOS.
+- [ ] Settings > Scope: the entries ignored above are listed and can be removed; after Done the rows are back.
+- [ ] Run Diagnostics lists the checks with a symbol each; Copy as Text puts them on the clipboard.
+
+## Settings that touch the system (live mode)
+
+- [ ] After changing a setting, `~/Library/Application Support/info.rinne.maintenance-watcher/settings.json` exists, has `"schema_version" : 1` and contains no token.
+- [ ] Add a key by hand to that file, change a setting in the app, and check that the key is still there.
+- [ ] Write `{` into the file and start the app: one line says the file cannot be read, the app works on defaults, and the file is unchanged after changing a setting.
+- [ ] Settings > Account: save a token. "A token is stored in the keychain." appears, the field is empty again, and Keychain Access shows "Maintenance Watcher token (github.com)". Remove Token deletes it.
+- [ ] With "Own token only" and no token stored, a refresh says "Not signed in …".
+- [ ] Test Connection shows "Connected as <your login>".
+- [ ] Settings > Scope > Load Owners lists your account and organisations. Switch one off, Done: its repositories are gone after the refresh.
+- [ ] Settings > Refresh: set 1 min and watch "Last refresh" renew every minute.
+- [ ] Notifications: with the app running, wait for a new security update or a CI failure on an update pull request (or change the agent label in Settings to one that an open pull request carries). One notification appears, names repository and package, and a click opens the pull request. A restart does not repeat it.
+- [ ] Launch at login: switch it on. Either it stays on and the app is listed in System Settings > General > Login Items, or the switch goes back with a line explaining why.
+- [ ] Run Diagnostics against your account: every line makes sense, and the copied text contains neither a token nor, without the opt-in, a name of an organisation or repository.
+- [ ] `~/Library/Logs/info.rinne.maintenance-watcher/maintenance-watcher.log` has lines with times and counts, and no repository name, title or token.
+
 ## Runs
 
 | Date | Commit | macOS | By | Result |

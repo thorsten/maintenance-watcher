@@ -20,3 +20,4 @@ Each record has: Status, Context, Decision, Consequences.
 | [0012](0012-renovate-onboarding.md) | Renovate's onboarding pull request is not a dependency update |
 | [0013](0013-two-step-refresh.md) | A refresh takes two steps: light search, then details by id |
 | [0014](0014-status-item-popover-and-cache.md) | AppKit status item, list interaction, schedule and cache |
+| [0015](0015-settings-credentials-notifications.md) | Settings, credentials, notifications, localisation and diagnostics |

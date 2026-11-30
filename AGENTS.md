@@ -22,12 +22,12 @@ Maintenance Watcher is a read-only macOS menu bar app that shows every open depe
 | `Packages/MaintenanceCore/Sources/MaintenanceCore` | Domain model, `PlatformAdapter` protocol, classification, parsing, sorting, counter, change detection, mock adapter. Foundation only. |
 | `Packages/MaintenanceCore/Sources/GitHubAdapter` | The GitHub adapter: GraphQL queries (recorded in `docs/GITHUB-QUERIES.md`), mapping, error handling. Sibling targets for other platforms come later. |
 | `Packages/MaintenanceCore/Tests` | Unit tests and fixtures: recorded pull requests in `MaintenanceCoreTests/Fixtures`, later recorded API responses. |
-| `App/Resources` | Asset catalogue: app icon and menu bar glyphs. |
-| `App/Sources` | The app target: status item, popover, view model, scheduler, cache, `gh` lookup; later settings, keychain, notifications, updater. No business logic. |
+| `App/Resources` | Asset catalogue (app icon, menu bar glyphs) and the texts in `en.lproj` and `de.lproj`. |
+| `App/Sources` | The app target: status item, popover, view model, controller, scheduler, cache, `gh` lookup. `Settings` holds `settings.json`, `Services` the keychain, notifications, login item, log and diagnostics, `Localization` the text keys. No business logic. |
 | `AppTests` | View model tests, driven by the mock adapter. |
 | `project.yml` | Source of the Xcode project. `MaintenanceWatcher.xcodeproj` is generated and not committed. |
 | `scripts` | Checks and git hooks. |
-| `docs` | Specification, agent convention, manual checklist, architecture decision records in `docs/adr`. |
+| `docs` | Specification, agent convention, recorded queries, troubleshooting, manual checklist, architecture decision records in `docs/adr`. |
 | `media` | Icon and glyph drawings as SVG, the source of the images in `App/Resources`. |
 | `site` | Website and update feed (milestone M5; does not exist yet). |
 
@@ -83,6 +83,9 @@ swift format format --in-place --recursive App AppTests Packages   # apply forma
 - An ADR in `docs/adr` for every decision that changes or completes the specification.
 - Dependencies come through Swift Package Manager only and are pinned. Sparkle is the only expected runtime dependency; another one needs an ADR.
 - Every UI state has a SwiftUI preview backed by the mock adapter. Views contain no logic.
+- Every text the app shows has a key in `L10n` and a wording in English and German. No literal user-facing text in views.
+- The log records `LogEvent` cases only. Never add a way to log free text.
+- No test touches the real keychain, login items, notification centre, settings file or `gh`.
 - Report plainly what was verified and how, and what was not.
 
 ## Commits and releases
