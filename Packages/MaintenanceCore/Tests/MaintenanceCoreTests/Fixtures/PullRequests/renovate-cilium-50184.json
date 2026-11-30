@@ -1,0 +1,14 @@
+{
+  "source": "https://github.com/cilium/cilium/pull/50184",
+  "title": "chore(deps): update dependency mfridman/protoc-gen-go-json to v1.8.0 (main)",
+  "author": "cilium-renovate[bot]",
+  "headBranch": "renovate/main-base-images",
+  "labels": [
+    "kind/enhancement",
+    "release-note/misc",
+    "kind/community-contribution",
+    "renovate/stop-updating"
+  ],
+  "commitMessages": [],
+  "body": "This PR contains the following updates:\n\n| Package | Update | Change |\n|---|---|---|\n| [mfridman/protoc-gen-go-json](https://redirect.github.com/mfridman/protoc-gen-go-json) | minor | `v1.6.0` → `v1.8.0` |\n"
+}

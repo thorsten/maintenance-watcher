@@ -1,0 +1,14 @@
+{
+  "source": "https://github.com/openedx/api-doc-tools/pull/455",
+  "title": "build(deps): bump requests from 2.32.5 to 2.33.0",
+  "author": "dependabot[bot]",
+  "headBranch": "dependabot/uv/requests-2.33.0",
+  "labels": [
+    "dependencies",
+    "python:uv"
+  ],
+  "commitMessages": [
+    "build(deps): bump requests from 2.32.5 to 2.33.0\n\nBumps [requests](https://github.com/psf/requests) from 2.32.5 to 2.33.0.\n- [Release notes](https://github.com/psf/requests/releases)\n- [Changelog](https://github.com/psf/requests/blob/main/HISTORY.md)\n- [Commits](https://github.com/psf/requests/compare/v2.32.5...v2.33.0)\n\n---\nupdated-dependencies:\n- dependency-name: requests\n  dependency-version: 2.33.0\n  dependency-type: indirect\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>"
+  ],
+  "body": "Bumps [requests](https://github.com/psf/requests) from 2.32.5 to 2.33.0.\n<br />\n\n\n[![Dependabot compatibility score](https://dependabot-badges.githubapp.com/badges/compatibility_score?dependency-name=requests&package-manager=uv&previous-version=2.32.5&new-version=2.33.0)](https://docs.github.com/en/github/managing-security-vulnerabilities/about-dependabot-security-updates#about-compatibility-scores)\n\nDependabot will resolve any conflicts with this PR as long as you don't alter it yourself. You can also trigger a rebase manually by commenting `@dependabot rebase`.\n\n[//]: # (dependabot-automerge-start)\n[//]: # (dependabot-automerge-end)\n\n---\n"
+}

@@ -1,0 +1,13 @@
+{
+  "source": "https://github.com/immich-app/immich/pull/33631",
+  "title": "chore(terraform): update provider cloudflare to v5",
+  "author": "renovate[bot]",
+  "headBranch": "renovate/cloudflare-5.x",
+  "labels": [
+    "dependencies",
+    "changelog:skip",
+    "renovate"
+  ],
+  "commitMessages": [],
+  "body": "> [!NOTE]\n> This PR body was truncated due to platform limits.\n\nThis PR contains the following updates:\n\n| Package | Type | Update | Change |\n|---|---|---|---|\n| [cloudflare](https://search.opentofu.org/provider/cloudflare/cloudflare) ([source](https://redirect.github.com/cloudflare/terraform-provider-cloudflare)) | required_provider | major | `4.52.10` → `5.29.0` |\n\n---\n\n> [!WARNING]\n> Some dependencies could not be looked up. Check the [Dependency Dashboard](../issues/2794) for more information.\n"
+}

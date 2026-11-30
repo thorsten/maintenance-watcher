@@ -1,0 +1,13 @@
+{
+  "source": "https://github.com/backstage/backstage/pull/37161",
+  "title": "chore(deps): update changesets/action action to v2",
+  "author": "renovate[bot]",
+  "headBranch": "renovate/changesets-action-2.x",
+  "labels": [
+    "dependencies",
+    "size:tiny",
+    "waiting-for:review"
+  ],
+  "commitMessages": [],
+  "body": "This PR contains the following updates:\n\n| Package | Type | Update | Change |\n|---|---|---|---|\n| [changesets/action](https://redirect.github.com/changesets/action) | action | major | `v1.9.0` → `v2.1.2` |\n"
+}

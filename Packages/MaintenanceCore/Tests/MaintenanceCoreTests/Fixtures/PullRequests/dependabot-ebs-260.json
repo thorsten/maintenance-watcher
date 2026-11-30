@@ -1,0 +1,15 @@
+{
+  "source": "https://github.com/Apes-HDF/EBS/pull/260",
+  "title": "chore(deps): bump symfony/phpunit-bridge from 6.4.51 to 8.1.10",
+  "author": "dependabot[bot]",
+  "headBranch": "dependabot/composer/symfony/phpunit-bridge-8.1.10",
+  "labels": [
+    "dependencies",
+    "php",
+    "needs-human"
+  ],
+  "commitMessages": [
+    "chore(deps): bump symfony/phpunit-bridge from 6.4.51 to 8.1.10\n\nBumps [symfony/phpunit-bridge](https://github.com/symfony/phpunit-bridge) from 6.4.51 to 8.1.10.\n- [Release notes](https://github.com/symfony/phpunit-bridge/releases)\n- [Changelog](https://github.com/symfony/phpunit-bridge/blob/8.3/CHANGELOG.md)\n- [Commits](https://github.com/symfony/phpunit-bridge/compare/v6.4.51...v8.1.10)\n\n---\nupdated-dependencies:\n- dependency-name: symfony/phpunit-bridge\n  dependency-version: 8.1.10\n  dependency-type: direct:development\n  update-type: version-update:semver-major\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>"
+  ],
+  "body": "Bumps [symfony/phpunit-bridge](https://github.com/symfony/phpunit-bridge) from 6.4.51 to 8.1.10.\n<br />\n\n\n[![Dependabot compatibility score](https://dependabot-badges.githubapp.com/badges/compatibility_score?dependency-name=symfony/phpunit-bridge&package-manager=composer&previous-version=6.4.51&new-version=8.1.10)](https://docs.github.com/en/github/managing-security-vulnerabilities/about-dependabot-security-updates#about-compatibility-scores)\n\nDependabot will resolve any conflicts with this PR as long as you don't alter it yourself. You can also trigger a rebase manually by commenting `@dependabot rebase`.\n\n[//]: # (dependabot-automerge-start)\n[//]: # (dependabot-automerge-end)\n\n---\n"
+}

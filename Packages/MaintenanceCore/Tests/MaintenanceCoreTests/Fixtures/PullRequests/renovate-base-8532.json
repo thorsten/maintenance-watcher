@@ -1,0 +1,9 @@
+{
+  "source": "https://github.com/containerbase/base/pull/8532",
+  "title": "build(deps): update dependency vite to v8.4.0 (main)",
+  "author": "renovate[bot]",
+  "headBranch": "renovate/main-vite-8.x",
+  "labels": [],
+  "commitMessages": [],
+  "body": "This PR contains the following updates:\n\n| Package | Change | [Age](https://docs.renovatebot.com/merge-confidence/) | [Confidence](https://docs.renovatebot.com/merge-confidence/) |\n|---|---|---|---|\n| [vite](https://vite.dev) ([source](https://redirect.github.com/vitejs/vite/tree/HEAD/packages/vite)) | [`8.3.8` → `8.4.0`](https://renovatebot.com/diffs/npm/vite/8.3.8/8.4.0) | ![age](https://developer.mend.io/api/mc/badges/age/npm/vite/8.4.0?slim=true) | ![confidence](https://developer.mend.io/api/mc/badges/confidence/npm/vite/8.3.8/8.4.0?slim=true) |\n"
+}

@@ -1,0 +1,68 @@
+import Foundation
+
+/// What an adapter read about one open pull request, before the core has decided whether it is a
+/// dependency update.
+///
+/// The adapter fills this from platform data and adds no interpretation. Every text field is untrusted
+/// input from a repository.
+public struct PullRequestSnapshot: Hashable, Codable, Sendable {
+    public var platform: Platform
+    public var repository: RepositoryRef
+    public var number: Int
+    public var title: String
+    public var body: String
+    public var webURL: URL
+    /// The author's login, for example `dependabot[bot]`.
+    public var author: String
+    public var headBranch: String
+    public var labels: [String]
+    public var createdAt: Date
+    public var updatedAt: Date
+    public var isDraft: Bool
+    public var ci: CIStatus
+    /// The owner's review state.
+    public var review: ReviewState
+    public var mergeable: Mergeable
+    /// Full commit messages of the pull request. Dependabot writes its metadata block there.
+    public var commitMessages: [String]
+    /// True when an open security alert of the repository links to this pull request.
+    public var hasLinkedSecurityAlert: Bool
+
+    public init(
+        platform: Platform,
+        repository: RepositoryRef,
+        number: Int,
+        title: String,
+        body: String = "",
+        webURL: URL,
+        author: String,
+        headBranch: String,
+        labels: [String] = [],
+        createdAt: Date,
+        updatedAt: Date,
+        isDraft: Bool = false,
+        ci: CIStatus = .none,
+        review: ReviewState = .none,
+        mergeable: Mergeable = .unknown,
+        commitMessages: [String] = [],
+        hasLinkedSecurityAlert: Bool = false
+    ) {
+        self.platform = platform
+        self.repository = repository
+        self.number = number
+        self.title = title
+        self.body = body
+        self.webURL = webURL
+        self.author = author
+        self.headBranch = headBranch
+        self.labels = labels
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.isDraft = isDraft
+        self.ci = ci
+        self.review = review
+        self.mergeable = mergeable
+        self.commitMessages = commitMessages
+        self.hasLinkedSecurityAlert = hasLinkedSecurityAlert
+    }
+}

@@ -1,0 +1,11 @@
+{
+  "source": "https://github.com/vuejs/core/pull/16408",
+  "title": "chore(deps): update all non-major dependencies",
+  "author": "renovate[bot]",
+  "headBranch": "renovate/all-minor-patch",
+  "labels": [
+    "dependencies"
+  ],
+  "commitMessages": [],
+  "body": "> [!NOTE]\n> This PR body was truncated due to platform limits.\n\nThis PR contains the following updates:\n\n| Package | Change | [Age](https://docs.renovatebot.com/merge-confidence/) | [Confidence](https://docs.renovatebot.com/merge-confidence/) |\n|---|---|---|---|\n| [@types/node](https://redirect.github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node) ([source](https://redirect.github.com/DefinitelyTyped/DefinitelyTyped/tree/HEAD/types/node)) | [`^26.6.6` → `^26.6.11`](https://renovatebot.com/diffs/npm/@types%2fnode/26.6.6/26.6.11) | ![age](https://developer.mend.io/api/mc/badges/age/npm/@types%2fnode/26.6.11?slim=true) | ![confidence](https://developer.mend.io/api/mc/badges/confidence/npm/@types%2fnode/26.6.6/26.6.11?slim=true) |\n| [npm-run-all2](https://redirect.github.com/bcomnes/npm-run-all2) | [`^9.0.4` → `^9.1.0`](https://renovatebot.com/diffs/npm/npm-run-all2/9.0.4/9.1.0) | ![age](https://developer.mend.io/api/mc/badges/age/npm/npm-run-all2/9.1.0?slim=true) | ![confidence](https://developer.mend.io/api/mc/badges/confidence/npm/npm-run-all2/9.0.4/9.1.0?slim=true) |\n| [pnpm](https://pnpm.io) ([source](https://redirect.github.com/pnpm/pnpm/tree/HEAD/pnpm/npm/pnpm)) | [`12.21.0` → `12.23.0`](https://renovatebot.com/diffs/npm/pnpm/12.21.0/12.23.0) | ![age](https://developer.mend.io/api/mc/badges/age/npm/pnpm/12.23.0?slim=true) | ![confidence](https://developer.mend.io/api/mc/badges/confidence/npm/pnpm/12.21.0/12.23.0?slim=true) |\n| [source-map-js](https://redirect.github.com/7rulnik/source-map-js) | [`^1.2.3` → `^1.2.4`](https://renovatebot.com/diffs/npm/source-map-js/1.2.3/1.2.4) | ![age](https://developer.mend.io/api/mc/badges/age/npm/source-map-js/1.2.4?slim=true) | ![confidence](https://developer.mend.io/api/mc/badges/confidence/npm/source-map-js/1.2.3/1.2.4?slim=true) |\n"
+}

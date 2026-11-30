@@ -14,7 +14,11 @@ let package = Package(
         // Foundation only. Must build and pass its tests on Linux.
         .target(name: "MaintenanceCore"),
         .target(name: "GitHubAdapter", dependencies: ["MaintenanceCore"]),
-        .testTarget(name: "MaintenanceCoreTests", dependencies: ["MaintenanceCore"]),
+        .testTarget(
+            name: "MaintenanceCoreTests",
+            dependencies: ["MaintenanceCore"],
+            resources: [.copy("Fixtures")]
+        ),
         .testTarget(name: "GitHubAdapterTests", dependencies: ["GitHubAdapter"]),
     ],
     swiftLanguageModes: [.v6]

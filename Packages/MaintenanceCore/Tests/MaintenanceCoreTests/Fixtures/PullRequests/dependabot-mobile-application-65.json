@@ -1,0 +1,14 @@
+{
+  "source": "https://github.com/sports-broadcasting-app/mobile-application/pull/65",
+  "title": "Bump @tanstack/react-query from 5.108.2 to 5.108.4 in the dependencies group",
+  "author": "dependabot[bot]",
+  "headBranch": "dependabot/npm_and_yarn/dependencies-d4316d80da",
+  "labels": [
+    "dependencies",
+    "javascript"
+  ],
+  "commitMessages": [
+    "Bump @tanstack/react-query\n\nBumps the dependencies group with 1 update: [@tanstack/react-query](https://github.com/TanStack/query/tree/HEAD/packages/react-query).\n\n\nUpdates `@tanstack/react-query` from 5.108.2 to 5.108.4\n- [Release notes](https://github.com/TanStack/query/releases)\n- [Changelog](https://github.com/TanStack/query/blob/main/packages/react-query/CHANGELOG.md)\n- [Commits](https://github.com/TanStack/query/commits/@tanstack/react-query@5.108.4/packages/react-query)\n\n---\nupdated-dependencies:\n- dependency-name: \"@tanstack/react-query\"\n  dependency-version: 5.108.4\n  dependency-type: direct:production\n  update-type: version-update:semver-patch\n  dependency-group: dependencies\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>"
+  ],
+  "body": "Bumps the dependencies group with 1 update: [@tanstack/react-query](https://github.com/TanStack/query/tree/HEAD/packages/react-query).\n\nUpdates `@tanstack/react-query` from 5.108.2 to 5.108.4\n<br />\n\n\n[![Dependabot compatibility score](https://dependabot-badges.githubapp.com/badges/compatibility_score?dependency-name=@tanstack/react-query&package-manager=npm_and_yarn&previous-version=5.108.2&new-version=5.108.4)](https://docs.github.com/en/github/managing-security-vulnerabilities/about-dependabot-security-updates#about-compatibility-scores)\n\nDependabot will resolve any conflicts with this PR as long as you don't alter it yourself. You can also trigger a rebase manually by commenting `@dependabot rebase`.\n\n[//]: # (dependabot-automerge-start)\n[//]: # (dependabot-automerge-end)\n\n---\n"
+}

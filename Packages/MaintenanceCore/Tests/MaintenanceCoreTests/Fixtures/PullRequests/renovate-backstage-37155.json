@@ -1,0 +1,13 @@
+{
+  "source": "https://github.com/backstage/backstage/pull/37155",
+  "title": "chore(deps): update tanstack-router monorepo",
+  "author": "renovate[bot]",
+  "headBranch": "renovate/tanstack-router-monorepo",
+  "labels": [
+    "dependencies",
+    "size:medium",
+    "waiting-for:review"
+  ],
+  "commitMessages": [],
+  "body": "> [!NOTE]\n> This PR body was truncated due to platform limits.\n\nThis PR contains the following updates:\n\n| Package | Change | [Age](https://docs.renovatebot.com/merge-confidence/) | [Confidence](https://docs.renovatebot.com/merge-confidence/) |\n|---|---|---|---|\n| [@tanstack/history](https://tanstack.com/router) ([source](https://redirect.github.com/TanStack/router/tree/HEAD/packages/history)) | [`1.131.2` → `1.162.5`](https://renovatebot.com/diffs/npm/@tanstack%2fhistory/1.131.2/1.162.5) | ![age](https://developer.mend.io/api/mc/badges/age/npm/@tanstack%2fhistory/1.162.5?slim=true) | ![confidence](https://developer.mend.io/api/mc/badges/confidence/npm/@tanstack%2fhistory/1.131.2/1.162.5?slim=true) |\n| [@tanstack/react-router](https://tanstack.com/router) ([source](https://redirect.github.com/TanStack/router/tree/HEAD/packages/react-router)) | [`1.131.2` → `1.170.46`](https://renovatebot.com/diffs/npm/@tanstack%2freact-router/1.131.2/1.170.46) | ![age](https://developer.mend.io/api/mc/badges/age/npm/@tanstack%2freact-router/1.170.46?slim=true) | ![confidence](https://developer.mend.io/api/mc/badges/confidence/npm/@tanstack%2freact-router/1.131.2/1.170.46?slim=true) |\n"
+}

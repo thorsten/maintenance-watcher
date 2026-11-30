@@ -1,0 +1,14 @@
+{
+  "source": "https://github.com/Arx-Game/arxii/pull/5362",
+  "title": "Build(deps-dev): bump @testing-library/jest-dom from 7.0.1 to 8.0.0 in /frontend",
+  "author": "dependabot[bot]",
+  "headBranch": "dependabot/npm_and_yarn/frontend/testing-library/jest-dom-8.0.0",
+  "labels": [
+    "dependencies",
+    "javascript"
+  ],
+  "commitMessages": [
+    "Build(deps-dev): bump @testing-library/jest-dom in /frontend\n\nBumps [@testing-library/jest-dom](https://github.com/testing-library/jest-dom) from 7.0.1 to 8.0.0.\n- [Release notes](https://github.com/testing-library/jest-dom/releases)\n- [Changelog](https://github.com/testing-library/jest-dom/blob/main/CHANGELOG.md)\n- [Commits](https://github.com/testing-library/jest-dom/compare/v7.0.1...v8.0.0)\n\n---\nupdated-dependencies:\n- dependency-name: \"@testing-library/jest-dom\"\n  dependency-version: 8.0.0\n  dependency-type: direct:development\n  update-type: version-update:semver-major\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>"
+  ],
+  "body": "Bumps [@testing-library/jest-dom](https://github.com/testing-library/jest-dom) from 7.0.1 to 8.0.0.\n<br />\n\n\n[![Dependabot compatibility score](https://dependabot-badges.githubapp.com/badges/compatibility_score?dependency-name=@testing-library/jest-dom&package-manager=npm_and_yarn&previous-version=7.0.1&new-version=8.0.0)](https://docs.github.com/en/github/managing-security-vulnerabilities/about-dependabot-security-updates#about-compatibility-scores)\n\nDependabot will resolve any conflicts with this PR as long as you don't alter it yourself. You can also trigger a rebase manually by commenting `@dependabot rebase`.\n\n[//]: # (dependabot-automerge-start)\n[//]: # (dependabot-automerge-end)\n\n---\n"
+}
