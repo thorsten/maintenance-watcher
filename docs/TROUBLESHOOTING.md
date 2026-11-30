@@ -24,6 +24,14 @@ Also check the list itself: an active filter hides rows. The header then says "â
 
 "Security alerts: not readable" means the token may not read Dependabot alerts for every repository. The app then relies on the `security` label. A fine-grained token needs read-only access to Dependabot alerts; the `gh` login has it for repositories you administer.
 
+## The agent's status is missing
+
+An agent pull request shows the badge "Agent" but no summary, no warning and no folded pull requests. Run Diagnostics and read the line "Agent status".
+
+- "0 of 1 agent pull requests carry a status comment": no comment on the pull request fits [the agent convention](AGENT-CONVENTION.md). The usual causes: the comment was written by another account than the one that opened the pull request; it does not start with the marker; the JSON is invalid or has no `result`; it is not among the first 100 comments.
+- "the comments of agent pull requests could not be read": the request failed. The next refresh tries again.
+- A pull request named in `supersedes` is still a row of its own: it is in another repository, or it is not from Dependabot or Renovate.
+
 ## The refresh is slow or less frequent
 
 A refresh takes about ten seconds for 200 open pull requests. "Rate limit: â€¦ left" marked as failed, or the note "GitHub's rate limit is low" in the popover, means less than a tenth of the hourly budget is left; the app then waits for the reset, at most three intervals. After a rate-limit answer it sends nothing until the reset time.

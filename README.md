@@ -12,6 +12,7 @@ Project site: <https://thorsten.github.io/maintenance-watcher/>
 
 - **One number** in the menu bar: update pull requests that need your review. It disappears when there is nothing to do.
 - **One list**: all open update pull requests from Dependabot, Renovate and the maintenance agent, grouped by repository, with package, version change, update type, CI status, age and origin. Filter it, hide repositories or packages, and click a row to open the pull request on GitHub.
+- **The agent's verdict**: when your maintenance agent leaves a status comment, the row shows its warning, summary and cost, and bot pull requests it replaced but left open are folded under it. See [the agent convention](docs/AGENT-CONVENTION.md).
 - **One notification** when a security update arrives, CI turns red on an update pull request, or the agent has prepared one. Each event notifies once.
 
 English and German, light and dark. The full specification is in [docs/SPEC.md](docs/SPEC.md).

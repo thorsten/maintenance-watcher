@@ -25,3 +25,4 @@ Each record has: Status, Context, Decision, Consequences.
 | [0017](0017-site-english-only-with-legal-notice.md) | The site is English only and has a legal notice (script changed by 0018) |
 | [0018](0018-site-version-and-copy-button.md) | The site shows the current version and copies the install command |
 | [0019](0019-site-theme-switch.md) | The site has a switch between light and dark, and stores that choice |
+| [0020](0020-agent-status-comment.md) | Agent status comment: whose comment counts, folding, warnings (M6) |

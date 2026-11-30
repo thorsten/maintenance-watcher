@@ -31,6 +31,7 @@ open -n "build/DerivedData/Build/Products/Debug/Maintenance Watcher.app" --args 
 - [ ] A click on a group header collapses and expands the group.
 - [ ] Rows show package and version change, for example `symfony/console 7.3.1 → 7.3.2`; the unparsed one shows its title "Update dependencies".
 - [ ] "3 packages" and "4 packages" have a chevron button; it shows and hides the package list without opening the browser.
+- [ ] Expanded, the agent row "3 packages" also shows the agent's summary ("Merged three updates and fixed one test."), "Run: 7 min" and "Cost as reported by the agent: $0.42".
 - [ ] All badges appear somewhere: patch, minor, major, digest, unknown; Dependabot, Renovate, Agent, Other; security; draft.
 - [ ] All four CI symbols appear (check, cross, clock, dash), each with a tooltip that names the state.
 - [ ] A click on a row opens `https://github.com/acme/…/pull/…` in the default browser (the page does not exist; the address is what counts).
@@ -84,6 +85,15 @@ Mock mode keeps nothing: no settings file, keychain, cache or log is touched.
 - [ ] Launch at login: switch it on. Either it stays on and the app is listed in System Settings > General > Login Items, or the switch goes back with a line explaining why.
 - [ ] Run Diagnostics against your account: every line makes sense, and the copied text contains neither a token nor, without the opt-in, a name of an organisation or repository.
 - [ ] `~/Library/Logs/info.rinne.maintenance-watcher/maintenance-watcher.log` has lines with times and counts, and no repository name, title or token.
+
+## Agent status (only with an agent that writes status comments)
+
+The mock list has no replaced pull requests; these items need real data that follows [AGENT-CONVENTION.md](AGENT-CONVENTION.md), level 2.
+
+- [ ] An agent pull request whose status comment says `needs-attention` or `failed` shows the warning badge, and the menu bar glyph shows its attention state.
+- [ ] A bot pull request named in `supersedes` that is still open is not a row of its own; it appears under the expanded agent row, opens in the browser from there, and the counter does not include it.
+- [ ] A status comment written by another account than the pull request's author changes nothing.
+- [ ] Run Diagnostics: "Agent status" says how many agent pull requests carry a status comment.
 
 ## Updates and release (only with a signed release)
 

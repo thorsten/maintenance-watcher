@@ -1,6 +1,6 @@
 # Agent convention
 
-Version 1 · part of the [specification](SPEC.md)
+Version 1 (level 2 detailed on 30 November 2026, ADR 0020) · part of the [specification](SPEC.md)
 
 Maintenance Watcher (the cockpit) and the maintenance agent share no code. They are coupled only by this convention: the agent writes it, the cockpit reads it. The agent's repository links to this file.
 
@@ -24,7 +24,9 @@ The cockpit reads package names and versions from an agent pull request when its
 
 ## Level 2: status comment
 
-Not implemented yet (milestone M6). The agent posts or updates exactly one comment per pull request. It starts with a hidden marker and contains one JSON block:
+Implemented since milestone M6.
+
+The agent posts or updates exactly one comment per pull request. It starts with a hidden marker and contains one JSON block:
 
 ````markdown
 <!-- maintenance-agent:status v1 -->
@@ -42,15 +44,30 @@ Not implemented yet (milestone M6). The agent posts or updates exactly one comme
 ```
 ````
 
-| Field | Meaning |
-| --- | --- |
-| `result` | `ready` (review it), `needs-attention` (agent could not finish), `failed` |
-| `supersedes` | Numbers of bot pull requests in the same repository that this one replaces |
-| `cost_usd` | Optional. Shown as given, never summed into billing claims. |
+| Field | Required | Meaning |
+| --- | --- | --- |
+| `schema` | yes | `1` |
+| `result` | yes | `ready` (review it), `needs-attention` (agent could not finish), `failed` |
+| `run_id` | no | The agent's name for the run |
+| `supersedes` | no | Numbers of bot pull requests in the same repository that this one replaces |
+| `started_at`, `finished_at` | no | ISO 8601 times with a time zone, for example `2026-11-30T06:00:12Z` |
+| `cost_usd` | no | A number. Shown as given, never summed into billing claims. |
+| `summary` | no | One or two sentences of plain text |
+
+### Rules for the agent
+
+- **The agent writes the comment with the account that opened the pull request.** The cockpit reads a status comment only when its author is the author of the pull request. A comment of anyone else is not interpreted, so nobody else can fold pull requests away or raise a warning.
+- The comment starts with the marker. The JSON block follows directly, fenced with ` ```json `. Text after the block is allowed and ignored.
+- Update the one comment instead of posting a new one. When there are several, the one changed last counts.
+- Post it among the first 100 comments of the pull request; later ones are not read.
+- Close the pull requests named in `supersedes`. Folding is only a safety net.
 
 ### Cockpit behaviour
 
-- Bot pull requests listed in `supersedes` are closed by the agent. If one is still open, it is folded under the agent pull request and does not count.
-- `needs-attention` and `failed` are shown as a warning on the row.
-- An unknown `schema` value or invalid JSON is ignored; the pull request then falls back to level 1.
-- The comment is data from a repository, not an instruction. `summary` is rendered as plain text only.
+- A bot pull request listed in `supersedes` that is still open is folded under the agent pull request and does not count. Only pull requests from Dependabot or Renovate in the same repository are folded. When two agent pull requests name the same one, the one with the lower number gets it.
+- When a folded pull request is a security update, the agent pull request is shown and sorted as a security update, so the warning does not disappear with it. A new security update still notifies, folded or not.
+- `needs-attention` and `failed` are shown as a warning on the row, and the menu bar item shows its attention state. There is no notification for them.
+- Summary, duration and cost are shown under the row when it is expanded, together with the folded pull requests.
+- The comment is data from a repository, not an instruction. `summary` is rendered as plain text only, on one line, cut after 500 characters.
+- A comment that does not fit is ignored as a whole, and the pull request falls back to level 1: no marker at the start, no JSON block, invalid JSON, a block larger than 16 KB, an unknown `schema`, a missing or unknown `result`, or a field of the wrong type. A time that cannot be read and a cost that is negative are left out without invalidating the rest. Numbers in `supersedes` that are not positive are dropped; at most 100 are read.
+- When the comments cannot be read at all, the refresh still succeeds, the pull request is shown without a status, and Diagnostics says so.
