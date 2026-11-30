@@ -42,9 +42,10 @@ final class PullRequestListModel {
 
         do {
             let pullRequests = try await adapter.listUpdatePullRequests(in: scope)
-            groups = RepositoryGroup.grouping(pullRequests)
-            counter = ReviewCounter.count(pullRequests)
-            totalCount = pullRequests.count
+            let overview = PullRequestOverview(pullRequests: pullRequests)
+            groups = overview.groups
+            counter = overview.counter
+            totalCount = overview.totalCount
             lastRefresh = now()
             error = nil
         } catch let adapterError as AdapterError {
