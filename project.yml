@@ -34,6 +34,7 @@ targets:
     platform: macOS
     sources:
       - path: App/Sources
+      - path: App/Resources
     dependencies:
       - package: MaintenanceCore
         product: MaintenanceCore
@@ -45,6 +46,7 @@ targets:
         PRODUCT_MODULE_NAME: MaintenanceWatcher
         PRODUCT_BUNDLE_IDENTIFIER: info.rinne.maintenance-watcher
         ENABLE_HARDENED_RUNTIME: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Maintenance Watcher
         # Menu bar app: no Dock icon.

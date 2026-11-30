@@ -22,12 +22,13 @@ Maintenance Watcher is a read-only macOS menu bar app that shows every open depe
 | `Packages/MaintenanceCore/Sources/MaintenanceCore` | Domain model, `PlatformAdapter` protocol, classification, parsing, sorting, counter, change detection, mock adapter. Foundation only. |
 | `Packages/MaintenanceCore/Sources/GitHubAdapter` | The GitHub adapter: GraphQL queries (recorded in `docs/GITHUB-QUERIES.md`), mapping, error handling. Sibling targets for other platforms come later. |
 | `Packages/MaintenanceCore/Tests` | Unit tests and fixtures: recorded pull requests in `MaintenanceCoreTests/Fixtures`, later recorded API responses. |
+| `App/Resources` | Asset catalogue: app icon and menu bar glyphs. |
 | `App/Sources` | The app target: status item, popover, view model, scheduler, cache, `gh` lookup; later settings, keychain, notifications, updater. No business logic. |
 | `AppTests` | View model tests, driven by the mock adapter. |
 | `project.yml` | Source of the Xcode project. `MaintenanceWatcher.xcodeproj` is generated and not committed. |
 | `scripts` | Checks and git hooks. |
 | `docs` | Specification, agent convention, manual checklist, architecture decision records in `docs/adr`. |
-| `media` | Icon and glyph drawings as SVG. |
+| `media` | Icon and glyph drawings as SVG, the source of the images in `App/Resources`. |
 | `site` | Website and update feed (milestone M5; does not exist yet). |
 
 ## Build environment

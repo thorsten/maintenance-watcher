@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import MaintenanceCore
 import Testing
@@ -73,7 +74,9 @@ struct DisplayTextTests {
         let states: [MenuBarStatus] = [.normal, .attention, .error, .refreshing]
         let appearances = states.map { StatusItemAppearance(status: $0, counter: 3) }
         // A variant shape per state, never colour.
-        #expect(Set(appearances.map(\.symbolName)).count == 4)
+        #expect(Set(appearances.map(\.imageName)).count == 4)
+        // Every variant exists in the app's asset catalogue.
+        #expect(appearances.allSatisfy { NSImage(named: $0.imageName) != nil })
         #expect(Set(appearances.map(\.accessibilityLabel)).count == 4)
         #expect(appearances.allSatisfy { $0.title == "3" })
     }

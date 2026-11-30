@@ -49,8 +49,9 @@ final class StatusItemController: NSObject {
     private func update() {
         guard let button = statusItem.button else { return }
         let appearance = StatusItemAppearance(status: model.status, counter: model.counter)
-        let image = NSImage(systemSymbolName: appearance.symbolName, accessibilityDescription: nil)
+        let image = NSImage(named: appearance.imageName)
         image?.isTemplate = true
+        image?.size = NSSize(width: 18, height: 18)
         button.image = image
         button.title = appearance.title
         button.setAccessibilityLabel(appearance.accessibilityLabel)
@@ -103,10 +104,11 @@ final class StatusItemController: NSObject {
     }
 }
 
-/// What the menu bar item looks like for a state. The symbols are placeholders until the owner has
-/// approved the glyph.
+/// What the menu bar item looks like for a state. Each state has its own variant of the glyph
+/// (`media/glyph*.svg`); none is told apart by colour.
 struct StatusItemAppearance: Equatable {
-    let symbolName: String
+    /// The name of a template image in the asset catalogue.
+    let imageName: String
     /// The counter; empty when it is zero (F5).
     let title: String
     let accessibilityLabel: String
@@ -116,16 +118,16 @@ struct StatusItemAppearance: Equatable {
         let review = counter > 0 ? ", \(counter) to review" : ""
         switch status {
         case .normal:
-            symbolName = "shippingbox"
+            imageName = "Glyph"
             accessibilityLabel = "Maintenance Watcher\(review)"
         case .attention:
-            symbolName = "shippingbox.fill"
+            imageName = "GlyphAttention"
             accessibilityLabel = "Maintenance Watcher\(review), needs attention"
         case .error:
-            symbolName = "exclamationmark.triangle"
+            imageName = "GlyphError"
             accessibilityLabel = "Maintenance Watcher\(review), last refresh failed"
         case .refreshing:
-            symbolName = "arrow.triangle.2.circlepath"
+            imageName = "GlyphRefreshing"
             accessibilityLabel = "Maintenance Watcher\(review), refreshing"
         }
     }

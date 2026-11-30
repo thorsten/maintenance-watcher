@@ -46,7 +46,7 @@ open -n "build/DerivedData/Build/Products/Debug/Maintenance Watcher.app"
 open -n "build/DerivedData/Build/Products/Debug/Maintenance Watcher.app" --args --mock
 ```
 
-The app has no Dock icon. Look for the box glyph in the menu bar. A left click opens the list, a right click offers Refresh and Quit.
+The app has no Dock icon. Look for the package glyph in the menu bar. A left click opens the list, a right click offers Refresh and Quit.
 
 ### Checks
 

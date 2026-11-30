@@ -10,7 +10,7 @@ M3 makes the app usable day to day: counter, grouped list, open in browser, manu
 ## Decision
 
 - **Status item.** The menu bar item is an `NSStatusItem` with an `NSPopover` that hosts the SwiftUI popover. This is the case the specification allows AppKit for. Everything inside the popover stays SwiftUI. The right-click menu holds Refresh and Quit; Settings and Check for Updates… join it in M4 and M5. A control-click counts as a right click.
-- **States.** The item shows normal, attention (a security update or failed CI is in the list), error (the last refresh failed) and refreshing, each with its own symbol and accessibility label, never by colour. The counter is hidden at zero. The symbols are SF Symbols until the owner has chosen an icon direction (`media/`).
+- **States.** The item shows normal, attention (a security update or failed CI is in the list), error (the last refresh failed) and refreshing, each with its own symbol and accessibility label, never by colour. The counter is hidden at zero. Each state is a variant of the glyph the owner chose (`media/`), used as a template image.
 - **Rows.** A click opens the pull request in the default browser; the context menu offers Open in Browser and Copy Link. Because the click is taken, a grouped update expands through its own chevron button, not through a click on the row.
 - **Links.** `LinkPolicy` in the core allows only `https` links on the configured host, without user information. The model asks it before every open and every copy. The adapter already drops pull requests that point elsewhere; this is the second line.
 - **Keyboard.** Arrow keys move through the rows of groups that are not collapsed, Enter opens, Cmd+R refreshes, Esc closes. Cmd+F belongs to the filter and comes with it in M4.

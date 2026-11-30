@@ -14,12 +14,13 @@ open -n "build/DerivedData/Build/Products/Debug/Maintenance Watcher.app" --args 
 ## Menu bar item (mock mode)
 
 - [ ] No Dock icon appears and the app is not in the Cmd+Tab switcher.
-- [ ] The menu bar shows a filled box glyph (attention state) with the number `8` next to it.
+- [ ] In Finder the app shows the blue icon with the white package and the green arrow.
+- [ ] The menu bar shows the package glyph with a dot at its top right (attention state) and the number `8` next to it.
 - [ ] The glyph and the number are legible on a light and on a dark menu bar.
 - [ ] Hovering shows the tooltip "Maintenance Watcher, 8 to review, needs attention".
 - [ ] A left click opens the popover below the item; a second click, a click elsewhere or Esc closes it.
 - [ ] A right click (and a control-click) opens a menu with "Refresh" and "Quit Maintenance Watcher" and does not open the popover.
-- [ ] "Refresh" in that menu refreshes; the glyph changes to the two arrows for a moment.
+- [ ] "Refresh" in that menu refreshes; the glyph shows three dots above the package for a moment.
 - [ ] "Quit Maintenance Watcher" ends the app and the menu bar item disappears.
 
 ## Popover (mock mode)
@@ -44,11 +45,11 @@ open -n "build/DerivedData/Build/Products/Debug/Maintenance Watcher.app" --args 
 
 Needs `gh auth login` once. The app only reads.
 
-- [ ] On the very first start the popover says "Loading…" and the glyph shows the two arrows; after about ten seconds the counter appears.
+- [ ] On the very first start the popover says "Loading…" and the glyph shows three dots above the package; after about ten seconds the counter appears.
 - [ ] The counter and the list match what GitHub shows for your open dependency-update pull requests.
 - [ ] A click on a row opens the right pull request.
 - [ ] Quit and start again: the list and the counter are there at once, with "Last refresh … ago", before the refresh finishes.
-- [ ] Switch the network off and refresh: the list stays, the header says "List from … ago", one error line appears, and the glyph changes to the warning triangle.
+- [ ] Switch the network off and refresh: the list stays, the header says "List from … ago", one error line appears, and the glyph shows an exclamation mark instead of the arrow.
 - [ ] Switch the network on and refresh: the error line disappears.
 - [ ] Leave the app running for more than five minutes: "Last refresh" has updated by itself.
 - [ ] Put the Mac to sleep and wake it: the app refreshes shortly after.
