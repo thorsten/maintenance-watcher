@@ -30,6 +30,7 @@ final class AppController {
         var applyTheme: @MainActor (AppSettings.Theme) -> Void = { _ in }
         var setLogLevel: @MainActor (LogLevel) -> Void = { _ in }
         var copyText: @MainActor (String) -> Void = { _ in }
+        var updater: any UpdateChecking = NoUpdater()
     }
 
     private(set) var settings: AppSettings
@@ -51,6 +52,20 @@ final class AppController {
     private(set) var isRunningDiagnostics = false
 
     private let dependencies: Dependencies
+    /// Mirrors the updater's own setting, so the switch redraws.
+    private(set) var checksForUpdatesAutomatically = false
+
+    var updatesAvailable: Bool { dependencies.updater.isAvailable }
+
+    func setChecksForUpdatesAutomatically(_ enabled: Bool) {
+        dependencies.updater.checksAutomatically = enabled
+        checksForUpdatesAutomatically = dependencies.updater.checksAutomatically
+    }
+
+    /// The manual "Check for Updates…" (F13).
+    func checkForUpdates() {
+        dependencies.updater.checkForUpdates()
+    }
 
     init(
         dependencies: Dependencies,
@@ -70,6 +85,7 @@ final class AppController {
         configureModel(adapterChanged: false)
         dependencies.applyTheme(settings.general.theme)
         dependencies.setLogLevel(settings.general.logLevel)
+        checksForUpdatesAutomatically = dependencies.updater.checksAutomatically
     }
 
     var strings: Strings { model.strings }
@@ -238,6 +254,7 @@ final class AppController {
             includeNames: settings.general.diagnosticsIncludeNames,
             settingsProblem: settingsProblem,
             lastError: model.error,
+            updates: updatesAvailable ? checksForUpdatesAutomatically : nil,
             strings: strings
         )
         report = await runner.run()

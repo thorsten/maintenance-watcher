@@ -192,6 +192,19 @@ extension SettingsScreen {
             if controller.loginItemFailed {
                 hint(strings(.generalLaunchAtLoginFailed), symbolName: "exclamationmark.triangle")
             }
+            // Sparkle keeps this switch itself, so it applies at once and is not part of the draft.
+            if controller.updatesAvailable {
+                Toggle(
+                    isOn: Binding(
+                        get: { controller.checksForUpdatesAutomatically },
+                        set: { controller.setChecksForUpdatesAutomatically($0) }
+                    )
+                ) {
+                    Text(verbatim: strings(.generalUpdates))
+                }
+            } else {
+                hint(strings(.generalUpdatesUnavailable))
+            }
             Picker(selection: $draft.general.logLevel) {
                 Text(verbatim: strings(.generalLogLevelError)).tag(LogLevel.error)
                 Text(verbatim: strings(.generalLogLevelInfo)).tag(LogLevel.info)

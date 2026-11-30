@@ -50,6 +50,8 @@ struct DiagnosticsRunner {
     var includeNames: Bool
     var settingsProblem: SettingsStore.Problem?
     var lastError: AdapterError?
+    /// Whether the automatic update check is on; `nil` when this build has no updater.
+    var updates: Bool?
     var strings: Strings
 
     func run() async -> DiagnosticsReport {
@@ -87,6 +89,7 @@ struct DiagnosticsRunner {
         checks += permissionChecks(details: updates == nil ? nil : details)
         checks.append(lastErrorCheck(refreshError ?? authError ?? lastError))
         checks.append(settingsCheck())
+        checks.append(updatesCheck())
         return DiagnosticsReport(checks: checks)
     }
 
@@ -229,6 +232,16 @@ struct DiagnosticsRunner {
             detail = error.message(strings)
         }
         return DiagnosticCheck(title: strings(.diagLastError), result: .fail, detail: detail)
+    }
+
+    private func updatesCheck() -> DiagnosticCheck {
+        let detail: L10n
+        switch updates {
+        case true?: detail = .diagUpdatesOn
+        case false?: detail = .diagUpdatesOff
+        case nil: detail = .diagUpdatesUnavailable
+        }
+        return DiagnosticCheck(title: strings(.diagUpdates), result: .info, detail: strings(detail))
     }
 
     private func settingsCheck() -> DiagnosticCheck {

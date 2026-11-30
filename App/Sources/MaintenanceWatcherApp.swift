@@ -74,7 +74,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             copyText: { text in
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(text, forType: .string)
-            }
+            },
+            // Nil, and therefore off, while the build carries no public key.
+            updater: SparkleUpdater() ?? NoUpdater()
         )
         let controller = AppController(dependencies: dependencies) { adapter, settings in
             PullRequestListModel(

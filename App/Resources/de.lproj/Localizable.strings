@@ -164,3 +164,10 @@
 "diag.settingsFile.ok" = "lesbar";
 "diag.notRun" = "nicht geprüft, weil die Aktualisierung fehlgeschlagen ist";
 "diag.unavailable" = "von diesem Adapter nicht gemeldet";
+"action.checkForUpdates" = "Nach Updates suchen …";
+"general.updates" = "Automatisch nach Updates suchen";
+"general.updates.unavailable" = "In diesem Build sind Updates nicht eingerichtet.";
+"diag.updates" = "Updates";
+"diag.updates.on" = "automatische Suche ist an";
+"diag.updates.off" = "automatische Suche ist abgeschaltet";
+"diag.updates.unavailable" = "in diesem Build nicht eingerichtet (kein öffentlicher Schlüssel)";

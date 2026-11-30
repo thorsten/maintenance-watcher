@@ -31,11 +31,25 @@ struct AppControllerTests {
         store = SettingsStore(fileURL: directory.appendingPathComponent("settings.json"))
     }
 
-    private func makeController(copied: @escaping @MainActor (String) -> Void = { _ in }) -> AppController {
+    /// Stands in for Sparkle.
+    @MainActor
+    final class FakeUpdater: UpdateChecking {
+        let isAvailable = true
+        let canCheckForUpdates = true
+        var checksAutomatically = true
+        private(set) var manualChecks = 0
+        func checkForUpdates() { manualChecks += 1 }
+    }
+
+    private func makeController(
+        updater: any UpdateChecking = NoUpdater(),
+        copied: @escaping @MainActor (String) -> Void = { _ in }
+    ) -> AppController {
         let dependencies = AppController.Dependencies(
             settingsStore: store, tokenStore: tokens, loginItem: loginItem, logger: logger,
             makeAdapter: { [factory] settings, _ in factory.make(settings) },
-            copyText: copied
+            copyText: copied,
+            updater: updater
         )
         return AppController(dependencies: dependencies) { adapter, settings in
             PullRequestListModel(
@@ -226,10 +240,37 @@ struct AppControllerTests {
         #expect(!logger.events.contains(.settingsSaved))
     }
 
+    @Test("updates: the manual check and the switch go to the updater")
+    func updates() async {
+        let updater = FakeUpdater()
+        let controller = makeController(updater: updater)
+        controller.update { $0.general.language = .en }
+        #expect(controller.updatesAvailable)
+        #expect(controller.checksForUpdatesAutomatically)
+
+        controller.checkForUpdates()
+        controller.setChecksForUpdatesAutomatically(false)
+
+        #expect(updater.manualChecks == 1)
+        #expect(!updater.checksAutomatically)
+        #expect(!controller.checksForUpdatesAutomatically)
+        await controller.runDiagnostics()
+        #expect(controller.report?.text(.english).contains("[info] Updates: automatic check is switched off") == true)
+    }
+
+    @Test("a build without a public key has no updater")
+    func noUpdater() {
+        let controller = makeController()
+
+        #expect(!controller.updatesAvailable)
+        #expect(!controller.checksForUpdatesAutomatically)
+        controller.checkForUpdates()
+    }
+
     @Test("diagnostics can be copied as text")
     func copyDiagnostics() async {
         var copied: [String] = []
-        let controller = makeController { copied.append($0) }
+        let controller = makeController(copied: { copied.append($0) })
         controller.update { $0.general.language = .en }
 
         controller.copyDiagnostics()

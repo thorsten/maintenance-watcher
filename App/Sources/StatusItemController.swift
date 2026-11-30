@@ -87,6 +87,8 @@ final class StatusItemController: NSObject {
     private func showMenu() {
         let strings = model.strings
         let menu = NSMenu()
+        // The items say themselves whether they are enabled.
+        menu.autoenablesItems = false
         let refresh = NSMenuItem(title: strings(.actionRefresh), action: #selector(refresh), keyEquivalent: "r")
         refresh.target = self
         refresh.isEnabled = !model.isRefreshing
@@ -94,6 +96,11 @@ final class StatusItemController: NSObject {
         let settings = NSMenuItem(title: strings(.actionSettings), action: #selector(openSettings), keyEquivalent: ",")
         settings.target = self
         menu.addItem(settings)
+        let updates = NSMenuItem(
+            title: strings(.actionCheckForUpdates), action: #selector(checkForUpdates), keyEquivalent: "")
+        updates.target = self
+        updates.isEnabled = controller.updatesAvailable
+        menu.addItem(updates)
         menu.addItem(.separator())
         let quit = NSMenuItem(title: strings(.actionQuitApp), action: #selector(quit), keyEquivalent: "q")
         quit.target = self
@@ -107,6 +114,10 @@ final class StatusItemController: NSObject {
 
     @objc private func refresh() {
         Task { await model.refresh() }
+    }
+
+    @objc private func checkForUpdates() {
+        controller.checkForUpdates()
     }
 
     @objc private func openSettings() {

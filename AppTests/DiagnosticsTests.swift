@@ -113,6 +113,7 @@ struct DiagnosticsTests {
                 [info] Token permissions: the token can also write; a read-only token is sufficient
                 [pass] Last error: none
                 [pass] Settings file: readable
+                [info] Updates: not set up in this build (no public key)
                 """)
     }
 

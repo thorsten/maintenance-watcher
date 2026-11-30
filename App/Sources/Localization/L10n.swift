@@ -331,4 +331,18 @@ enum L10n: String, CaseIterable, Sendable {
     case diagNotRun = "diag.notRun"
     /// not reported by this adapter
     case diagUnavailable = "diag.unavailable"
+    /// Check for Updates…
+    case actionCheckForUpdates = "action.checkForUpdates"
+    /// Check for updates automatically
+    case generalUpdates = "general.updates"
+    /// Updates are not set up in this build.
+    case generalUpdatesUnavailable = "general.updates.unavailable"
+    /// Updates
+    case diagUpdates = "diag.updates"
+    /// automatic check is on
+    case diagUpdatesOn = "diag.updates.on"
+    /// automatic check is switched off
+    case diagUpdatesOff = "diag.updates.off"
+    /// not set up in this build (no public key)
+    case diagUpdatesUnavailable = "diag.updates.unavailable"
 }

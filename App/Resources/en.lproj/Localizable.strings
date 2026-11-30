@@ -164,3 +164,10 @@
 "diag.settingsFile.ok" = "readable";
 "diag.notRun" = "not checked, because the refresh failed";
 "diag.unavailable" = "not reported by this adapter";
+"action.checkForUpdates" = "Check for Updates…";
+"general.updates" = "Check for updates automatically";
+"general.updates.unavailable" = "Updates are not set up in this build.";
+"diag.updates" = "Updates";
+"diag.updates.on" = "automatic check is on";
+"diag.updates.off" = "automatic check is switched off";
+"diag.updates.unavailable" = "not set up in this build (no public key)";
