@@ -59,9 +59,9 @@ targets:
         INFOPLIST_FILE: App/Info.plist
         # The update feed on the project site, written by the release workflow.
         SPARKLE_FEED_URL: https://thorsten.github.io/maintenance-watcher/appcast.xml
-        # The PUBLIC EdDSA key of this app's own Sparkle key pair. The owner creates the pair and enters
-        # the public half here (docs/RELEASING.md). While it is empty the updater stays switched off.
-        SPARKLE_PUBLIC_ED_KEY: ""
+        # The PUBLIC EdDSA key of this app's own Sparkle key pair, created by the owner
+        # (docs/RELEASING.md). Not a secret. An empty value switches the updater off.
+        SPARKLE_PUBLIC_ED_KEY: "xVa5XFEt19FRjj+sxJvUiW1JWWw3SAszbgMIEr/3QEQ="
         INFOPLIST_KEY_CFBundleDisplayName: Maintenance Watcher
         # Menu bar app: no Dock icon.
         INFOPLIST_KEY_LSUIElement: YES
