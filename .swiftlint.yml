@@ -2,6 +2,7 @@
 included:
   - App
   - Packages
+  - AppTests
 excluded:
   - Packages/MaintenanceCore/.build
 
@@ -15,7 +16,6 @@ opt_in_rules:
   - implicitly_unwrapped_optional
   - empty_count
   - first_where
-  - unused_import
 
 line_length:
   warning: 120
