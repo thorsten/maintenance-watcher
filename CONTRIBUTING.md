@@ -42,4 +42,6 @@ Types: `build`, `chore`, `ci`, `docs`, `feat`, `fix`, `perf`, `refactor`, `rever
 
 ## Submit
 
-Open a pull request against `main`. Describe what changed and how you verified it. A decision that changes the specification needs an ADR in `docs/adr`.
+Open a pull request against `main`. Do not edit `CHANGELOG.md`; it is generated from the commit messages, so a clear `feat:` or `fix:` subject is your changelog entry.
+
+ Describe what changed and how you verified it. A decision that changes the specification needs an ADR in `docs/adr`.

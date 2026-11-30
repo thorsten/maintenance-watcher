@@ -2,29 +2,44 @@
 
 A read-only macOS menu bar app that shows every open dependency-update pull request across your repositories, and how many of them wait for your review.
 
-> **Status: milestone M4 (settings and notifications).** The app is feature-complete for daily use: counter and grouped list, filters, ignore list, settings, an own token in the keychain, notifications, launch at login, diagnostics, English and German. What is missing for v1.0 is release quality: a signed and notarised build, automatic updates, the Homebrew cask and the website. Until then you build it yourself.
+| Light | Dark |
+| --- | --- |
+| ![The popover in light appearance, with sample data](site/assets/popover-light-en.png) | ![The popover in dark appearance, with sample data](site/assets/popover-dark-en.png) |
+
+Project site: <https://thorsten.github.io/maintenance-watcher/>
 
 ## What it does
 
-- One number in the menu bar: update pull requests that need your review.
-- One list: all open update pull requests, grouped by repository, with update type, CI status, age and origin (Dependabot, Renovate, maintenance agent).
-- A notification when a security update arrives or CI turns red on an update pull request.
+- **One number** in the menu bar: update pull requests that need your review. It disappears when there is nothing to do.
+- **One list**: all open update pull requests from Dependabot, Renovate and the maintenance agent, grouped by repository, with package, version change, update type, CI status, age and origin. Filter it, hide repositories or packages, and click a row to open the pull request on GitHub.
+- **One notification** when a security update arrives, CI turns red on an update pull request, or the agent has prepared one. Each event notifies once.
 
-The full specification is in [docs/SPEC.md](docs/SPEC.md).
+English and German, light and dark. The full specification is in [docs/SPEC.md](docs/SPEC.md).
 
 ## Read-only and privacy
 
-Maintenance Watcher never writes to a hosting platform: no approving, merging, closing or commenting. Every action is a link that opens the pull request in your browser. The adapter contract has no write methods, and a check in CI fails if a write call appears in the code.
+Maintenance Watcher never writes to a hosting platform: no approving, merging, closing or commenting. Review and merge happen on GitHub, in your browser. The adapter contract has no write methods, the app sends GraphQL queries and nothing else, and a check in CI fails when a write call appears in the code.
 
-No telemetry, no server component. The app will talk to the configured hosting platform and to GitHub for update checks, and to nothing else.
-
-## Requirements
-
-- macOS 26 or later on Apple silicon.
+The app talks to the configured hosting platform, and to GitHub for update checks and downloads, and to nothing else. No telemetry, no account, no server component. A token is read from the GitHub CLI or the macOS keychain and is never written to a settings file or a log. The cache holds pull request metadata only. Update checks can be switched off.
 
 ## Install
 
-Not available yet. Signed releases, automatic updates and a Homebrew cask are planned for v1.0 (milestone M5).
+Requires macOS 26 or later on Apple silicon.
+
+- **Download:** the disk image from the [latest release](https://github.com/thorsten/maintenance-watcher/releases/latest). Drag the app into Applications.
+- **Homebrew:** `brew install --cask thorsten/tap/maintenance-watcher`
+
+The app updates itself and verifies every update's signature before installing it.
+
+> Until the first signed release exists, both ways lead nowhere; build the app yourself as described under Development.
+
+## First start
+
+1. The app has no Dock icon. Look for the package glyph in the menu bar. A left click opens the list, a right click offers Refresh, Settings, Check for Updates… and Quit.
+2. Sign in. The app uses the GitHub CLI when it is installed and logged in (`brew install gh`, then `gh auth login`). Otherwise open Settings (the gear) and save a token under Account; a fine-grained token needs read-only access to Metadata, Pull requests, Commit statuses, Checks and Dependabot alerts. It is stored in the keychain.
+3. The first refresh takes about ten seconds for 200 open pull requests. After that the list is there at once on every start, also offline.
+
+If nothing shows up, open Settings > Diagnostics and choose Run Diagnostics. [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) explains each line.
 
 ## Development
 
@@ -37,7 +52,7 @@ xcodegen generate
 open MaintenanceWatcher.xcodeproj
 ```
 
-Build and start. Without arguments the app reads your token from `gh auth token` and queries GitHub, read-only. With `--mock` it shows a fixed sample list and needs no network:
+Build and start. Without arguments the app reads your token and queries GitHub, read-only. With `--mock` it shows a fixed sample list and touches neither network nor your files:
 
 ```sh
 xcodebuild -project MaintenanceWatcher.xcodeproj -scheme MaintenanceWatcher \
@@ -46,7 +61,7 @@ open -n "build/DerivedData/Build/Products/Debug/Maintenance Watcher.app"
 open -n "build/DerivedData/Build/Products/Debug/Maintenance Watcher.app" --args --mock
 ```
 
-The app has no Dock icon. Look for the package glyph in the menu bar. A left click opens the list, a right click offers Refresh and Quit.
+The core package (`Packages/MaintenanceCore`) also builds and passes its tests on Linux; the app needs macOS and Xcode.
 
 ### Checks
 
@@ -55,11 +70,22 @@ scripts/check.sh              # everything CI runs
 scripts/check.sh --core-only  # the core package only; also works on Linux
 ```
 
-Layout, boundaries and working rules are in [AGENTS.md](AGENTS.md). Decisions are recorded in [docs/adr](docs/adr). When something does not work, see [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
+Layout, boundaries and working rules are in [AGENTS.md](AGENTS.md). Decisions are recorded in [docs/adr](docs/adr).
 
-### Releases
+## Release process
 
-Not set up yet. The release process (signing, notarisation, Sparkle updates) is part of milestone M5 and will be documented here.
+```sh
+scripts/release.sh 1.2.3      # version, checks, changelog, commit, tag; pushes nothing
+git push origin main && git push origin v1.2.3
+```
+
+The tag starts the Release workflow: build, Developer ID signature, notarisation, disk image, Sparkle signature, GitHub release, update feed on the project site, Homebrew cask. [CHANGELOG.md](CHANGELOG.md) is generated from the commit history and never edited by hand. Setup and details: [docs/RELEASING.md](docs/RELEASING.md).
+
+The maintainer creates and stores every secret. Two of them deserve a warning:
+
+> **The Sparkle private key cannot be replaced.** Updates are signed with a key pair that belongs to this app alone; the public half is built into the app. If the private key is lost, existing installs can no longer verify updates and every user has to download a new build by hand. Keep a backup outside GitHub.
+
+When a secret is missing the workflow still runs: it builds unsigned, says so, and publishes a pre-release that is offered neither as an update nor through Homebrew.
 
 ## Contributing
 

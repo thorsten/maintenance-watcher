@@ -15,4 +15,4 @@ The app target needs an Xcode project. A committed `project.pbxproj` produces no
 - Contributors and CI need XcodeGen (`brew install xcodegen`). It is a development tool, not a dependency of the app.
 - After changing `project.yml` or adding a file, run `xcodegen generate` again.
 - XcodeGen comes from Homebrew and is not pinned to a version; `project.yml` states a minimum version.
-- Dependabot's `swift` ecosystem watches `Packages/MaintenanceCore`. When Sparkle arrives in M5, decide where its dependency is declared so that Dependabot sees it.
+- Dependabot's `swift` ecosystem watches `Packages/MaintenanceCore`. Sparkle is declared in `project.yml`, which Dependabot does not read; it is pinned and raised by hand (ADR 0016).

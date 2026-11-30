@@ -54,6 +54,13 @@ Before an older file is converted, a copy is kept next to it as `settings.backup
 
 macOS can refuse to register an app that is not in the Applications folder or not signed. The switch then goes back and a line says so.
 
+## Updates
+
+- "Check for Updates…" is greyed out and Settings says "Updates are not set up in this build": the build carries no public update key. This is the case for builds you make yourself before the key is entered in `project.yml`.
+- The automatic check can be switched off in Settings > General. Diagnostics shows whether it is on.
+- The app verifies the signature of every update before it unpacks it. An update that fails the check is not installed.
+- Installed with Homebrew: the cask says that the app updates itself, so `brew upgrade` leaves it alone unless you ask with `--greedy`.
+
 ## Files
 
 | What | Where |

@@ -56,5 +56,5 @@ M4 adds settings, the own token, notifications, launch at login, diagnostics and
 
 - The keychain store, system notifications, `SMAppService` and the theme switch are not covered by automated tests. They are on the manual checklist.
 - An ad hoc signed build is a different app for the keychain after every rebuild, and macOS may refuse to register it as a login item. Both go away with Developer ID signing in M5.
-- "Check for Updates…" and the update-check switch of the General group arrive with Sparkle in M5.
+- "Check for Updates…" and the update-check switch of the General group arrived with Sparkle in M5 (ADR 0016).
 - The owners list in Settings is loaded on demand with one request; it is not cached.

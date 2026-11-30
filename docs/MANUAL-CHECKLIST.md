@@ -85,6 +85,16 @@ Mock mode keeps nothing: no settings file, keychain, cache or log is touched.
 - [ ] Run Diagnostics against your account: every line makes sense, and the copied text contains neither a token nor, without the opt-in, a name of an organisation or repository.
 - [ ] `~/Library/Logs/info.rinne.maintenance-watcher/maintenance-watcher.log` has lines with times and counts, and no repository name, title or token.
 
+## Updates and release (only with a signed release)
+
+- [ ] In a build without a public key, "Check for Updates…" in the right-click menu is greyed out and Settings > General says updates are not set up.
+- [ ] In a released build, "Check for Updates…" opens Sparkle's window and reports either "up to date" or the new version with its release notes.
+- [ ] With an older released version installed, the update downloads, installs and restarts the app, and the new version number shows in the log's "started" line.
+- [ ] Settings > General > "Check for updates automatically" can be switched off and stays off after a restart.
+- [ ] The downloaded disk image opens without a Gatekeeper warning (`spctl --assess --type open --context context:primary-signature -v <dmg>` says "accepted").
+- [ ] `brew install --cask thorsten/tap/maintenance-watcher` installs the same version.
+- [ ] The project site shows the page in English and German, the download button leads to the latest release, and `appcast.xml` names the released version.
+
 ## Runs
 
 | Date | Commit | macOS | By | Result |
