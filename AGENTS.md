@@ -30,7 +30,7 @@ Maintenance Watcher is a read-only macOS menu bar app that shows every open depe
 | `scripts` | Checks, git hooks, the changelog generator, the release command, and the release steps in `scripts/release`. |
 | `docs` | Specification, agent convention, recorded queries, troubleshooting, manual checklist, architecture decision records in `docs/adr`. |
 | `media` | Icon and glyph drawings as SVG, the source of the images in `App/Resources`. |
-| `site` | The project site: one static English page and the legal notice. One small script, `copy.js`, copies the install command; the page works without it. `@VERSION@` and the update feed are filled in at deploy time from the latest release by `scripts/build-site.sh`. |
+| `site` | The project site: one static English page and the legal notice. Two small scripts: `copy.js` copies the install command, `theme.js` switches between light and dark and keeps that choice in local storage (named in the legal notice). The pages work without them. `@VERSION@` and the update feed are filled in at deploy time from the latest release by `scripts/build-site.sh`. |
 
 ## Build environment
 
