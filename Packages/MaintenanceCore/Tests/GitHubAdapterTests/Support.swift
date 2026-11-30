@@ -106,6 +106,7 @@ extension Stub {
     /// Details and alerts are requested at the same time, so tests find them by kind, not by position.
     var detailRequests: [Request] { requests.filter { $0.query == Queries.details } }
     var alertRequests: [Request] { requests.filter { Kind(query: $0.query) == .alerts } }
+    var commentRequests: [Request] { requests.filter { $0.query == Queries.agentComments } }
 }
 
 func adapterError(_ body: () async throws -> some Sendable) async -> AdapterError? {

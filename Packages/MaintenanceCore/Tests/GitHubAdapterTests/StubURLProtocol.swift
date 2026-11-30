@@ -14,11 +14,14 @@ final class Stub: @unchecked Sendable {
         case viewer = "query Viewer"
         case candidates = "query Candidates"
         case details = "query Details"
+        case comments = "query AgentComments"
         case alerts = "query SecurityAlerts"
 
         init?(query: String) {
             guard
-                let kind = [Kind.viewer, .candidates, .details, .alerts].first(where: { query.hasPrefix($0.rawValue) })
+                let kind = [Kind.viewer, .candidates, .details, .comments, .alerts].first(where: {
+                    query.hasPrefix($0.rawValue)
+                })
             else { return nil }
             self = kind
         }
@@ -40,7 +43,11 @@ final class Stub: @unchecked Sendable {
                 guard let data = root?["data"] as? [String: Any] else { return nil }
                 if data["viewer"] != nil { return .viewer }
                 if data["search"] != nil { return .candidates }
-                if data["nodes"] != nil { return .details }
+                if let nodes = data["nodes"] as? [Any] {
+                    // Both answers are lists of pull requests; only one of them carries comments.
+                    let isComments = nodes.contains { ($0 as? [String: Any])?["comments"] != nil }
+                    return isComments ? .comments : .details
+                }
                 return data.keys.contains { $0.hasPrefix("r") && $0 != "rateLimit" } ? .alerts : nil
             }
         }

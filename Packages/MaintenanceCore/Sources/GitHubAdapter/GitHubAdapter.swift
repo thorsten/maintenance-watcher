@@ -79,18 +79,25 @@ public struct GitHubAdapter: PlatformAdapter, RateLimitReporting, OwnerDiscoveri
         let found = try await candidates(in: scope, diagnostics: &diagnostics)
 
         // Step two: their details, a batch at a time. The alerts of their repositories are read meanwhile.
+        // The comments of agent-prepared pull requests too; the agent's status comment is among them.
         async let alerts = linkedSecurityAlerts(in: found.repositories)
+        async let statusComments = agentComments(of: found.agentIDs)
         var snapshots = try await snapshots(of: found.ids, diagnostics: &diagnostics)
         let (linked, readable) = await alerts
+        let (comments, commentsReadable) = await statusComments
         diagnostics.securityAlertsReadable = readable
+        diagnostics.agentCommentsReadable = commentsReadable
         for index in snapshots.indices {
             let snapshot = snapshots[index]
             let id = PullRequestID(platform: .gitHub, repository: snapshot.repository, number: snapshot.number)
             snapshots[index].hasLinkedSecurityAlert = linked.contains(id)
+            snapshots[index].comments = comments[id] ?? []
         }
         let updates = PullRequestClassifier.classify(snapshots, rules: rules)
 
         diagnostics.updatePullRequests = updates.count
+        diagnostics.agentPullRequests = updates.count { $0.origin == .agent }
+        diagnostics.agentStatusComments = updates.count { $0.agent?.result != nil }
         diagnostics.requestCount = await client.requestCount - startCount
         diagnostics.tokenCanWrite = TokenScopes.canWrite(await client.tokenScopes)
         await notes.store(diagnostics)
@@ -98,12 +105,14 @@ public struct GitHubAdapter: PlatformAdapter, RateLimitReporting, OwnerDiscoveri
     }
 
     /// The ids of the dependency updates among all open pull requests of the scope, and their repositories.
+    /// It tells the agent-prepared ones apart, because only their comments are read.
     private func candidates(
         in scope: Scope,
         diagnostics: inout Diagnostics
-    ) async throws -> (ids: [String], repositories: [RepositoryKey]) {
+    ) async throws -> Candidates {
         let searches = try await searches(for: scope, diagnostics: &diagnostics)
         var ids: [String] = []
+        var agentIDs: [String] = []
         var repositories: [RepositoryKey] = []
         var seen: Set<String> = []
         for result in try await concurrently(searches, allPages(of:)) {
@@ -120,15 +129,25 @@ public struct GitHubAdapter: PlatformAdapter, RateLimitReporting, OwnerDiscoveri
                     title: candidate.title,
                     rules: rules
                 )
-                guard origin != nil else { continue }
+                guard let origin else { continue }
                 ids.append(candidate.id)
+                if origin == .agent {
+                    agentIDs.append(candidate.id)
+                }
                 let key = RepositoryKey(owner: candidate.repository.owner.login, name: candidate.repository.name)
                 if !repositories.contains(key) {
                     repositories.append(key)
                 }
             }
         }
-        return (ids, repositories)
+        return Candidates(ids: ids, agentIDs: agentIDs, repositories: repositories)
+    }
+
+    struct Candidates: Sendable {
+        var ids: [String]
+        /// The agent-prepared ones among `ids`.
+        var agentIDs: [String]
+        var repositories: [RepositoryKey]
     }
 
     /// Everything the adapter reads about the pull requests with these ids, in the order of the ids.

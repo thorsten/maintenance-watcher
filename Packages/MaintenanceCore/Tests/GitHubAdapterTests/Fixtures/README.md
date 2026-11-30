@@ -21,6 +21,10 @@ Edited after recording:
 Written by hand, following GitHub's documented shapes, because they cannot be recorded on demand:
 
 - `candidates-empty.json`, `alerts-none.json`, `alerts-linked.json`
+- `agent-comments.json`: the comments of one pull request, in the shape that the `AgentComments` query
+  returned on 30 November 2026 for a public pull request. The comments are invented: one by a person, the
+  agent's status comment, a deleted comment slot, and status comments by a deleted account and by a stranger
+  that must not count.
 - `error-rate-limited.json`, `error-secondary-rate-limit.json`, `error-without-data.json`
 
 No fixture contains a token.

@@ -3,7 +3,7 @@
 Every request the GitHub adapter sends, recorded as the specification asks. The source of truth is
 `Packages/MaintenanceCore/Sources/GitHubAdapter/Queries.swift`; a test fails when this file and the code differ.
 
-All four documents are GraphQL **queries**. There is no mutation, and the adapter has no other request.
+All five documents are GraphQL **queries**. There is no mutation, and the adapter has no other request.
 GraphQL is read with HTTP POST against the GraphQL endpoint: `https://api.github.com/graphql` for
 `github.com`, `https://<host>/api/graphql` for GitHub Enterprise Server.
 
@@ -21,6 +21,8 @@ introspection on 30 November 2026, and each query was run against public reposit
 | `PullRequest` | `id`, `number`, `title`, `url`, `body`, `isDraft`, `createdAt`, `updatedAt`, `author { login }`, `headRefName`, `labels(first)`, `reviewDecision`, `viewerLatestReview { state }`, `mergeable`, `statusCheckRollup { state }`, `commits(first) { nodes { commit { message } } }`, `repository` |
 | `Repository` | `name`, `nameWithOwner`, `url`, `isFork`, `isArchived`, `owner { login }`, `vulnerabilityAlerts(states, first)` |
 | `RepositoryVulnerabilityAlert` | `dependabotUpdate { pullRequest { number } }` |
+| `PullRequest` (agent-prepared only) | `comments(first) { nodes }` |
+| `IssueComment` | `author { login }`, `body`, `updatedAt` |
 | `RateLimit` | `cost`, `limit`, `remaining`, `resetAt` |
 
 | Enum | Values | Mapped to |
@@ -129,11 +131,35 @@ query SecurityAlerts($owner0: String!, $name0: String!, $owner1: String!, $name1
 A repository whose alerts the token cannot read comes back as `null` or with an empty list. The refresh
 continues, and the `security` label is the fallback.
 
+## 5. Comments of agent-prepared pull requests
+
+Sent only when step one found agent-prepared pull requests, one request per 25 of them, at the same time
+as the details. The agent leaves its status comment there (agent convention, level 2). The fields were
+checked against the live schema on 30 November 2026, and the query was run against a public pull request
+with 100 comments; it cost one point.
+
+```graphql
+query AgentComments($ids: [ID!]!) {
+  nodes(ids: $ids) {
+    ... on PullRequest {
+      number
+      repository { name owner { login } }
+      comments(first: 100) { nodes { author { login } body updatedAt } }
+    }
+  }
+  rateLimit { cost limit remaining resetAt }
+}
+```
+
+Only the first 100 comments of a pull request are read. The core keeps nothing of them but the status that
+the pull request's own author wrote; comments of anyone else are not interpreted. When the request fails,
+the refresh continues and the pull request is shown without a status.
+
 ## Cost
 
 Every request cost one rate-limit point when recorded (5,000 points per hour). A refresh needs one
-request for the account, one per owner and 100 open pull requests, one per 25 updates, and one per 25
-repositories with updates.
+request for the account, one per owner and 100 open pull requests, one per 25 updates, one per 25
+repositories with updates, and one per 25 agent-prepared pull requests.
 
 Measured against the owner's account on 30 November 2026: three owners, 236 open pull requests, 145
 updates in 28 repositories, 14 requests, 14 points, about ten seconds. See ADR 0013.

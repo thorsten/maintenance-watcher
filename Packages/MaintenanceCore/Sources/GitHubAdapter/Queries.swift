@@ -62,6 +62,21 @@ enum Queries {
         }
         """
 
+    /// The comments of agent-prepared pull requests, where the agent leaves its status comment (agent
+    /// convention, level 2). Only sent when step one found agent-prepared pull requests.
+    static let agentComments = """
+        query AgentComments($ids: [ID!]!) {
+          nodes(ids: $ids) {
+            ... on PullRequest {
+              number
+              repository { name owner { login } }
+              comments(first: 100) { nodes { author { login } body updatedAt } }
+            }
+          }
+          rateLimit { cost limit remaining resetAt }
+        }
+        """
+
     /// Open Dependabot alerts of up to `count` repositories, with the pull request each alert links to.
     /// Repository names travel as variables, never as part of the document.
     static func securityAlerts(count: Int) -> String {

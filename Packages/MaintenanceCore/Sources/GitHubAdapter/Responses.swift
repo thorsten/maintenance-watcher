@@ -134,6 +134,29 @@ struct PullRequestNode: Decodable, Sendable {
     var repository: Repository
 }
 
+struct CommentsPayload: Decodable, RateLimited, Sendable {
+    var nodes: [Lenient<CommentsNode>?]?
+    var rateLimit: RateLimitNode?
+}
+
+/// The comments of one pull request.
+struct CommentsNode: Decodable, Sendable {
+    struct Repository: Decodable, Sendable {
+        var name: String
+        var owner: Owner
+    }
+
+    struct Comment: Decodable, Sendable {
+        var author: Owner?
+        var body: String?
+        var updatedAt: Date
+    }
+
+    var number: Int
+    var repository: Repository
+    var comments: Nodes<Lenient<Comment>>?
+}
+
 /// The alerts answer has one key per repository alias (`r0`, `r1`, …) next to `rateLimit`.
 struct AlertsPayload: Decodable, RateLimited, Sendable {
     struct Repository: Decodable, Sendable {

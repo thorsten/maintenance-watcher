@@ -104,6 +104,13 @@ public struct RefreshDiagnostics: Hashable, Sendable {
     /// Messages of errors that the platform sent together with data, for example for an organisation
     /// that requires single sign-on.
     public var partialErrors: [String] = []
+    /// Agent-prepared pull requests in the list.
+    public var agentPullRequests = 0
+    /// How many of them carry a valid status comment of the agent (agent convention, level 2).
+    public var agentStatusComments = 0
+    /// `false` when the comments of agent-prepared pull requests could not be read; they are shown without
+    /// a status then. `nil` when there was nothing to read.
+    public var agentCommentsReadable: Bool?
     /// Whether the token could also write. `nil` when the platform does not say.
     public var tokenCanWrite: Bool?
 

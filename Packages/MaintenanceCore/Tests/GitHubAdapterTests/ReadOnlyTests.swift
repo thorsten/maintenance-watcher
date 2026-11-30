@@ -8,7 +8,7 @@ import Testing
 @Suite("GitHub adapter: read-only")
 struct ReadOnlyTests {
     static let documents: [String] =
-        [Queries.viewer, Queries.candidates, Queries.details]
+        [Queries.viewer, Queries.candidates, Queries.details, Queries.agentComments]
         + [1, 2, 25].map(Queries.securityAlerts(count:))
 
     @Test("every GraphQL document is a query", arguments: documents)
@@ -57,6 +57,7 @@ struct ReadOnlyTests {
         #expect(text.contains(Queries.viewer))
         #expect(text.contains(Queries.candidates))
         #expect(text.contains(Queries.details))
+        #expect(text.contains(Queries.agentComments))
         #expect(text.contains(Queries.securityAlerts(count: 2)))
     }
 
