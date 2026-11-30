@@ -1,3 +1,4 @@
+import Foundation
 import MaintenanceCore
 
 // Wording for model values. Display only; decisions stay in the core.
@@ -7,10 +8,44 @@ extension UpdatePullRequest {
     var summary: String {
         guard let first = updates.first else { return title }
         guard updates.count == 1 else { return "\(updates.count) packages" }
-        switch (first.from, first.to) {
-        case (let from?, let to?): return "\(first.name) \(from) → \(to)"
-        case (nil, let to?): return "\(first.name) → \(to)"
-        default: return first.name
+        return first.summary
+    }
+}
+
+extension UpdatePullRequest {
+    /// The age in the shortest readable form: `40m`, `5h`, `2d`, `3w`, `4mo`.
+    func age(now: Date = Date()) -> String {
+        let minutes = max(Int(now.timeIntervalSince(createdAt) / 60), 0)
+        switch minutes {
+        case ..<60: return "\(minutes)m"
+        case ..<(48 * 60): return "\(minutes / 60)h"
+        case ..<(14 * 24 * 60): return "\(minutes / (24 * 60))d"
+        case ..<(9 * 7 * 24 * 60): return "\(minutes / (7 * 24 * 60))w"
+        default: return "\(minutes / (30 * 24 * 60))mo"
+        }
+    }
+}
+
+enum RefreshAge {
+    /// How long ago the list was fetched: `just now`, `3 min ago`, `2 h ago`, `4 d ago`.
+    static func text(since date: Date, now: Date = Date()) -> String {
+        let minutes = Int(now.timeIntervalSince(date) / 60)
+        switch minutes {
+        case ..<1: return "just now"
+        case ..<60: return "\(minutes) min ago"
+        case ..<(48 * 60): return "\(minutes / 60) h ago"
+        default: return "\(minutes / (24 * 60)) d ago"
+        }
+    }
+}
+
+extension PackageUpdate {
+    /// `symfony/console 7.3.1 → 7.3.2`
+    var summary: String {
+        switch (from, to) {
+        case (let from?, let to?): "\(name) \(from) → \(to)"
+        case (nil, let to?): "\(name) → \(to)"
+        default: name
         }
     }
 }

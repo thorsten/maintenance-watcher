@@ -19,9 +19,6 @@ struct LaunchOptions: Equatable {
         isRunningTests = environment["XCTestConfigurationFilePath"] != nil
     }
 
-    /// As a test host the app must not read a token or touch the network on its own.
-    var refreshesAtLaunch: Bool { !isRunningTests }
-
     func makeAdapter() -> any PlatformAdapter {
         if useMock { return MockAdapter() }
         let host = GitHubAdapter.defaultHost

@@ -19,16 +19,15 @@ struct LaunchOptionsTests {
         let options = LaunchOptions(arguments: ["/path/to/app"], environment: [:])
 
         #expect(!options.useMock)
-        #expect(options.refreshesAtLaunch)
+        #expect(!options.isRunningTests)
         #expect((options.makeAdapter() as? GitHubAdapter)?.host == "github.com")
     }
 
-    @Test("as a test host the app does not refresh on its own")
+    @Test("the app knows when it is only the host of its tests")
     func testHost() {
         let options = LaunchOptions(arguments: ["/path/to/app"], environment: ["XCTestConfigurationFilePath": "/x"])
 
         #expect(options.isRunningTests)
-        #expect(!options.refreshesAtLaunch)
         // This very test run is hosted by the app: the real environment must say so too.
         #expect(LaunchOptions().isRunningTests)
     }
