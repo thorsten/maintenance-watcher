@@ -17,7 +17,7 @@ settings:
     GCC_TREAT_WARNINGS_AS_ERRORS: YES
     # Apple silicon only.
     ARCHS: arm64
-    MARKETING_VERSION: "0.5.1"
+    MARKETING_VERSION: "0.5.2"
     CURRENT_PROJECT_VERSION: "1"
     # No signing identity before milestone M5. "-" signs ad hoc, which needs no certificate.
     CODE_SIGN_STYLE: Manual

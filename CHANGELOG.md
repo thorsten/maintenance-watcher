@@ -2,6 +2,16 @@
 
 Generated from the commit history by `scripts/changelog.sh`. Do not edit by hand.
 
+## v0.5.2 (2026-11-30)
+
+### Features
+
+- **site:** show the current version and copy the Homebrew command (852b433)
+
+### Fixes
+
+- **ci:** publish the update feed through the Pages workflow on main (705aa18)
+
 ## v0.5.0 (2026-11-30)
 
 ### Features
