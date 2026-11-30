@@ -16,6 +16,12 @@ public struct PullRequestOverview: Hashable, Sendable {
 
     public static let empty = PullRequestOverview(pullRequests: [])
 
+    /// True when a security update or a pull request with failed CI is in the list. The menu bar item
+    /// shows its attention state then.
+    public var needsAttention: Bool {
+        groups.contains { group in group.pullRequests.contains { $0.isSecurity || $0.ci == .failing } }
+    }
+
     /// The visible pull requests in list order.
     public var pullRequests: [UpdatePullRequest] { groups.flatMap(\.pullRequests) }
 }

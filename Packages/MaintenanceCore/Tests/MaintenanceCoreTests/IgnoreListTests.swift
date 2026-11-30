@@ -63,6 +63,21 @@ struct IgnoreListTests {
         #expect(PullRequestOverview.empty.counter == 0)
     }
 
+    @Test("the overview asks for attention when a security update or failed CI is visible")
+    func needsAttention() {
+        let quiet = [Fixtures.pullRequest(number: 1), Fixtures.pullRequest(number: 2, ci: .pending)]
+        let security = Fixtures.pullRequest(number: 3, repository: "infra", isSecurity: true)
+        let failing = Fixtures.pullRequest(number: 4, repository: "docs", ci: .failing)
+
+        #expect(!PullRequestOverview(pullRequests: quiet).needsAttention)
+        #expect(!PullRequestOverview.empty.needsAttention)
+        #expect(PullRequestOverview(pullRequests: quiet + [security]).needsAttention)
+        #expect(PullRequestOverview(pullRequests: quiet + [failing]).needsAttention)
+        // A hidden pull request does not ask for attention.
+        let hidden = IgnoreList(repositories: ["acme/infra"])
+        #expect(!PullRequestOverview(pullRequests: quiet + [security], ignoring: hidden).needsAttention)
+    }
+
     @Test("survives a JSON round trip")
     func codable() throws {
         let ignoreList = IgnoreList(repositories: ["acme/infra"], packages: ["vite"])
