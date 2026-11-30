@@ -24,7 +24,8 @@ public enum PullRequestClassifier {
             ci: snapshot.ci,
             review: snapshot.review,
             mergeable: snapshot.mergeable,
-            agent: origin == .agent ? AgentInfo() : nil
+            agent: origin == .agent
+                ? AgentStatusComment.info(author: snapshot.author, comments: snapshot.comments) : nil
         )
     }
 

@@ -27,6 +27,9 @@ public struct PullRequestSnapshot: Hashable, Codable, Sendable {
     public var commitMessages: [String]
     /// True when an open security alert of the repository links to this pull request.
     public var hasLinkedSecurityAlert: Bool
+    /// Comments on the pull request. An adapter needs to fill them for agent-prepared pull requests only;
+    /// the core looks for the agent's status comment there.
+    public var comments: [PullRequestComment]
 
     public init(
         platform: Platform,
@@ -45,7 +48,8 @@ public struct PullRequestSnapshot: Hashable, Codable, Sendable {
         review: ReviewState = .none,
         mergeable: Mergeable = .unknown,
         commitMessages: [String] = [],
-        hasLinkedSecurityAlert: Bool = false
+        hasLinkedSecurityAlert: Bool = false,
+        comments: [PullRequestComment] = []
     ) {
         self.platform = platform
         self.repository = repository
@@ -64,5 +68,20 @@ public struct PullRequestSnapshot: Hashable, Codable, Sendable {
         self.mergeable = mergeable
         self.commitMessages = commitMessages
         self.hasLinkedSecurityAlert = hasLinkedSecurityAlert
+        self.comments = comments
+    }
+}
+
+/// One comment on a pull request, as an adapter read it. Untrusted input from a repository.
+public struct PullRequestComment: Hashable, Codable, Sendable {
+    /// The author's login. Empty for a deleted account.
+    public var author: String
+    public var body: String
+    public var updatedAt: Date
+
+    public init(author: String, body: String, updatedAt: Date) {
+        self.author = author
+        self.body = body
+        self.updatedAt = updatedAt
     }
 }

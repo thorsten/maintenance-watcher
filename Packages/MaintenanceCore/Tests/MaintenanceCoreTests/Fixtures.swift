@@ -23,7 +23,8 @@ enum Fixtures {
         packages: [String] = ["example"],
         isSecurity: Bool = false,
         ci: CIStatus = .passing,
-        review: ReviewState = .reviewRequired
+        review: ReviewState = .reviewRequired,
+        agent: AgentInfo? = nil
     ) -> UpdatePullRequest {
         let repository = repository(name)
         let createdAt = now.addingTimeInterval(-hoursOld * 3600)
@@ -44,7 +45,7 @@ enum Fixtures {
             ci: ci,
             review: review,
             mergeable: .clean,
-            agent: origin == .agent ? AgentInfo() : nil
+            agent: origin == .agent ? agent ?? AgentInfo() : nil
         )
     }
 
@@ -56,7 +57,8 @@ enum Fixtures {
         headBranch: String = "feature/dark-mode",
         labels: [String] = [],
         commitMessages: [String] = [],
-        hasLinkedSecurityAlert: Bool = false
+        hasLinkedSecurityAlert: Bool = false,
+        comments: [PullRequestComment] = []
     ) -> PullRequestSnapshot {
         let repository = repository()
         return PullRequestSnapshot(
@@ -72,7 +74,8 @@ enum Fixtures {
             createdAt: now,
             updatedAt: now,
             commitMessages: commitMessages,
-            hasLinkedSecurityAlert: hasLinkedSecurityAlert
+            hasLinkedSecurityAlert: hasLinkedSecurityAlert,
+            comments: comments
         )
     }
 }

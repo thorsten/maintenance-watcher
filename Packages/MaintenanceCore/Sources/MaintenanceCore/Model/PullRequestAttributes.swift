@@ -35,21 +35,3 @@ public enum ReviewState: String, CaseIterable, Codable, Sendable {
 public enum Mergeable: String, CaseIterable, Codable, Sendable {
     case clean, conflicting, unknown
 }
-
-/// Information from the agent convention (`docs/SPEC.md`, "Agent convention").
-///
-/// Level 1 only marks a pull request as agent-prepared; `result` stays `nil` then.
-/// Level 2 (milestone M6) fills it from the agent's status comment.
-public struct AgentInfo: Hashable, Codable, Sendable {
-    public enum Result: String, CaseIterable, Codable, Sendable {
-        case ready
-        case needsAttention = "needs-attention"
-        case failed
-    }
-
-    public let result: Result?
-
-    public init(result: Result? = nil) {
-        self.result = result
-    }
-}
