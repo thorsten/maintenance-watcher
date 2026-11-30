@@ -1,0 +1,141 @@
+{
+  "data": {
+    "search": {
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": "Y3Vyc29yOjE1"
+      },
+      "nodes": [
+        {
+          "id": "PR_kwDODQQXgs8AAAABS9ynog",
+          "title": "build(deps-dev): bump djangorestframework from 3.16.1 to 3.18.2",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/uv/djangorestframework-3.18.2",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "python:uv"
+              }
+            ]
+          },
+          "repository": {
+            "name": "api-doc-tools",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "openedx"
+            }
+          }
+        },
+        {
+          "id": "PR_kwDODQQXgs8AAAABS9x-OA",
+          "title": "build(deps): bump idna from 3.11 to 3.15",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/uv/idna-3.15",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "python:uv"
+              }
+            ]
+          },
+          "repository": {
+            "name": "api-doc-tools",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "openedx"
+            }
+          }
+        },
+        {
+          "id": "PR_kwDODQQXgs8AAAABS9x2CA",
+          "title": "build(deps): bump pylint from 4.0.5 to 4.0.9",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/uv/pylint-4.0.9",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "python:uv"
+              }
+            ]
+          },
+          "repository": {
+            "name": "api-doc-tools",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "openedx"
+            }
+          }
+        },
+        {
+          "id": "PR_kwDODQQXgs8AAAABS9wNVg",
+          "title": "build(deps): bump virtualenv from 21.1.0 to 21.14.13",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/uv/virtualenv-21.14.13",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "python:uv"
+              }
+            ]
+          },
+          "repository": {
+            "name": "api-doc-tools",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "openedx"
+            }
+          }
+        },
+        {
+          "id": "PR_kwDOCCum188AAAABS4NhWA",
+          "title": "fix(runtime-vapor): count useId called by a late slot branch with the slot owner",
+          "author": {
+            "login": "edison1105"
+          },
+          "headRefName": "edison/fix/slot-late-branch-useid-owner",
+          "labels": {
+            "nodes": []
+          },
+          "repository": {
+            "name": "core",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "vuejs"
+            }
+          }
+        }
+      ]
+    },
+    "rateLimit": {
+      "cost": 1,
+      "limit": 5000,
+      "remaining": 4884,
+      "resetAt": "2026-11-30T16:34:27Z"
+    }
+  }
+}

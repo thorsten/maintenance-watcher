@@ -2,11 +2,6 @@
   "data": {
     "r0": {
       "vulnerabilityAlerts": {
-        "nodes": []
-      }
-    },
-    "r1": {
-      "vulnerabilityAlerts": {
         "nodes": [
           {
             "dependabotUpdate": {
@@ -26,12 +21,12 @@
         ]
       }
     },
-    "r2": null,
+    "r1": null,
     "rateLimit": {
       "cost": 1,
       "limit": 5000,
-      "remaining": 4959,
-      "resetAt": "2026-11-30T15:34:01Z"
+      "remaining": 4960,
+      "resetAt": "2026-11-30T16:34:01Z"
     }
   }
 }

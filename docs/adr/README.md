@@ -18,3 +18,4 @@ Each record has: Status, Context, Decision, Consequences.
 | [0010](0010-change-detection.md) | Change detection for notifications |
 | [0011](0011-github-adapter.md) | GitHub adapter: token, read-only with GraphQL, alerts, errors |
 | [0012](0012-renovate-onboarding.md) | Renovate's onboarding pull request is not a dependency update |
+| [0013](0013-two-step-refresh.md) | A refresh takes two steps: light search, then details by id |

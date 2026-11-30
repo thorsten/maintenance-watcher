@@ -4,11 +4,51 @@ import Foundation
     import FoundationNetworking
 #endif
 
-/// One scripted conversation: answers are handed out in order, and every request is recorded.
+/// One scripted conversation. Every request is recorded and gets the first remaining answer that fits it.
+///
+/// An answer that carries data fits only the query it answers; the adapter sends some requests at the
+/// same time, so their order is not fixed. An answer without data (an error) fits any request, unless it
+/// is addressed with `.to`.
 final class Stub: @unchecked Sendable {
-    enum Answer {
+    enum Kind: String {
+        case viewer = "query Viewer"
+        case candidates = "query Candidates"
+        case details = "query Details"
+        case alerts = "query SecurityAlerts"
+
+        init?(query: String) {
+            guard
+                let kind = [Kind.viewer, .candidates, .details, .alerts].first(where: { query.hasPrefix($0.rawValue) })
+            else { return nil }
+            self = kind
+        }
+    }
+
+    indirect enum Answer {
         case http(status: Int = 200, headers: [String: String] = [:], body: Data)
         case failure(URLError.Code)
+        /// The answer is only given to a request of this kind.
+        case to(Kind, Answer)
+
+        /// The kind of query this answer belongs to, read from the data it carries.
+        var kind: Kind? {
+            switch self {
+            case .to(let kind, _): return kind
+            case .failure: return nil
+            case .http(_, _, let body):
+                let root = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any]
+                guard let data = root?["data"] as? [String: Any] else { return nil }
+                if data["viewer"] != nil { return .viewer }
+                if data["search"] != nil { return .candidates }
+                if data["nodes"] != nil { return .details }
+                return data.keys.contains { $0.hasPrefix("r") && $0 != "rateLimit" } ? .alerts : nil
+            }
+        }
+
+        var unwrapped: Answer {
+            if case .to(_, let answer) = self { return answer.unwrapped }
+            return self
+        }
     }
 
     struct Request {
@@ -53,8 +93,12 @@ final class Stub: @unchecked Sendable {
     fileprivate func next(for request: Request) -> Answer {
         lock.withLock {
             recorded.append(request)
-            // Running out of answers means the adapter sent a request the test did not expect.
-            return answers.isEmpty ? .http(status: 599, body: Data()) : answers.removeFirst()
+            let kind = Kind(query: request.query)
+            // No fitting answer means the adapter sent a request the test did not expect.
+            guard let index = answers.firstIndex(where: { $0.kind == nil || $0.kind == kind }) else {
+                return .http(status: 599, body: Data())
+            }
+            return answers.remove(at: index).unwrapped
         }
     }
 }
@@ -94,6 +138,8 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
             variables: body["variables"] as? [String: Any] ?? [:]
         )
         switch stub.next(for: recorded) {
+        case .to:
+            client?.urlProtocol(self, didFailWithError: URLError(.unknown))
         case .failure(let code):
             client?.urlProtocol(self, didFailWithError: URLError(code))
         case .http(let status, let headers, let data):

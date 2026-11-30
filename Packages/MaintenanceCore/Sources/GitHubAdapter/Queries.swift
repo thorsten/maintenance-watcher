@@ -13,30 +13,49 @@ enum Queries {
         }
         """
 
-    /// One page of open pull requests for a search string. Classification happens on the client.
-    static let updatePullRequests = """
-        query UpdatePullRequests($searchQuery: String!, $first: Int!, $after: String) {
+    /// Step one: one page of open pull requests for a search string, with only the fields that decide
+    /// whether a pull request is a dependency update and which repository it is in. This search is quick;
+    /// the full one is not (ADR 0013).
+    static let candidates = """
+        query Candidates($searchQuery: String!, $first: Int!, $after: String) {
           search(type: ISSUE, query: $searchQuery, first: $first, after: $after) {
             pageInfo { hasNextPage endCursor }
             nodes {
               ... on PullRequest {
-                number
+                id
                 title
-                url
-                body
-                isDraft
-                createdAt
-                updatedAt
                 author { login }
                 headRefName
                 labels(first: 30) { nodes { name } }
-                reviewDecision
-                viewerLatestReview { state }
-                mergeable
-                statusCheckRollup { state }
-                commits(first: 5) { nodes { commit { message } } }
-                repository { name nameWithOwner url isFork isArchived owner { login } }
+                repository { name isFork isArchived owner { login } }
               }
+            }
+          }
+          rateLimit { cost limit remaining resetAt }
+        }
+        """
+
+    /// Step two: everything the list shows, for the pull requests that step one kept.
+    static let details = """
+        query Details($ids: [ID!]!) {
+          nodes(ids: $ids) {
+            ... on PullRequest {
+              number
+              title
+              url
+              body
+              isDraft
+              createdAt
+              updatedAt
+              author { login }
+              headRefName
+              labels(first: 30) { nodes { name } }
+              reviewDecision
+              viewerLatestReview { state }
+              mergeable
+              statusCheckRollup { state }
+              commits(first: 5) { nodes { commit { message } } }
+              repository { name url owner { login } }
             }
           }
           rateLimit { cost limit remaining resetAt }

@@ -49,7 +49,7 @@ struct FailureTests {
         let reset = recordingTime.addingTimeInterval(900)
         let headers = ["X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "\(Int(reset.timeIntervalSince1970))"]
         let stub = Stub([
-            try Fixture.answer("error-rate-limited", headers: headers), try Fixture.answer("search-empty"),
+            try Fixture.answer("error-rate-limited", headers: headers), try Fixture.answer("candidates-empty"),
         ])
         let adapter = makeAdapter(stub, clock: clock)
 
@@ -100,7 +100,12 @@ struct FailureTests {
 
     @Test("a rate limit in the middle of a refresh fails the refresh")
     func rateLimitedMidRefresh() async throws {
-        let stub = Stub([try Fixture.answer("search-page-1"), try Fixture.answer("error-rate-limited")])
+        // The search succeeds; the details request is turned away.
+        let stub = Stub([
+            try Fixture.answer("candidates-page-3"),
+            .to(.details, try Fixture.answer("error-rate-limited")),
+            try Fixture.answer("alerts-none"),
+        ])
 
         guard case .rateLimited = await refreshError(stub) else {
             Issue.record("Expected a rate-limit error")
@@ -125,19 +130,35 @@ struct FailureTests {
         #expect(await refreshError(Stub([answer, answer])) == .network)
     }
 
-    @Test("a page that fails on the way is tried once more, with half the page size")
+    @Test("a search page that fails on the way is tried once more, with half the page size")
     func retriesWithSmallerPage() async throws {
         let stub = Stub([
             .http(status: 504, body: Data("<html>".utf8)),
-            try Fixture.answer("search-page-3"),
+            try Fixture.answer("candidates-page-3"),
+            try Fixture.answer("details"),
+            try Fixture.answer("alerts-none"),
+        ])
+        let limits = GitHubAdapter.Limits(searchPageSize: 50, maxConcurrentRequests: 1)
+
+        let updates = try await makeAdapter(stub, limits: limits).listUpdatePullRequests(in: scope)
+
+        #expect(updates.count == 14)
+        #expect(stub.requests.prefix(2).map { $0.variables["first"] as? Int } == [50, 25])
+        #expect(stub.requests.prefix(2).map { $0.variables["after"] is NSNull } == [true, true])
+    }
+
+    @Test("a details request that fails on the way is tried once more")
+    func retriesDetails() async throws {
+        let stub = Stub([
+            try Fixture.answer("candidates-page-3"),
+            .to(.details, .failure(.networkConnectionLost)),
+            try Fixture.answer("details"),
             try Fixture.answer("alerts-none"),
         ])
 
-        let updates = try await makeAdapter(stub, pageSize: 50).listUpdatePullRequests(in: scope)
-
-        #expect(updates.count == 5)
-        #expect(stub.requests.prefix(2).map { $0.variables["first"] as? Int } == [50, 25])
-        #expect(stub.requests.prefix(2).map { $0.variables["after"] is NSNull } == [true, true])
+        #expect(try await makeAdapter(stub).listUpdatePullRequests(in: scope).count == 14)
+        #expect(stub.detailRequests.count == 2)
+        #expect(stub.detailRequests.first?.ids == stub.detailRequests.last?.ids)
     }
 
     @Test("when the second try fails too, the refresh fails")
@@ -183,26 +204,48 @@ struct FailureTests {
                 == .unexpected("GitHub sent a response that could not be read."))
     }
 
-    @Test("one malformed pull request is skipped; the rest of the page is kept")
-    func malformedNode() async throws {
-        let page = try Fixture.searchPage(3) { nodes in
-            nodes[0]["number"] = "two hundred sixty"
-            nodes[1].removeValue(forKey: "repository")
-            nodes[2]["createdAt"] = "yesterday"
+    @Test("a malformed search result is skipped; the rest of the page is kept")
+    func malformedCandidate() async throws {
+        let page = try Fixture.candidatesPage(3) { nodes in
+            nodes[0].removeValue(forKey: "id")
+            nodes[1]["headRefName"] = 7
             nodes.append([:])
         }
-        let stub = Stub([page, try Fixture.answer("alerts-none")])
+        let stub = Stub([page, try Fixture.answer("details"), try Fixture.answer("alerts-none")])
+        let adapter = makeAdapter(stub)
+
+        _ = try await adapter.listUpdatePullRequests(in: scope)
+
+        #expect(stub.detailRequests.first?.ids?.count == 2)
+        #expect(await adapter.lastDiagnostics()?.skippedPullRequests == 3)
+    }
+
+    @Test("one malformed pull request is skipped; the others are kept")
+    func malformedDetails() async throws {
+        let details = try Fixture.details { nodes in
+            func edited(_ index: Int, _ change: (inout [String: Any]) -> Void) {
+                var node = nodes[index] as? [String: Any] ?? [:]
+                change(&node)
+                nodes[index] = node
+            }
+            edited(0) { $0["number"] = "four hundred fifty-eight" }
+            edited(1) { $0.removeValue(forKey: "repository") }
+            edited(2) { $0["createdAt"] = "yesterday" }
+        }
+        let stub = Stub([try Fixture.answer("candidates-page-3"), details, try Fixture.answer("alerts-none")])
         let adapter = makeAdapter(stub)
 
         let updates = try await adapter.listUpdatePullRequests(in: scope)
 
-        #expect(updates.map(\.number) == [119, 452])
-        #expect(await adapter.lastDiagnostics()?.skippedPullRequests == 4)
+        #expect(updates.count == 11)
+        #expect(!updates.contains { [458, 457, 456].contains($0.number) })
+        #expect(await adapter.lastDiagnostics()?.skippedPullRequests == 3)
     }
 
     @Test("errors that come together with data do not fail the refresh")
     func partialErrors() async throws {
-        var root = try #require(try JSONSerialization.jsonObject(with: Fixture.data("search-empty")) as? [String: Any])
+        var root = try #require(
+            try JSONSerialization.jsonObject(with: Fixture.data("candidates-empty")) as? [String: Any])
         root["errors"] = [["type": "FORBIDDEN", "message": "Resource protected by organization SAML enforcement."]]
         let stub = Stub([.http(body: try JSONSerialization.data(withJSONObject: root))])
         let adapter = makeAdapter(stub)
@@ -214,13 +257,13 @@ struct FailureTests {
 
     @Test("a repeated cursor does not loop forever")
     func repeatedCursor() async throws {
-        let page = try Fixture.answer("search-page-1")
-        let stub = Stub([page, page, page, try Fixture.answer("alerts-none")])
+        let page = try Fixture.answer("candidates-page-1")
+        let stub = Stub([page, page, try Fixture.answer("details"), try Fixture.answer("alerts-none")])
 
-        let updates = try await makeAdapter(stub).listUpdatePullRequests(in: scope)
+        _ = try await makeAdapter(stub).listUpdatePullRequests(in: scope)
 
-        #expect(stub.requests.count == 3)
-        #expect(updates.count == 4)
+        #expect(stub.requests.count == 4)
+        #expect(stub.detailRequests.first?.ids?.count == 5)
     }
 
     // MARK: Host

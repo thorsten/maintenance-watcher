@@ -37,7 +37,7 @@ public enum PullRequestClassifier {
     }
 
     static func isSecurity(_ snapshot: PullRequestSnapshot, origin: Origin, rules: ClassificationRules) -> Bool {
-        if snapshot.hasLinkedSecurityAlert || OriginClassifier.hasLabel(snapshot, rules.securityLabel) {
+        if snapshot.hasLinkedSecurityAlert || OriginClassifier.contains(snapshot.labels, rules.securityLabel) {
             return true
         }
         // Renovate marks vulnerability fixes in the title.

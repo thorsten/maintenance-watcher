@@ -3,7 +3,7 @@
 Every request the GitHub adapter sends, recorded as the specification asks. The source of truth is
 `Packages/MaintenanceCore/Sources/GitHubAdapter/Queries.swift`; a test fails when this file and the code differ.
 
-All three documents are GraphQL **queries**. There is no mutation, and the adapter has no other request.
+All four documents are GraphQL **queries**. There is no mutation, and the adapter has no other request.
 GraphQL is read with HTTP POST against the GraphQL endpoint: `https://api.github.com/graphql` for
 `github.com`, `https://<host>/api/graphql` for GitHub Enterprise Server.
 
@@ -14,11 +14,11 @@ introspection on 30 November 2026, and each query was run against public reposit
 
 | Type | Fields used |
 | --- | --- |
-| `Query` | `viewer`, `search(type, query, first, after)`, `repository(owner, name)`, `rateLimit` |
+| `Query` | `viewer`, `search(type, query, first, after)`, `nodes(ids)`, `repository(owner, name)`, `rateLimit` |
 | `User` | `login`, `name`, `organizations(first)` |
 | `Organization` | `login` |
 | `SearchResultItemConnection` | `pageInfo { hasNextPage endCursor }`, `nodes` |
-| `PullRequest` | `number`, `title`, `url`, `body`, `isDraft`, `createdAt`, `updatedAt`, `author { login }`, `headRefName`, `labels(first)`, `reviewDecision`, `viewerLatestReview { state }`, `mergeable`, `statusCheckRollup { state }`, `commits(first) { nodes { commit { message } } }`, `repository` |
+| `PullRequest` | `id`, `number`, `title`, `url`, `body`, `isDraft`, `createdAt`, `updatedAt`, `author { login }`, `headRefName`, `labels(first)`, `reviewDecision`, `viewerLatestReview { state }`, `mergeable`, `statusCheckRollup { state }`, `commits(first) { nodes { commit { message } } }`, `repository` |
 | `Repository` | `name`, `nameWithOwner`, `url`, `isFork`, `isArchived`, `owner { login }`, `vulnerabilityAlerts(states, first)` |
 | `RepositoryVulnerabilityAlert` | `dependabotUpdate { pullRequest { number } }` |
 | `RateLimit` | `cost`, `limit`, `remaining`, `resetAt` |
@@ -47,37 +47,28 @@ query Viewer {
 }
 ```
 
-## 2. Open pull requests
+## 2. Open pull requests, step one: candidates
 
 One request per owner and page. The search string is `is:pr is:open archived:false user:<owner>`, or
 `is:pr is:open archived:false repo:<owner>/<name> …` for the extra repositories, which share one request.
-`archived:false` is left out when archived repositories are included. Pages hold 50 pull requests.
+`archived:false` is left out when archived repositories are included. Pages hold 100 pull requests.
 
-Classification happens on the client: agent pull requests have a human or app author, so no search
-qualifier can select them.
+This search asks only for the fields that decide whether a pull request is a dependency update: author,
+head branch, labels and title, plus the repository's name and its fork and archive flags. Classification happens on the
+client: agent pull requests have a human or app author, so no search qualifier can select them.
 
 ```graphql
-query UpdatePullRequests($searchQuery: String!, $first: Int!, $after: String) {
+query Candidates($searchQuery: String!, $first: Int!, $after: String) {
   search(type: ISSUE, query: $searchQuery, first: $first, after: $after) {
     pageInfo { hasNextPage endCursor }
     nodes {
       ... on PullRequest {
-        number
+        id
         title
-        url
-        body
-        isDraft
-        createdAt
-        updatedAt
         author { login }
         headRefName
         labels(first: 30) { nodes { name } }
-        reviewDecision
-        viewerLatestReview { state }
-        mergeable
-        statusCheckRollup { state }
-        commits(first: 5) { nodes { commit { message } } }
-        repository { name nameWithOwner url isFork isArchived owner { login } }
+        repository { name isFork isArchived owner { login } }
       }
     }
   }
@@ -85,7 +76,39 @@ query UpdatePullRequests($searchQuery: String!, $first: Int!, $after: String) {
 }
 ```
 
-## 3. Open Dependabot alerts
+## 3. Open pull requests, step two: details
+
+One request per 25 dependency updates, by id. Up to six requests run at the same time.
+
+```graphql
+query Details($ids: [ID!]!) {
+  nodes(ids: $ids) {
+    ... on PullRequest {
+      number
+      title
+      url
+      body
+      isDraft
+      createdAt
+      updatedAt
+      author { login }
+      headRefName
+      labels(first: 30) { nodes { name } }
+      reviewDecision
+      viewerLatestReview { state }
+      mergeable
+      statusCheckRollup { state }
+      commits(first: 5) { nodes { commit { message } } }
+      repository { name url owner { login } }
+    }
+  }
+  rateLimit { cost limit remaining resetAt }
+}
+```
+
+A pull request that was closed between the two steps comes back as `null` and is left out.
+
+## 4. Open Dependabot alerts
 
 One request per 25 repositories, and only for repositories that have at least one update pull request.
 The document is generated: one aliased `repository` field per repository, with owner and name passed as
@@ -108,9 +131,9 @@ continues, and the `security` label is the fallback.
 
 ## Cost
 
-A refresh for an account with two organisations and updates in three repositories is seven requests:
-one for the account, one search page per owner, one for the alerts. Each cost one rate-limit point when
-recorded (5,000 points per hour).
+Every request cost one rate-limit point when recorded (5,000 points per hour). A refresh needs one
+request for the account, one per owner and 100 open pull requests, one per 25 updates, and one per 25
+repositories with updates.
 
-Measured against the owner's account on 30 November 2026: three owners, 204 open pull requests, ten
-requests, ten points, 29 seconds. Up to four owners are searched at the same time.
+Measured against the owner's account on 30 November 2026: three owners, 236 open pull requests, 145
+updates in 28 repositories, 14 requests, 14 points, about ten seconds. See ADR 0013.

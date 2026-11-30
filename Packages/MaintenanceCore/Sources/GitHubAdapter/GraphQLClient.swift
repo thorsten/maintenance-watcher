@@ -201,6 +201,7 @@ struct GraphQLRequest: Encodable {
 enum GraphQLValue: Encodable, Hashable {
     case string(String)
     case int(Int)
+    case strings([String])
     case null
 
     func encode(to encoder: any Encoder) throws {
@@ -208,6 +209,7 @@ enum GraphQLValue: Encodable, Hashable {
         switch self {
         case .string(let value): try container.encode(value)
         case .int(let value): try container.encode(value)
+        case .strings(let value): try container.encode(value)
         case .null: try container.encodeNil()
         }
     }

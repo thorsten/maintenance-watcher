@@ -46,10 +46,10 @@ struct Owner: Decodable, Sendable {
     var login: String
 }
 
-struct SearchPayload: Decodable, RateLimited, Sendable {
+struct CandidatesPayload: Decodable, RateLimited, Sendable {
     struct Search: Decodable, Sendable {
         var pageInfo: PageInfo
-        var nodes: [Lenient<PullRequestNode>?]?
+        var nodes: [Lenient<CandidateNode>?]?
     }
 
     struct PageInfo: Decodable, Sendable {
@@ -58,6 +58,29 @@ struct SearchPayload: Decodable, RateLimited, Sendable {
     }
 
     var search: Search
+    var rateLimit: RateLimitNode?
+}
+
+/// What step one reads about a pull request.
+struct CandidateNode: Decodable, Sendable {
+    struct Repository: Decodable, Sendable {
+        var name: String
+        var isFork: Bool
+        var isArchived: Bool
+        var owner: Owner
+    }
+
+    var id: String
+    var title: String
+    var author: Owner?
+    var headRefName: String
+    var labels: Nodes<PullRequestNode.Label>?
+    var repository: Repository
+}
+
+struct DetailsPayload: Decodable, RateLimited, Sendable {
+    /// A pull request that was closed between the two steps comes back as null.
+    var nodes: [Lenient<PullRequestNode>?]?
     var rateLimit: RateLimitNode?
 }
 
@@ -90,8 +113,6 @@ struct PullRequestNode: Decodable, Sendable {
     struct Repository: Decodable, Sendable {
         var name: String
         var url: URL
-        var isFork: Bool
-        var isArchived: Bool
         var owner: Owner
     }
 

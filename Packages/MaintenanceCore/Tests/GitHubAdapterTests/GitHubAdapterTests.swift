@@ -7,6 +7,7 @@ import Testing
 @Suite("GitHub adapter: refresh")
 struct GitHubAdapterTests {
     private let ownScope = Scope(owners: ["octocat"])
+    private let empty = "candidates-empty"
 
     @Test("checkAuth reports the account")
     func checkAuth() async throws {
@@ -21,41 +22,49 @@ struct GitHubAdapterTests {
         #expect(request.query == Queries.viewer)
     }
 
-    @Test("a default refresh searches the account and every organisation, page by page")
+    @Test("a default refresh searches every owner page by page, then fetches the updates by id")
     func defaultRefresh() async throws {
         let stub = Stub(try fullRefresh())
         let adapter = makeAdapter(stub)
 
         let updates = try await adapter.listUpdatePullRequests(in: .default)
 
-        // Fifteen pull requests were fetched; the one opened by a person is not a dependency update.
+        // Fifteen pull requests were found; the one opened by a person is not a dependency update.
         #expect(updates.count == 14)
         #expect(updates.allSatisfy { $0.origin == .dependabot })
-        #expect(!updates.contains { $0.number == 263 })
+        #expect(updates.allSatisfy { $0.author == "dependabot" })
 
         let requests = stub.requests
-        #expect(requests.count == 7)
+        #expect(requests.count == 8)
         #expect(
-            requests.map { $0.variables["searchQuery"] as? String } == [
-                nil,
+            requests.prefix(6).map(\.query) == [
+                Queries.viewer,
+                Queries.candidates, Queries.candidates, Queries.candidates, Queries.candidates, Queries.candidates,
+            ])
+        // Details and alerts go out together, in either order.
+        #expect(Set(requests.suffix(2).map(\.query)) == [Queries.details, Queries.securityAlerts(count: 2)])
+        #expect(
+            requests[1...5].map(\.searchQuery) == [
                 "is:pr is:open archived:false user:octocat",
                 "is:pr is:open archived:false user:octocat",
                 "is:pr is:open archived:false user:octocat",
                 "is:pr is:open archived:false user:acme",
                 "is:pr is:open archived:false user:widgets-inc",
-                nil,
             ])
         // Pagination: each page asks for what follows the previous page's cursor.
         #expect(requests[1...3].map { $0.variables["after"] as? String } == [nil, "Y3Vyc29yOjU=", "Y3Vyc29yOjEw"])
         #expect(requests[1...3].allSatisfy { $0.variables["first"] as? Int == 5 })
+        // Only the updates are fetched in full, in the order of the search.
+        #expect(stub.detailRequests.first?.ids == (try Fixture.updateIDs()))
 
         let diagnostics = try #require(await adapter.lastDiagnostics())
         #expect(diagnostics.owners == ["octocat", "acme", "widgets-inc"])
-        #expect(diagnostics.requestCount == 7)
+        #expect(diagnostics.requestCount == 8)
         #expect(diagnostics.fetchedPullRequests == 15)
         #expect(diagnostics.updatePullRequests == 14)
         #expect(diagnostics.skippedPullRequests == 0)
         #expect(diagnostics.securityAlertsReadable == true)
+        #expect(diagnostics.partialErrors.isEmpty)
     }
 
     @Test("maps a recorded pull request onto the domain model")
@@ -69,65 +78,65 @@ struct GitHubAdapterTests {
         #expect(pullRequest.repository.webURL.absoluteString == "https://github.com/openedx/api-doc-tools")
         #expect(pullRequest.webURL.absoluteString == "https://github.com/openedx/api-doc-tools/pull/455")
         #expect(pullRequest.title == "build(deps): bump requests from 2.32.5 to 2.33.0")
-        #expect(pullRequest.author == "dependabot")
         #expect(pullRequest.updates == [PackageUpdate(ecosystem: "uv", name: "requests", from: "2.32.5", to: "2.33.0")])
         #expect(pullRequest.updateType == .minor)
         #expect(pullRequest.ci == .passing)
         #expect(pullRequest.review == .reviewRequired)
-        #expect(pullRequest.mergeable == .unknown)
+        #expect(pullRequest.mergeable == .clean)
         #expect(!pullRequest.isDraft)
         #expect(!pullRequest.isSecurity)
-        #expect(pullRequest.createdAt < pullRequest.updatedAt || pullRequest.createdAt == pullRequest.updatedAt)
+        #expect(pullRequest.createdAt <= pullRequest.updatedAt)
 
-        #expect(updates.first { $0.number == 261 }?.ci == .failing)
-        #expect(updates.first { $0.number == 267 }?.ci == .pending)
-        #expect(updates.first { $0.number == 119 }?.updates.count == 11)
-        #expect(updates.first { $0.number == 119 }?.mergeable == .clean)
+        let grouped = try #require(updates.first { $0.number == 119 })
+        #expect(grouped.repository.fullName == "webdevops/helm-azure-tpl")
+        #expect(grouped.updates.count == 11)
+        #expect(grouped.review == ReviewState.none)
     }
 
     @Test("an empty result is an empty list")
     func emptyResult() async throws {
-        let stub = Stub([try Fixture.answer("search-empty")])
+        let stub = Stub([try Fixture.answer(empty)])
         let adapter = makeAdapter(stub)
 
         #expect(try await adapter.listUpdatePullRequests(in: ownScope).isEmpty)
-        // No account lookup when owners are given, and no alerts request without update pull requests.
+        // No account lookup when owners are given; no details and no alerts without updates.
         #expect(stub.requests.count == 1)
     }
 
     @Test("owners from the settings: switched-off and invalid ones are not searched")
     func ownersFromScope() async throws {
-        let stub = Stub([try Fixture.answer("search-empty"), try Fixture.answer("search-empty")])
+        let stub = Stub([try Fixture.answer(empty), try Fixture.answer(empty)])
         let scope = Scope(
             owners: ["octocat", "Acme", "widgets-inc", "evil user:someone", ""], excludedOwners: ["acme"])
 
         _ = try await makeAdapter(stub).listUpdatePullRequests(in: scope)
 
         #expect(
-            stub.requests.map { $0.variables["searchQuery"] as? String } == [
+            stub.requests.map(\.searchQuery) == [
                 "is:pr is:open archived:false user:octocat",
                 "is:pr is:open archived:false user:widgets-inc",
             ])
     }
 
-    @Test("owners are searched at the same time, and the result keeps the order of the owners")
+    @Test("owners are searched at the same time")
     func concurrentSearches() async throws {
-        let empty = try Fixture.answer("search-empty")
-        let stub = Stub([empty, empty, empty, empty, empty])
-        let adapter = makeAdapter(stub, maxConcurrentSearches: 3)
+        let answer = try Fixture.answer(empty)
+        let stub = Stub([answer, answer, answer, answer, answer])
+        let adapter = makeAdapter(stub, limits: GitHubAdapter.Limits(searchPageSize: 5, maxConcurrentRequests: 3))
         let owners = ["alpha", "bravo", "charlie", "delta", "echo"]
 
         #expect(try await adapter.listUpdatePullRequests(in: Scope(owners: owners)).isEmpty)
 
-        let searched = stub.requests.compactMap { $0.variables["searchQuery"] as? String }
-        #expect(Set(searched) == Set(owners.map { "is:pr is:open archived:false user:\($0)" }))
-        #expect(searched.count == 5)
+        #expect(
+            Set(stub.requests.compactMap(\.searchQuery))
+                == Set(owners.map { "is:pr is:open archived:false user:\($0)" }))
+        #expect(stub.requests.count == 5)
         #expect(await adapter.lastDiagnostics()?.owners == owners)
     }
 
     @Test("extra repositories share one search; archived repositories can be included")
     func extraRepositories() async throws {
-        let stub = Stub([try Fixture.answer("search-empty"), try Fixture.answer("search-empty")])
+        let stub = Stub([try Fixture.answer(empty), try Fixture.answer(empty)])
         func repository(_ owner: String, _ name: String, host: String = "github.com") -> RepositoryRef {
             RepositoryRef(host: host, owner: owner, name: name, webURL: URL(fileURLWithPath: "/"))
         }
@@ -146,7 +155,7 @@ struct GitHubAdapterTests {
         _ = try await makeAdapter(stub).listUpdatePullRequests(in: scope)
 
         #expect(
-            stub.requests.map { $0.variables["searchQuery"] as? String } == [
+            stub.requests.map(\.searchQuery) == [
                 "is:pr is:open user:octocat",
                 "is:pr is:open repo:vuejs/core repo:backstage/backstage",
             ])
@@ -154,28 +163,72 @@ struct GitHubAdapterTests {
 
     @Test("forks and archived repositories are left out unless the scope includes them")
     func forksAndArchived() async throws {
-        func numbers(_ scope: Scope) async throws -> [Int] {
-            let page = try Fixture.searchPage(2) { nodes in
+        func fetchedIDs(_ scope: Scope) async throws -> Int {
+            let page = try Fixture.candidatesPage(3) { nodes in
                 nodes[0].setRepositoryFlag("isFork")
                 nodes[1].setRepositoryFlag("isArchived")
             }
-            let stub = Stub([page, try Fixture.answer("search-empty"), try Fixture.answer("alerts-none")])
-            return try await makeAdapter(stub).listUpdatePullRequests(in: scope).map(\.number)
+            let stub = Stub([page, try Fixture.answer("details"), try Fixture.answer("alerts-none")])
+            _ = try await makeAdapter(stub).listUpdatePullRequests(in: scope)
+            return stub.detailRequests.first?.ids?.count ?? 0
         }
 
-        #expect(try await numbers(Scope(owners: ["octocat"])) == [455, 454, 453])
-        #expect(try await numbers(Scope(owners: ["octocat"], includeForks: true)) == [457, 455, 454, 453])
-        #expect(try await numbers(Scope(owners: ["octocat"], includeForks: true, includeArchived: true)).count == 5)
+        // The page holds four updates and one pull request by a person.
+        #expect(try await fetchedIDs(Scope(owners: ["octocat"])) == 2)
+        #expect(try await fetchedIDs(Scope(owners: ["octocat"], includeForks: true)) == 3)
+        #expect(try await fetchedIDs(Scope(owners: ["octocat"], includeForks: true, includeArchived: true)) == 4)
     }
 
-    @Test("a pull request that appears in two searches is listed once")
+    @Test("a pull request that appears in two searches is fetched once")
     func deduplicates() async throws {
-        let single = try Fixture.searchPage(3) { nodes in nodes = Array(nodes.prefix(1)) }
-        let stub = Stub([single, single, try Fixture.answer("alerts-none")])
+        let page = try Fixture.answer("candidates-page-3")
+        let stub = Stub([page, page, try Fixture.answer("details"), try Fixture.answer("alerts-none")])
+        let adapter = makeAdapter(stub)
 
-        let updates = try await makeAdapter(stub).listUpdatePullRequests(in: Scope(owners: ["octocat", "acme"]))
+        _ = try await adapter.listUpdatePullRequests(in: Scope(owners: ["octocat", "acme"]))
 
-        #expect(updates.map(\.number) == [260])
+        #expect(stub.detailRequests.first?.ids?.count == 4)
+        #expect(await adapter.lastDiagnostics()?.fetchedPullRequests == 5)
+    }
+
+    @Test("details are fetched in batches, and the list keeps the order of the search")
+    func detailBatches() async throws {
+        func batch(_ range: Range<Int>) throws -> Stub.Answer {
+            try Fixture.details { nodes in nodes = Array(nodes[range]) }
+        }
+        var answers = Array(try fullRefresh().prefix(6))
+        answers += [try batch(0..<5), try batch(5..<10), try batch(10..<14), try Fixture.answer("alerts-none")]
+        let stub = Stub(answers)
+        let limits = GitHubAdapter.Limits(searchPageSize: 5, detailBatchSize: 5, maxConcurrentRequests: 1)
+
+        let updates = try await makeAdapter(stub, limits: limits).listUpdatePullRequests(in: .default)
+
+        #expect(stub.detailRequests.map { $0.ids?.count } == [5, 5, 4])
+        #expect(stub.detailRequests.flatMap { $0.ids ?? [] } == (try Fixture.updateIDs()))
+        #expect(updates.map(\.number) == [458, 457, 456, 455, 454, 453, 119, 452, 451, 450, 449, 448, 447, 446])
+    }
+
+    @Test("a pull request that was closed between the two steps is simply gone")
+    func closedInBetween() async throws {
+        var root = try Fixture.object("details")
+        var payload = try #require(root["data"] as? [String: Any])
+        var nodes = try #require(payload["nodes"] as? [Any])
+        nodes[3] = NSNull()
+        payload["nodes"] = nodes
+        root["data"] = payload
+        root["errors"] = [
+            ["type": "NOT_FOUND", "message": "Could not resolve to a node with the global id of 'PR_x'."]
+        ]
+        var answers = try fullRefresh()
+        answers[6] = .http(body: try JSONSerialization.data(withJSONObject: root))
+        let adapter = makeAdapter(Stub(answers))
+
+        let updates = try await adapter.listUpdatePullRequests(in: .default)
+
+        #expect(updates.count == 13)
+        #expect(!updates.contains { $0.number == 455 })
+        #expect(await adapter.lastDiagnostics()?.skippedPullRequests == 0)
+        #expect(await adapter.lastDiagnostics()?.partialErrors == [])
     }
 
     @Test("an open Dependabot alert marks the pull request it links to as a security update")
@@ -186,10 +239,11 @@ struct GitHubAdapterTests {
         let updates = try await adapter.listUpdatePullRequests(in: .default)
 
         #expect(updates.filter(\.isSecurity).map(\.number) == [455])
-        let alerts = try #require(stub.requests.last)
-        #expect(alerts.query == Queries.securityAlerts(count: 3))
-        #expect(alerts.variables["owner0"] as? String == "Apes-HDF")
-        #expect(alerts.variables["name1"] as? String == "api-doc-tools")
+        let alerts = try #require(stub.alertRequests.first)
+        #expect(alerts.query == Queries.securityAlerts(count: 2))
+        #expect(alerts.variables["owner0"] as? String == "openedx")
+        #expect(alerts.variables["name0"] as? String == "api-doc-tools")
+        #expect(alerts.variables["name1"] as? String == "helm-azure-tpl")
         // One repository's alerts came back as null: the token may not read them.
         #expect(await adapter.lastDiagnostics()?.securityAlertsReadable == false)
     }
@@ -197,22 +251,24 @@ struct GitHubAdapterTests {
     @Test("without access to alerts the refresh still succeeds and the security label is the fallback")
     func alertsUnavailable() async throws {
         var answers = try fullRefresh()
-        answers[1] = try Fixture.searchPage(1) { nodes in nodes[0].addLabel("security") }
-        answers[6] = .http(status: 500, body: Data())
-        let stub = Stub(answers)
-        let adapter = makeAdapter(stub)
+        answers[6] = try Fixture.details { nodes in
+            var first = nodes[0] as? [String: Any] ?? [:]
+            first.addLabel("security")
+            nodes[0] = first
+        }
+        answers[7] = .to(.alerts, .http(status: 500, body: Data()))
+        let adapter = makeAdapter(Stub(answers))
 
         let updates = try await adapter.listUpdatePullRequests(in: .default)
 
         #expect(updates.count == 14)
-        #expect(updates.filter(\.isSecurity).map(\.number) == [267])
+        #expect(updates.filter(\.isSecurity).map(\.number) == [458])
         #expect(await adapter.lastDiagnostics()?.securityAlertsReadable == false)
     }
 
     @Test("reports the rate limit that GitHub sent with the last answer")
     func rateLimitStatus() async throws {
-        let stub = Stub([try Fixture.answer("search-empty")])
-        let adapter = makeAdapter(stub)
+        let adapter = makeAdapter(Stub([try Fixture.answer(empty)]))
         #expect(await adapter.rateLimitStatus() == nil)
 
         _ = try await adapter.listUpdatePullRequests(in: ownScope)
@@ -235,16 +291,20 @@ struct GitHubAdapterTests {
 
     @Test("a pull request that points to another host is dropped")
     func foreignHost() async throws {
-        let page = try Fixture.searchPage(3) { nodes in
-            nodes[0]["url"] = "https://evil.example.com/Apes-HDF/EBS/pull/260"
-            nodes[1]["url"] = "http://github.com/Apes-HDF/EBS/pull/259"
+        var answers = try fullRefresh()
+        answers[6] = try Fixture.details { nodes in
+            var first = nodes[0] as? [String: Any] ?? [:]
+            first["url"] = "https://evil.example.com/openedx/api-doc-tools/pull/458"
+            nodes[0] = first
+            var second = nodes[1] as? [String: Any] ?? [:]
+            second["url"] = "http://github.com/openedx/api-doc-tools/pull/457"
+            nodes[1] = second
         }
-        let stub = Stub([page, try Fixture.answer("alerts-none")])
-        let adapter = makeAdapter(stub)
+        let adapter = makeAdapter(Stub(answers))
 
-        let updates = try await adapter.listUpdatePullRequests(in: ownScope)
+        let updates = try await adapter.listUpdatePullRequests(in: .default)
 
-        #expect(updates.map(\.number) == [258, 119, 452])
+        #expect(updates.count == 12)
         #expect(updates.allSatisfy { $0.webURL.scheme == "https" && $0.webURL.host == "github.com" })
         #expect(await adapter.lastDiagnostics()?.skippedPullRequests == 2)
     }

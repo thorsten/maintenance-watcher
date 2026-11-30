@@ -1,0 +1,148 @@
+{
+  "data": {
+    "search": {
+      "pageInfo": {
+        "hasNextPage": true,
+        "endCursor": "Y3Vyc29yOjEw"
+      },
+      "nodes": [
+        {
+          "id": "PR_kwDODQQXgs8AAAABS90zJg",
+          "title": "build(deps): bump sqlparse from 0.5.5 to 0.6.0",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/uv/sqlparse-0.6.0",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "python:uv"
+              }
+            ]
+          },
+          "repository": {
+            "name": "api-doc-tools",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "openedx"
+            }
+          }
+        },
+        {
+          "id": "PR_kwDOH4JikM8AAAABS90LfQ",
+          "title": "Bump the all-go-mod-patch-and-minor group across 1 directory with 11 updates",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/go_modules/all-go-mod-patch-and-minor-f004295198",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "go"
+              }
+            ]
+          },
+          "repository": {
+            "name": "helm-azure-tpl",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "webdevops"
+            }
+          }
+        },
+        {
+          "id": "PR_kwDODQQXgs8AAAABS9zumg",
+          "title": "build(deps): bump urllib3 from 2.6.3 to 2.8.0",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/uv/urllib3-2.8.0",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "python:uv"
+              }
+            ]
+          },
+          "repository": {
+            "name": "api-doc-tools",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "openedx"
+            }
+          }
+        },
+        {
+          "id": "PR_kwDODQQXgs8AAAABS9zePg",
+          "title": "build(deps-dev): bump django from 5.2.12 to 5.2.17",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/uv/django-5.2.17",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "python:uv"
+              }
+            ]
+          },
+          "repository": {
+            "name": "api-doc-tools",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "openedx"
+            }
+          }
+        },
+        {
+          "id": "PR_kwDODQQXgs8AAAABS9y08g",
+          "title": "build(deps): bump cryptography from 46.0.5 to 50.0.0",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/uv/cryptography-50.0.0",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "python:uv"
+              }
+            ]
+          },
+          "repository": {
+            "name": "api-doc-tools",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "openedx"
+            }
+          }
+        }
+      ]
+    },
+    "rateLimit": {
+      "cost": 1,
+      "limit": 5000,
+      "remaining": 4885,
+      "resetAt": "2026-11-30T16:34:27Z"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # 0011: GitHub adapter
 
-- Status: accepted
+- Status: accepted; the query design and the speed notes are superseded by [ADR 0013](0013-two-step-refresh.md)
 
 ## Context
 

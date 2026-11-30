@@ -1,0 +1,148 @@
+{
+  "data": {
+    "search": {
+      "pageInfo": {
+        "hasNextPage": true,
+        "endCursor": "Y3Vyc29yOjU="
+      },
+      "nodes": [
+        {
+          "id": "PR_kwDODQQXgs8AAAABS92y1w",
+          "title": "build(deps-dev): bump pytest from 9.0.2 to 9.0.3",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/uv/pytest-9.0.3",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "python:uv"
+              }
+            ]
+          },
+          "repository": {
+            "name": "api-doc-tools",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "openedx"
+            }
+          }
+        },
+        {
+          "id": "PR_kwDODQQXgs8AAAABS92RfQ",
+          "title": "build(deps): bump pygments from 2.19.2 to 2.20.0",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/uv/pygments-2.20.0",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "python:uv"
+              }
+            ]
+          },
+          "repository": {
+            "name": "api-doc-tools",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "openedx"
+            }
+          }
+        },
+        {
+          "id": "PR_kwDODQQXgs8AAAABS91fEA",
+          "title": "build(deps): bump lxml from 6.0.2 to 6.1.0",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/uv/lxml-6.1.0",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "python:uv"
+              }
+            ]
+          },
+          "repository": {
+            "name": "api-doc-tools",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "openedx"
+            }
+          }
+        },
+        {
+          "id": "PR_kwDODQQXgs8AAAABS907OQ",
+          "title": "build(deps): bump requests from 2.32.5 to 2.33.0",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/uv/requests-2.33.0",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "python:uv"
+              }
+            ]
+          },
+          "repository": {
+            "name": "api-doc-tools",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "openedx"
+            }
+          }
+        },
+        {
+          "id": "PR_kwDODQQXgs8AAAABS9030w",
+          "title": "build(deps): bump uv from 0.12.2 to 0.13.4",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/uv/uv-0.13.4",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "python:uv"
+              }
+            ]
+          },
+          "repository": {
+            "name": "api-doc-tools",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "openedx"
+            }
+          }
+        }
+      ]
+    },
+    "rateLimit": {
+      "cost": 1,
+      "limit": 5000,
+      "remaining": 4964,
+      "resetAt": "2026-11-30T16:35:29Z"
+    }
+  }
+}

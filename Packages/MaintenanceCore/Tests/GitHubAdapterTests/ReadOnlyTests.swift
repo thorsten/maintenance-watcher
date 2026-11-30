@@ -8,7 +8,7 @@ import Testing
 @Suite("GitHub adapter: read-only")
 struct ReadOnlyTests {
     static let documents: [String] =
-        [Queries.viewer, Queries.updatePullRequests]
+        [Queries.viewer, Queries.candidates, Queries.details]
         + [1, 2, 25].map(Queries.securityAlerts(count:))
 
     @Test("every GraphQL document is a query", arguments: documents)
@@ -28,13 +28,12 @@ struct ReadOnlyTests {
 
         _ = try await makeAdapter(stub).listUpdatePullRequests(in: .default)
 
-        #expect(stub.requests.count == 7)
+        #expect(stub.requests.count == 8)
         for request in stub.requests {
             // GraphQL reads with POST; the path proves it is a GraphQL call and not a REST write.
             #expect(request.method == "POST")
             #expect(request.url.absoluteString == "https://api.github.com/graphql")
-            #expect(
-                ReadOnlyTests.documents.contains(request.query) || request.query == Queries.securityAlerts(count: 3))
+            #expect(ReadOnlyTests.documents.contains(request.query))
         }
     }
 
@@ -56,7 +55,8 @@ struct ReadOnlyTests {
         guard let text = try? String(contentsOf: file, encoding: .utf8) else { return }
 
         #expect(text.contains(Queries.viewer))
-        #expect(text.contains(Queries.updatePullRequests))
+        #expect(text.contains(Queries.candidates))
+        #expect(text.contains(Queries.details))
         #expect(text.contains(Queries.securityAlerts(count: 2)))
     }
 
