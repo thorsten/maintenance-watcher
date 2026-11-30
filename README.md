@@ -2,7 +2,7 @@
 
 A read-only macOS menu bar app that shows every open dependency-update pull request across your repositories, and how many of them wait for your review.
 
-> **Status: milestone M0 (scaffold).** The app starts, lives in the menu bar and shows a counter and a popover from mock data. It does not talk to GitHub yet. There is no release to install.
+> **Status: milestone M1 (core).** The core classifies, parses, sorts and counts dependency-update pull requests and detects changes for notifications, all tested against recorded pull requests. The app still shows mock data: it does not talk to GitHub yet, and there is no release to install.
 
 ## What it will do
 
