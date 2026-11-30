@@ -1,0 +1,84 @@
+import Foundation
+import MaintenanceCore
+import Testing
+
+@Suite("Mock adapter")
+struct MockAdapterTests {
+    private let adapter = MockAdapter(now: Fixtures.now)
+
+    private func fetch() async throws -> [UpdatePullRequest] {
+        try await adapter.listUpdatePullRequests(in: .default)
+    }
+
+    @Test("covers every origin, update type, CI status, review state and mergeable state")
+    func coversEveryState() async throws {
+        let list = try await fetch()
+
+        #expect(Set(list.map(\.origin)) == Set(Origin.allCases))
+        #expect(Set(list.map(\.updateType)) == Set(UpdateType.allCases))
+        #expect(Set(list.map(\.ci)) == Set(CIStatus.allCases))
+        #expect(Set(list.map(\.review)) == Set(ReviewState.allCases))
+        #expect(Set(list.map(\.mergeable)).isSuperset(of: [.clean, .conflicting]))
+    }
+
+    @Test("contains a draft, a security update, grouped updates, an agent pull request and an unparsed one")
+    func coversSpecialCases() async throws {
+        let list = try await fetch()
+
+        #expect(list.contains { $0.isDraft })
+        #expect(list.contains { $0.isSecurity })
+        #expect(list.contains { $0.updates.count > 1 })
+        #expect(list.contains { $0.origin == .agent && $0.agent != nil })
+        #expect(list.contains { $0.updates.isEmpty && $0.updateType == .unknown })
+    }
+
+    @Test("is fixed: identities are unique and stable, and several repositories are present")
+    func isFixed() async throws {
+        let first = try await fetch()
+        let second = try await fetch()
+
+        #expect(first == second)
+        #expect(Set(first.map(\.id)).count == first.count)
+        #expect(Set(first.map(\.repository)).count >= 3)
+        #expect(first.allSatisfy { $0.createdAt <= Fixtures.now })
+    }
+
+    @Test("its counter matches the documented value")
+    func counter() async throws {
+        #expect(ReviewCounter.count(try await fetch()) == MockData.needsReviewCount)
+    }
+
+    @Test("only links to https URLs on its host")
+    func httpsOnly() async throws {
+        for pullRequest in try await fetch() {
+            #expect(pullRequest.webURL.scheme == "https")
+            #expect(pullRequest.webURL.host == pullRequest.repository.host)
+        }
+    }
+
+    @Test("survives a JSON round trip")
+    func codableRoundTrip() async throws {
+        let list = try await fetch()
+        let data = try JSONEncoder().encode(list)
+
+        #expect(try JSONDecoder().decode([UpdatePullRequest].self, from: data) == list)
+    }
+
+    @Test("reports its account")
+    func checkAuth() async throws {
+        #expect(try await adapter.checkAuth().login == "octocat")
+    }
+
+    @Test("the empty variant returns no pull requests")
+    func emptyVariant() async throws {
+        #expect(try await MockAdapter.empty.listUpdatePullRequests(in: .default).isEmpty)
+    }
+
+    @Test("the failing variant throws its error from every call")
+    func failingVariant() async {
+        let failing = MockAdapter.failing(.auth)
+
+        await #expect(throws: AdapterError.auth) { try await failing.checkAuth() }
+        await #expect(throws: AdapterError.auth) { try await failing.listUpdatePullRequests(in: .default) }
+    }
+}
