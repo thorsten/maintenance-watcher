@@ -1,0 +1,243 @@
+name: Release
+
+# Runs on a version tag: builds, signs, notarises, packs, signs the update for Sparkle, publishes the
+# GitHub release, updates the site's update feed and the Homebrew cask.
+#
+# Every secret is created and stored by the owner (docs/RELEASING.md). When one is missing, the step that
+# needs it is skipped and the run summary says so; an unsigned build is published as a pre-release.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build, sign and publish
+    runs-on: macos-26
+    timeout-minutes: 60
+    permissions:
+      contents: write # create the GitHub release
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      sha256: ${{ steps.checksum.outputs.sha256 }}
+      signed: ${{ steps.identity.outputs.signed }}
+      notarised: ${{ steps.notarise.outputs.notarised }}
+      feed: ${{ steps.appcast.outputs.feed }}
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      HOMEBREW_NO_INSTALL_CLEANUP: "1"
+      SPARKLE_SHA256: 1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Read the version from the tag
+        id: version
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          printf '%s\n' "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || { echo "Tag $TAG is not vX.Y.Z"; exit 1; }
+          grep -q "MARKETING_VERSION: \"$version\"" project.yml || { echo "project.yml does not carry version $version; use scripts/release.sh"; exit 1; }
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          # Sparkle compares this number; the commit count only ever grows on main.
+          echo "build=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
+
+      - name: Install XcodeGen and SwiftLint
+        run: brew install xcodegen swiftlint
+
+      - name: Run all checks
+        run: scripts/check.sh
+
+      - name: Import the signing certificate
+        id: identity
+        env:
+          APPLE_CERTIFICATE: ${{ secrets.APPLE_CERTIFICATE }}
+          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -z "$APPLE_CERTIFICATE" ] || [ -z "$APPLE_SIGNING_IDENTITY" ] || [ -z "$APPLE_TEAM_ID" ]; then
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No signing certificate: this build is UNSIGNED."
+            exit 0
+          fi
+          keychain="$RUNNER_TEMP/signing.keychain-db"
+          # A throwaway password for a keychain that exists only for this job.
+          keychain_password="$(uuidgen)"
+          security create-keychain -p "$keychain_password" "$keychain"
+          security set-keychain-settings -lut 3600 "$keychain"
+          security unlock-keychain -p "$keychain_password" "$keychain"
+          printf '%s' "$APPLE_CERTIFICATE" | base64 --decode > "$RUNNER_TEMP/certificate.p12"
+          security import "$RUNNER_TEMP/certificate.p12" -P "$APPLE_CERTIFICATE_PASSWORD" -f pkcs12 \
+            -k "$keychain" -T /usr/bin/codesign -T /usr/bin/security > /dev/null
+          rm -f "$RUNNER_TEMP/certificate.p12"
+          security set-key-partition-list -S apple-tool:,apple: -k "$keychain_password" "$keychain" > /dev/null
+          security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Build the app
+        env:
+          SIGNING_IDENTITY: ${{ steps.identity.outputs.signed == 'true' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          TEAM_ID: ${{ steps.identity.outputs.signed == 'true' && secrets.APPLE_TEAM_ID || '' }}
+          VERSION: ${{ steps.version.outputs.version }}
+          BUILD: ${{ steps.version.outputs.build }}
+        run: scripts/release/build-app.sh "$VERSION" "$BUILD" dist
+
+      - name: Pack the disk image
+        id: package
+        env:
+          SIGNING_IDENTITY: ${{ steps.identity.outputs.signed == 'true' && secrets.APPLE_SIGNING_IDENTITY || '' }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          dmg="dist/MaintenanceWatcher-$VERSION.dmg"
+          scripts/release/package-dmg.sh "dist/Maintenance Watcher.app" "$dmg"
+          echo "dmg=$dmg" >> "$GITHUB_OUTPUT"
+
+      - name: Notarise and staple
+        id: notarise
+        if: steps.identity.outputs.signed == 'true'
+        env:
+          APPLE_API_KEY: ${{ secrets.APPLE_API_KEY }}
+          APPLE_API_ISSUER: ${{ secrets.APPLE_API_ISSUER }}
+          APPLE_API_PRIVATE_KEY: ${{ secrets.APPLE_API_PRIVATE_KEY }}
+          APPLE_ID: ${{ secrets.APPLE_ID }}
+          APPLE_PASSWORD: ${{ secrets.APPLE_PASSWORD }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          DMG: ${{ steps.package.outputs.dmg }}
+        run: |
+          if [ -n "$APPLE_API_PRIVATE_KEY" ]; then
+            export APPLE_API_PRIVATE_KEY_PATH="$RUNNER_TEMP/notary-key.p8"
+            printf '%s' "$APPLE_API_PRIVATE_KEY" > "$APPLE_API_PRIVATE_KEY_PATH"
+          fi
+          status=0
+          scripts/release/notarize.sh "$DMG" || status=$?
+          rm -f "$RUNNER_TEMP/notary-key.p8"
+          if [ "$status" -eq 3 ]; then
+            echo "notarised=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No notarisation credentials: this build is signed but NOT notarised."
+          elif [ "$status" -ne 0 ]; then
+            exit "$status"
+          else
+            echo "notarised=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Remove the signing keychain
+        if: always()
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2> /dev/null || true
+          rm -f "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/notary-key.p8"
+
+      # The checksum is taken after stapling, because stapling changes the file.
+      - name: Compute the checksum
+        id: checksum
+        env:
+          DMG: ${{ steps.package.outputs.dmg }}
+        run: echo "sha256=$(shasum -a 256 "$DMG" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Write the update feed
+        id: appcast
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+          GH_TOKEN: ${{ github.token }}
+          DMG: ${{ steps.package.outputs.dmg }}
+          TAG: ${{ github.ref_name }}
+          SIGNED: ${{ steps.identity.outputs.signed }}
+        run: |
+          if [ -z "$SPARKLE_PRIVATE_KEY" ] || [ "$SIGNED" != "true" ]; then
+            echo "feed=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::No update feed: it needs a signed build and SPARKLE_PRIVATE_KEY."
+            exit 0
+          fi
+          sparkle_version="$(sed -n 's/^    exactVersion: //p' project.yml)"
+          gh release download "$sparkle_version" --repo sparkle-project/Sparkle \
+            --pattern "Sparkle-$sparkle_version.tar.xz" --dir "$RUNNER_TEMP/sparkle"
+          echo "$SPARKLE_SHA256  $RUNNER_TEMP/sparkle/Sparkle-$sparkle_version.tar.xz" | shasum -a 256 -c -
+          tar -xf "$RUNNER_TEMP/sparkle/Sparkle-$sparkle_version.tar.xz" -C "$RUNNER_TEMP/sparkle"
+          scripts/release/appcast.sh "$RUNNER_TEMP/sparkle/bin" "$DMG" "$TAG" dist/appcast.xml
+          echo "feed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Publish the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+          DMG: ${{ steps.package.outputs.dmg }}
+          SIGNED: ${{ steps.identity.outputs.signed }}
+          NOTARISED: ${{ steps.notarise.outputs.notarised }}
+          FEED: ${{ steps.appcast.outputs.feed }}
+        run: |
+          scripts/release/release-notes.sh "$TAG" > "$RUNNER_TEMP/notes.md"
+          flags=""
+          if [ "$SIGNED" != "true" ] || [ "$NOTARISED" != "true" ]; then
+            flags="--prerelease"
+            {
+              echo
+              echo "> **This build is not fit for distribution.** Signed: ${SIGNED:-false}. Notarised: ${NOTARISED:-false}."
+              echo "> macOS will refuse to open it without extra steps, and it is not offered as an update."
+            } >> "$RUNNER_TEMP/notes.md"
+          fi
+          files="$DMG"
+          [ "$FEED" != "true" ] || files="$files dist/appcast.xml"
+          # shellcheck disable=SC2086
+          gh release create "$TAG" $files --title "Maintenance Watcher ${TAG#v}" --notes-file "$RUNNER_TEMP/notes.md" --verify-tag $flags
+          {
+            echo "## Release $TAG"
+            echo "- Signed with Developer ID: ${SIGNED:-false}"
+            echo "- Notarised: ${NOTARISED:-false}"
+            echo "- Sparkle update feed: ${FEED:-false}"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  site:
+    name: Publish the update feed
+    needs: build
+    if: needs.build.outputs.feed == 'true'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+
+  cask:
+    name: Update the Homebrew cask
+    needs: build
+    # Only a signed and notarised build goes to Homebrew.
+    if: needs.build.outputs.signed == 'true' && needs.build.outputs.notarised == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Write the cask to the tap
+        env:
+          # Write access to the tap repository only. This is the release workflow's access; the app
+          # itself never writes to a hosting platform.
+          HOMEBREW_TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          VERSION: ${{ needs.build.outputs.version }}
+          SHA256: ${{ needs.build.outputs.sha256 }}
+        run: |
+          if [ -z "$HOMEBREW_TAP_TOKEN" ]; then
+            echo "::warning::No HOMEBREW_TAP_TOKEN: the cask was NOT updated."
+            exit 0
+          fi
+          git clone --depth 1 "https://x-access-token:${HOMEBREW_TAP_TOKEN}@github.com/thorsten/homebrew-tap.git" tap 2> /dev/null
+          mkdir -p tap/Casks
+          scripts/release/render-cask.sh "$VERSION" "$SHA256" > tap/Casks/maintenance-watcher.rb
+          cd tap
+          if git diff --quiet && [ -z "$(git status --porcelain)" ]; then
+            echo "The cask is up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Casks/maintenance-watcher.rb
+          git commit -m "chore: update maintenance-watcher to $VERSION"
+          git push origin HEAD 2> /dev/null
