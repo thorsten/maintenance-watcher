@@ -54,7 +54,7 @@ extension AdapterError {
     /// One clear line for the popover. Never contains a token.
     var message: String {
         switch self {
-        case .auth: "Not signed in to the hosting platform."
+        case .auth: "Not signed in. Run `gh auth login` in a terminal, then refresh."
         case .rateLimited: "Rate limit reached. The next refresh waits for the reset."
         case .network: "The hosting platform cannot be reached."
         case .unexpected(let detail): detail
