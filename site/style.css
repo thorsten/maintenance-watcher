@@ -1,0 +1,139 @@
+/* Maintenance Watcher project site. Plain CSS, no framework, no external resources. */
+:root {
+  color-scheme: light dark;
+  --background: #ffffff;
+  --surface: #f3f4f7;
+  --text: #1c1d21;
+  --muted: #4d5261;
+  --link: #0b4fc4;
+  --button: #1b4fd8;
+  --button-text: #ffffff;
+  --border: #c9cdd6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #101216;
+    --surface: #1b1e25;
+    --text: #f1f2f5;
+    --muted: #b6bbc8;
+    --link: #9cc0ff;
+    --button: #9cc0ff;
+    --button-text: #0b1530;
+    --border: #3a3f4b;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--background);
+  color: var(--text);
+  font: 1.0625rem/1.55 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+a { color: var(--link); }
+a:focus-visible, .button:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+
+.skip {
+  position: absolute;
+  left: -999rem;
+}
+.skip:focus {
+  left: 1rem;
+  top: 1rem;
+  padding: 0.5rem 0.75rem;
+  background: var(--surface);
+}
+
+header, main, footer {
+  max-width: 62rem;
+  margin: 0 auto;
+  padding: 0 1.25rem;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 1.25rem;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-weight: 600;
+}
+.brand img { width: 2.25rem; height: 2.25rem; }
+
+.languages { font-size: 0.95rem; }
+.languages [aria-current] { font-weight: 600; text-decoration: none; color: var(--text); }
+
+h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.15; margin: 2.5rem 0 0.75rem; }
+h2 { font-size: 1.5rem; margin: 3rem 0 0.75rem; }
+h3 { font-size: 1.125rem; margin: 0 0 0.25rem; }
+.lead { font-size: 1.25rem; color: var(--muted); max-width: 42rem; margin: 0 0 1.5rem; }
+
+.button {
+  display: inline-block;
+  padding: 0.7rem 1.2rem;
+  border-radius: 0.6rem;
+  background: var(--button);
+  color: var(--button-text);
+  font-weight: 600;
+  text-decoration: none;
+}
+.note { color: var(--muted); font-size: 0.95rem; margin-top: 0.6rem; }
+
+.shots {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1.25rem;
+  margin: 2.5rem 0 0;
+  padding: 0;
+}
+.shots figure { margin: 0; }
+.shots img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+}
+figcaption { color: var(--muted); font-size: 0.95rem; margin-top: 0.4rem; }
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1rem;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+.features li {
+  background: var(--surface);
+  border-radius: 0.75rem;
+  padding: 1rem 1.1rem;
+}
+.features p { margin: 0; color: var(--muted); }
+
+pre {
+  background: var(--surface);
+  border-radius: 0.6rem;
+  padding: 0.8rem 1rem;
+  overflow-x: auto;
+  font: 0.95rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+footer {
+  margin-top: 3.5rem;
+  padding-top: 1.25rem;
+  padding-bottom: 2.5rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+footer ul { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; padding: 0; margin: 0 0 0.75rem; list-style: none; }

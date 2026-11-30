@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
+    <meta name="referrer" content="no-referrer">
+    <title>Maintenance Watcher: your open dependency updates in the menu bar</title>
+    <meta name="description" content="A read-only macOS menu bar app that shows every open dependency-update pull request across your repositories and how many wait for your review.">
+    <link rel="alternate" hreflang="en" href="https://thorsten.github.io/maintenance-watcher/">
+    <link rel="alternate" hreflang="de" href="https://thorsten.github.io/maintenance-watcher/de/">
+    <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="style.css">
+    <script src="lang.js" defer></script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <header>
+      <div class="brand">
+        <img src="assets/app-icon.svg" alt="" width="36" height="36">
+        <span>Maintenance Watcher</span>
+      </div>
+      <nav class="languages" aria-label="Language">
+        <a href="./?lang=en" lang="en" hreflang="en" aria-current="page">English</a> · <a href="de/?lang=de" lang="de" hreflang="de">Deutsch</a>
+      </nav>
+    </header>
+    <main id="content">
+      <h1>Your open dependency updates, in the menu bar</h1>
+      <p class="lead">Maintenance Watcher shows every open dependency-update pull request across your GitHub repositories, and how many of them wait for your review. It only reads.</p>
+      <p><a class="button" href="https://github.com/thorsten/maintenance-watcher/releases/latest">Download for macOS</a></p>
+      <p class="note">Latest release on GitHub. Requires macOS 26 or later on Apple silicon.</p>
+
+      <div class="shots">
+        <figure>
+          <img src="assets/popover-light-en.png" alt="Popover with ten update pull requests grouped by four repositories. Each row shows package and version change, update type, origin, CI status and age. A security update is at the top." width="920" height="992" loading="lazy">
+          <figcaption>The list in light appearance, with sample data.</figcaption>
+        </figure>
+        <figure>
+          <img src="assets/popover-dark-en.png" alt="The same popover in dark appearance." width="920" height="992" loading="lazy">
+          <figcaption>The list in dark appearance, with sample data.</figcaption>
+        </figure>
+      </div>
+
+      <h2>What it does</h2>
+      <ul class="features">
+        <li>
+          <h3>One number</h3>
+          <p>The menu bar shows how many update pull requests still need your review. It disappears when there is nothing to do.</p>
+        </li>
+        <li>
+          <h3>One list</h3>
+          <p>All open updates from Dependabot, Renovate and your maintenance agent, grouped by repository: package, version change, update type, CI status and age. A click opens the pull request on GitHub.</p>
+        </li>
+        <li>
+          <h3>One notification</h3>
+          <p>When a security update arrives or CI turns red on an update pull request, you are told once.</p>
+        </li>
+      </ul>
+
+      <h2>Install</h2>
+      <p>Download the disk image from the latest release and drag the app into Applications, or use Homebrew:</p>
+      <pre><code>brew install --cask thorsten/tap/maintenance-watcher</code></pre>
+      <p>The app updates itself and verifies every update's signature before installing it. It signs in through the GitHub CLI (<code>gh auth login</code>) or with a read-only token that you store in the macOS keychain.</p>
+
+      <h2>Read-only, and private</h2>
+      <p>Maintenance Watcher never writes to GitHub: no approving, no merging, no closing, no commenting. Review and merge happen on GitHub, in your browser.</p>
+      <p>It talks to GitHub and to nothing else. There is no telemetry, no account, no server of ours. Your token stays in the GitHub CLI or the keychain; the app's cache holds pull request metadata only.</p>
+      <p>This website sets no cookies, loads nothing from other servers and does not track you.</p>
+    </main>
+    <footer>
+      <ul>
+        <li><a href="https://github.com/thorsten/maintenance-watcher">Source code on GitHub</a></li>
+        <li><a href="https://github.com/thorsten/maintenance-watcher/blob/main/docs/AGENT-CONVENTION.md">Agent convention</a></li>
+        <li><a href="https://github.com/thorsten/maintenance-watcher/blob/main/docs/TROUBLESHOOTING.md">Troubleshooting</a></li>
+        <li><a href="https://github.com/thorsten/maintenance-watcher/blob/main/LICENSE">MIT licence</a></li>
+      </ul>
+      <p>Maintenance Watcher is open source under the MIT licence. Built with Claude Code.</p>
+    </footer>
+  </body>
+</html>
