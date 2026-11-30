@@ -1,0 +1,18 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      # Gives "chore(deps): bump ...", which passes the commit-msg hook.
+      prefix: chore
+      include: scope
+
+  - package-ecosystem: swift
+    directory: /Packages/MaintenanceCore
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: chore
+      include: scope
