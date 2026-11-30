@@ -1,0 +1,68 @@
+# Changelog
+
+Generated from the commit history by `scripts/changelog.sh`. Do not edit by hand.
+
+## v0.4.0 (2026-11-30)
+
+### Features
+
+- **app:** add settings, filter bar and ignore actions to the popover (d5b55ea)
+- **app:** add diagnostics report (9f9d35a)
+- **app:** add notifications with a stored ledger and launch at login (1a26d66)
+- **app:** add English and German texts (d3d145e)
+- **app:** add a rotating log file of fixed events (6de7a03)
+- **app:** keep an own token in the keychain (2ba3d9c)
+- **app:** add settings.json with schema version and migration (36f7642)
+- **core:** add list filter, owner discovery and refresh diagnostics (8b8968a)
+
+### Fixes
+
+- **app:** keep no HTTP cache on disk and report the right version (10efa18)
+
+## v0.3.0 (2026-11-30)
+
+### Features
+
+- **app:** add the app icon and the menu bar glyph (ff2acec)
+- **app:** add status item, list actions and scheduled refresh (7c7022f)
+- **app:** keep the last list in a cache file (7c5c8d3)
+- **core:** report when the list needs attention (f384084)
+- **core:** allow only https links on the configured host (0002cfd)
+- **core:** add refresh policy with rate limit stretching (2f675be)
+
+### Performance
+
+- **github:** refresh in two steps, a light search then details by id (85f9cf5)
+
+## v0.2.0 (2026-11-30)
+
+### Features
+
+- **app:** read the token from the GitHub CLI and go live (fee3f22)
+- **github:** read update pull requests with GraphQL queries (2f217ee)
+- **core:** extend scope and add rate limit reporting (15d770e)
+- **core:** leave out Renovate onboarding pull requests (060099b)
+
+### Fixes
+
+- **core:** pair Dependabot's Maven package with its version change (9f74760)
+
+## v0.1.0 (2026-11-30)
+
+### Features
+
+- **core:** add change detection for notifications (f5970c7)
+- **core:** add ignore list and overview with counter (7980ccf)
+- **core:** sort the list by F4 and order groups by urgency (64de586)
+- **core:** classify pull requests and parse package updates (95a896b)
+- **core:** add update type calculation from versions (508ba32)
+
+## v0.0.1 (2026-11-30)
+
+### Features
+
+- **app:** add menu bar app with counter and popover from mock data (a49f0b7)
+- **github:** add adapter target as placeholder (86d9b31)
+- **core:** add mock adapter with a varied fixed list (8d37e37)
+- **core:** add review counter and grouping by repository (492e990)
+- **core:** add domain model and adapter contract (75ae5f2)

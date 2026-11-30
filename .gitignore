@@ -14,3 +14,7 @@
 xcuserdata/
 DerivedData/
 build/
+
+# Release and site build output
+dist/
+_site/
