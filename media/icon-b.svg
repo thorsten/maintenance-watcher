@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" role="img" aria-labelledby="t">
+  <title id="t">Maintenance Watcher app icon, direction B: watching eye made of version rings</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1F2A44"/>
+      <stop offset="1" stop-color="#0E1526"/>
+    </linearGradient>
+  </defs>
+  <rect x="100" y="100" width="824" height="824" rx="186" fill="url(#bg)"/>
+  <!-- An eye: the watcher. -->
+  <path d="M212 512 C312 348 712 348 812 512 C712 676 312 676 212 512 Z"
+        fill="none" stroke="#FFFFFF" stroke-width="44" stroke-linejoin="round"/>
+  <!-- Its iris is a dial with three ticks: major, minor, patch. -->
+  <circle cx="512" cy="512" r="112" fill="none" stroke="#5AC8FA" stroke-width="40"/>
+  <g stroke="#5AC8FA" stroke-width="40" stroke-linecap="round">
+    <path d="M512 452 L512 512 L556 540" fill="none" stroke-linejoin="round"/>
+  </g>
+  <!-- Three pending updates, waiting above. -->
+  <g fill="#9BE28A">
+    <circle cx="412" cy="296" r="30"/>
+    <circle cx="512" cy="272" r="30"/>
+    <circle cx="612" cy="296" r="30"/>
+  </g>
+</svg>
