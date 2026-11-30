@@ -47,6 +47,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let notifier = SystemNotifier { url in openingModel?.open(url) }
         self.notifier = notifier
 
+        // No HTTP cache and no cookies on disk: the only list the app keeps is its own cache file, which
+        // holds pull request metadata and no bodies.
+        let session = URLSession(configuration: .ephemeral)
+
         let dependencies = AppController.Dependencies(
             settingsStore: SettingsStore.standard(),
             tokenStore: KeychainTokenStore(),
@@ -56,7 +60,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                 let host = settings.account.host
                 return GitHubAdapter(
                     host: host, tokenProvider: { try await resolver.token(host: host) },
-                    rules: settings.classificationRules
+                    rules: settings.classificationRules, session: session
                 )
             },
             applyTheme: { theme in

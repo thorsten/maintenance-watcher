@@ -49,6 +49,7 @@ M4 adds settings, the own token, notifications, launch at login, diagnostics and
 
 - The theme sets the app's appearance; System follows macOS.
 - Launch at login uses `SMAppService`. The system is the truth: when it refuses, the switch goes back and a line says so.
+- Requests use an ephemeral `URLSession`, so the system keeps no HTTP cache and no cookies on disk. The only stored list is the app's own cache file.
 - Mock mode uses none of this: no settings file, keychain, cache, ledger or log.
 
 ## Consequences
