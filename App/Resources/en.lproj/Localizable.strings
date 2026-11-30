@@ -171,3 +171,16 @@
 "diag.updates.on" = "automatic check is on";
 "diag.updates.off" = "automatic check is switched off";
 "diag.updates.unavailable" = "not set up in this build (no public key)";
+"row.showDetails" = "Show details";
+"row.hideDetails" = "Hide details";
+"badge.agentNeedsAttention" = "needs attention";
+"badge.agentFailed" = "agent failed";
+"agent.run" = "Run: %@";
+"agent.cost" = "Cost as reported by the agent: %@";
+"agent.replaces" = "Replaced by this pull request, but still open (%d):";
+"duration.seconds" = "%d s";
+"duration.minutes" = "%d min";
+"duration.hours" = "%d h %d min";
+"diag.agent" = "Agent status";
+"diag.agent.count" = "%d of %d agent pull requests carry a status comment";
+"diag.agent.failed" = "the comments of agent pull requests could not be read; they are shown without a status";

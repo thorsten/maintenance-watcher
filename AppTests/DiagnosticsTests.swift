@@ -117,6 +117,33 @@ struct DiagnosticsTests {
                 """)
     }
 
+    @Test("the agent status line says how many agent pull requests carry a status comment")
+    func agentStatus() async throws {
+        var details = details
+        details.agentPullRequests = 2
+        details.agentStatusComments = 1
+        details.agentCommentsReadable = true
+        let adapter = ExplainingAdapter(list: .success(list), details: details)
+
+        let report = await run(adapter: adapter, cli: try cli(loggedIn: true))
+
+        #expect(
+            line(report, "Agent status") == "[info] Agent status: 1 of 2 agent pull requests carry a status comment")
+    }
+
+    @Test("unreadable comments of agent pull requests are reported as a failure")
+    func agentCommentsUnreadable() async throws {
+        var details = details
+        details.agentPullRequests = 2
+        details.agentCommentsReadable = false
+        let adapter = ExplainingAdapter(list: .success(list), details: details)
+
+        let report = await run(adapter: adapter, cli: try cli(loggedIn: true))
+
+        #expect(
+            line(report, "Agent status")?.hasPrefix("[FAIL] Agent status: the comments of agent pull requests") == true)
+    }
+
     @Test("names of owners and repositories appear only when the owner opted in")
     func names() async throws {
         let adapter = ExplainingAdapter(list: .success(list), details: details)

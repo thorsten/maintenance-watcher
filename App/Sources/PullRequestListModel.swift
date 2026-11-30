@@ -19,6 +19,9 @@ enum MenuBarStatus: Equatable {
 @Observable
 final class PullRequestListModel {
     private(set) var groups: [RepositoryGroup] = []
+    /// Still-open pull requests that an agent pull request replaces, by that agent pull request. They are
+    /// shown under it and do not count (agent convention, level 2).
+    private(set) var superseded: [PullRequestID: [UpdatePullRequest]] = [:]
     /// The menu bar counter (F5).
     private(set) var counter = 0
     /// All visible update pull requests, including drafts and approved ones.
@@ -145,6 +148,7 @@ final class PullRequestListModel {
     private func present() -> PullRequestOverview {
         let overview = PullRequestOverview(pullRequests: pullRequests, ignoring: ignoreList, filter: filter)
         groups = overview.groups
+        superseded = overview.superseded
         counter = overview.counter
         totalCount = overview.totalCount
         shownCount = overview.shownCount

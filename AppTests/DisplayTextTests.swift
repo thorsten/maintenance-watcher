@@ -32,6 +32,43 @@ struct DisplayTextTests {
         #expect(summary(27, german: true) == "Update dependencies")
     }
 
+    @Test("the agent's warning has words; a ready result and no result have none")
+    func agentWarning() {
+        #expect(AgentInfo(result: .needsAttention).warningKey.map { english($0) } == "needs attention")
+        #expect(AgentInfo(result: .failed).warningKey.map { german($0) } == "Agent fehlgeschlagen")
+        #expect(AgentInfo(result: .ready).warningKey == nil)
+        #expect(AgentInfo().warningKey == nil)
+    }
+
+    /// Seconds, and the text in English and German.
+    static let durations: [(seconds: Double, texts: [String])] = [
+        (0, ["0 s", "0 s"]), (45, ["45 s", "45 s"]), (448, ["7 min", "7 Min."]), (3599, ["59 min", "59 Min."]),
+        (3900, ["1 h 5 min", "1 Std. 5 Min."]),
+    ]
+
+    @Test("the duration of a run is short and readable", arguments: durations)
+    func runDuration(seconds: Double, texts: [String]) {
+        let start = Date(timeIntervalSince1970: 1_796_000_000)
+        let info = AgentInfo(result: .ready, startedAt: start, finishedAt: start.addingTimeInterval(seconds))
+
+        #expect([info.durationText(english), info.durationText(german)] == texts)
+    }
+
+    @Test("without both times there is no duration, and without a cost no cost")
+    func missingAgentValues() {
+        #expect(AgentInfo(result: .ready).durationText(english) == nil)
+        #expect(AgentInfo(result: .ready).costText == nil)
+        #expect(!AgentInfo(result: .ready).hasDetails)
+        #expect(AgentInfo(result: .ready, summary: "Done.").hasDetails)
+    }
+
+    @Test("the cost is shown as the agent gave it, in dollars, whatever the system's region")
+    func cost() {
+        #expect(AgentInfo(costUSD: 0.42).costText == "$0.42")
+        #expect(AgentInfo(costUSD: 12).costText == "$12.00")
+        #expect(AgentInfo(costUSD: 0.005).costText == "$0.01" || AgentInfo(costUSD: 0.005).costText == "$0.00")
+    }
+
     @Test("a package line shows whatever versions are known")
     func packageSummary() {
         #expect(PackageUpdate(ecosystem: nil, name: "vite", from: "7.1.0", to: "7.2.0").summary == "vite 7.1.0 → 7.2.0")

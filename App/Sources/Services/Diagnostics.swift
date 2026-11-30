@@ -190,6 +190,16 @@ struct DiagnosticsRunner {
         )
     }
 
+    /// Level 2 of the agent convention: how many agent pull requests carry a status comment.
+    private func agentChecks(details: RefreshDiagnostics) -> [DiagnosticCheck] {
+        if details.agentCommentsReadable == false {
+            return [DiagnosticCheck(title: strings(.diagAgent), result: .fail, detail: strings(.diagAgentFailed))]
+        }
+        guard details.agentPullRequests > 0 else { return [] }
+        let detail = strings(.diagAgentCount, details.agentStatusComments, details.agentPullRequests)
+        return [DiagnosticCheck(title: strings(.diagAgent), result: .info, detail: detail)]
+    }
+
     private func permissionChecks(details: RefreshDiagnostics?) -> [DiagnosticCheck] {
         guard let details else { return [] }
         var checks: [DiagnosticCheck] = []
@@ -202,6 +212,7 @@ struct DiagnosticsRunner {
         case nil:
             checks.append(DiagnosticCheck(title: strings(.diagAlerts), result: .info, detail: strings(.diagAlertsNone)))
         }
+        checks += agentChecks(details: details)
         let permission: L10n
         switch details.tokenCanWrite {
         case true?: permission = .diagPermissionsWrite

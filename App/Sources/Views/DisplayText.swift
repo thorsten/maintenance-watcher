@@ -24,6 +24,38 @@ extension UpdatePullRequest {
     }
 }
 
+extension AgentInfo {
+    /// The wording of the warning on the row; `nil` when the agent reported nothing to warn about.
+    var warningKey: L10n? {
+        switch result {
+        case .needsAttention: .badgeAgentNeedsAttention
+        case .failed: .badgeAgentFailed
+        case .ready, nil: nil
+        }
+    }
+
+    /// `45 s`, `7 min`, `1 h 5 min`.
+    func durationText(_ strings: Strings) -> String? {
+        guard let duration else { return nil }
+        let seconds = Int(duration)
+        switch seconds {
+        case ..<60: return strings(.durationSeconds, seconds)
+        case ..<3600: return strings(.durationMinutes, seconds / 60)
+        default: return strings(.durationHours, seconds / 3600, seconds % 3600 / 60)
+        }
+    }
+
+    /// The cost as the agent gave it, in US dollars. Shown, never summed.
+    var costText: String? {
+        costUSD.map { String(format: "$%.2f", locale: Locale(identifier: "en_US_POSIX"), $0) }
+    }
+
+    /// True when the status comment gave something to show under the row.
+    var hasDetails: Bool {
+        summary != nil || costUSD != nil || duration != nil
+    }
+}
+
 enum RefreshAge {
     /// How long ago the list was fetched: `just now`, `3 min ago`, `2 h ago`, `4 d ago`.
     static func text(since date: Date, now: Date = Date(), strings: Strings) -> String {

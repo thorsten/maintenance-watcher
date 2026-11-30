@@ -29,7 +29,12 @@ public enum MockData {
                     PackageUpdate(ecosystem: "composer", name: "twig/twig", from: "3.21.0", to: "3.22.0"),
                     PackageUpdate(ecosystem: "npm", name: "typescript", from: "5.9.2", to: "5.9.3"),
                 ],
-                updateType: .minor, ci: .passing, agent: AgentInfo(result: .ready)
+                updateType: .minor, ci: .passing,
+                agent: AgentInfo(
+                    result: .ready, runID: "mock-run", startedAt: now.addingTimeInterval(-26 * 3600 - 448),
+                    finishedAt: now.addingTimeInterval(-26 * 3600), costUSD: 0.42,
+                    summary: "Merged three updates and fixed one test."
+                )
             ),
             Sample(
                 number: 405, title: "Bump symfony/console from 7.3.1 to 7.3.2", hoursOld: 48,

@@ -59,6 +59,26 @@ enum L10n: String, CaseIterable, Sendable {
     case rowShowPackages = "row.showPackages"
     /// Hide packages
     case rowHidePackages = "row.hidePackages"
+    /// Show details
+    case rowShowDetails = "row.showDetails"
+    /// Hide details
+    case rowHideDetails = "row.hideDetails"
+    /// needs attention
+    case badgeAgentNeedsAttention = "badge.agentNeedsAttention"
+    /// agent failed
+    case badgeAgentFailed = "badge.agentFailed"
+    /// Run: %@
+    case agentRun = "agent.run"
+    /// Cost as reported by the agent: %@
+    case agentCost = "agent.cost"
+    /// Replaced by this pull request, but still open (%d):
+    case agentReplaces = "agent.replaces"
+    /// %d s
+    case durationSeconds = "duration.seconds"
+    /// %d min
+    case durationMinutes = "duration.minutes"
+    /// %d h %d min
+    case durationHours = "duration.hours"
     /// %@, %d open updates
     case groupCount = "group.count"
     /// security
@@ -307,6 +327,12 @@ enum L10n: String, CaseIterable, Sendable {
     case diagAlertsFailed = "diag.alerts.failed"
     /// nothing to read
     case diagAlertsNone = "diag.alerts.none"
+    /// Agent status
+    case diagAgent = "diag.agent"
+    /// %d of %d agent pull requests carry a status comment
+    case diagAgentCount = "diag.agent.count"
+    /// the comments of agent pull requests could not be read; they are shown without a status
+    case diagAgentFailed = "diag.agent.failed"
     /// Token permissions
     case diagPermissions = "diag.permissions"
     /// the token can also write; a read-only token is sufficient

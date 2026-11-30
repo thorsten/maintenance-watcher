@@ -171,3 +171,16 @@
 "diag.updates.on" = "automatische Suche ist an";
 "diag.updates.off" = "automatische Suche ist abgeschaltet";
 "diag.updates.unavailable" = "in diesem Build nicht eingerichtet (kein öffentlicher Schlüssel)";
+"row.showDetails" = "Details anzeigen";
+"row.hideDetails" = "Details ausblenden";
+"badge.agentNeedsAttention" = "Eingreifen nötig";
+"badge.agentFailed" = "Agent fehlgeschlagen";
+"agent.run" = "Lauf: %@";
+"agent.cost" = "Vom Agenten gemeldete Kosten: %@";
+"agent.replaces" = "Von diesem Pull Request ersetzt, aber noch offen (%d):";
+"duration.seconds" = "%d s";
+"duration.minutes" = "%d Min.";
+"duration.hours" = "%d Std. %d Min.";
+"diag.agent" = "Agent-Status";
+"diag.agent.count" = "%d von %d Agent-Pull-Requests haben einen Status-Kommentar";
+"diag.agent.failed" = "die Kommentare der Agent-Pull-Requests waren nicht lesbar; sie werden ohne Status gezeigt";
