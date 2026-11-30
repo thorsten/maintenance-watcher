@@ -21,6 +21,10 @@ line_length:
   warning: 120
   error: 120
 
+# Response types mirror the nesting of the JSON they decode.
+nesting:
+  type_level: 4
+
 identifier_name:
   excluded:
     - id

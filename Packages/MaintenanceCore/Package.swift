@@ -19,7 +19,11 @@ let package = Package(
             dependencies: ["MaintenanceCore"],
             resources: [.copy("Fixtures")]
         ),
-        .testTarget(name: "GitHubAdapterTests", dependencies: ["GitHubAdapter"]),
+        .testTarget(
+            name: "GitHubAdapterTests",
+            dependencies: ["GitHubAdapter"],
+            resources: [.copy("Fixtures")]
+        ),
     ],
     swiftLanguageModes: [.v6]
 )

@@ -1,0 +1,267 @@
+{
+  "data": {
+    "search": {
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": "Y3Vyc29yOjE1"
+      },
+      "nodes": [
+        {
+          "number": 260,
+          "title": "chore(deps): bump symfony/phpunit-bridge from 6.4.51 to 8.1.10",
+          "url": "https://github.com/Apes-HDF/EBS/pull/260",
+          "body": "Bumps [symfony/phpunit-bridge](https://github.com/symfony/phpunit-bridge) from 6.4.51 to 8.1.10.\n<br />\n\n\n[![Dependabot compatibility score](https://dependabot-badges.githubapp.com/badges/compatibility_score?dependency-name=symfony/phpunit-bridge&package-manager=composer&previous-version=6.4.51&new-version=8.1.10)](https://docs.github.com/en/github/managing-security-vulnerabilities/about-dependabot-security-updates#about-compatibility-scores)\n\nDependabot will resolve any conflicts with this PR as long as you don't alter it yourself. You can also trigger a rebase manually by commenting `@dependabot rebase`.\n\n[//]: # (dependabot-automerge-start)\n[//]: # (dependabot-automerge-end)\n\n---\n",
+          "isDraft": false,
+          "createdAt": "2026-11-30T14:58:55Z",
+          "updatedAt": "2026-11-30T14:59:10Z",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/composer/symfony/phpunit-bridge-8.1.10",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "php"
+              },
+              {
+                "name": "needs-human"
+              }
+            ]
+          },
+          "reviewDecision": null,
+          "viewerLatestReview": null,
+          "mergeable": "UNKNOWN",
+          "statusCheckRollup": {
+            "state": "SUCCESS"
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "message": "chore(deps): bump symfony/phpunit-bridge from 6.4.51 to 8.1.10\n\nBumps [symfony/phpunit-bridge](https://github.com/symfony/phpunit-bridge) from 6.4.51 to 8.1.10.\n- [Release notes](https://github.com/symfony/phpunit-bridge/releases)\n- [Changelog](https://github.com/symfony/phpunit-bridge/blob/8.3/CHANGELOG.md)\n- [Commits](https://github.com/symfony/phpunit-bridge/compare/v6.4.51...v8.1.10)\n\n---\nupdated-dependencies:\n- dependency-name: symfony/phpunit-bridge\n  dependency-version: 8.1.10\n  dependency-type: direct:development\n  update-type: version-update:semver-major\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>"
+                }
+              }
+            ]
+          },
+          "repository": {
+            "name": "EBS",
+            "nameWithOwner": "Apes-HDF/EBS",
+            "url": "https://github.com/Apes-HDF/EBS",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "Apes-HDF"
+            }
+          }
+        },
+        {
+          "number": 259,
+          "title": "chore(deps): bump nesbot/carbon from 2.73.0 to 3.15.1",
+          "url": "https://github.com/Apes-HDF/EBS/pull/259",
+          "body": "Bumps [nesbot/carbon](https://github.com/CarbonPHP/carbon) from 2.73.0 to 3.15.1.\n<br />\n\n\n[![Dependabot compatibility score](https://dependabot-badges.githubapp.com/badges/compatibility_score?dependency-name=nesbot/carbon&package-manager=composer&previous-version=2.73.0&new-version=3.15.1)](https://docs.github.com/en/github/managing-security-vulnerabilities/about-dependabot-security-updates#about-compatibility-scores)\n\nDependabot will resolve any conflicts with this PR as long as you don't alter it yourself. You can also trigger a rebase manually by commenting `@dependabot rebase`.\n\n[//]: # (dependabot-automerge-start)\n[//]: # (dependabot-automerge-end)\n\n---\n",
+          "isDraft": false,
+          "createdAt": "2026-11-30T14:58:47Z",
+          "updatedAt": "2026-11-30T14:59:08Z",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/composer/nesbot/carbon-3.15.1",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "php"
+              },
+              {
+                "name": "needs-human"
+              }
+            ]
+          },
+          "reviewDecision": null,
+          "viewerLatestReview": null,
+          "mergeable": "UNKNOWN",
+          "statusCheckRollup": {
+            "state": "FAILURE"
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "message": "chore(deps): bump nesbot/carbon from 2.73.0 to 3.15.1\n\nBumps [nesbot/carbon](https://github.com/CarbonPHP/carbon) from 2.73.0 to 3.15.1.\n- [Release notes](https://github.com/CarbonPHP/carbon/releases)\n- [Commits](https://github.com/CarbonPHP/carbon/compare/2.73.0...3.15.1)\n\n---\nupdated-dependencies:\n- dependency-name: nesbot/carbon\n  dependency-version: 3.15.1\n  dependency-type: direct:production\n  update-type: version-update:semver-major\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>"
+                }
+              }
+            ]
+          },
+          "repository": {
+            "name": "EBS",
+            "nameWithOwner": "Apes-HDF/EBS",
+            "url": "https://github.com/Apes-HDF/EBS",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "Apes-HDF"
+            }
+          }
+        },
+        {
+          "number": 258,
+          "title": "chore(deps): bump symfony/password-hasher from 6.4.32 to 7.4.25",
+          "url": "https://github.com/Apes-HDF/EBS/pull/258",
+          "body": "Bumps [symfony/password-hasher](https://github.com/symfony/password-hasher) from 6.4.32 to 7.4.25.\n<br />\n\n\n[![Dependabot compatibility score](https://dependabot-badges.githubapp.com/badges/compatibility_score?dependency-name=symfony/password-hasher&package-manager=composer&previous-version=6.4.32&new-version=7.4.25)](https://docs.github.com/en/github/managing-security-vulnerabilities/about-dependabot-security-updates#about-compatibility-scores)\n\nDependabot will resolve any conflicts with this PR as long as you don't alter it yourself. You can also trigger a rebase manually by commenting `@dependabot rebase`.\n\n[//]: # (dependabot-automerge-start)\n[//]: # (dependabot-automerge-end)\n\n---\n",
+          "isDraft": false,
+          "createdAt": "2026-11-30T14:58:36Z",
+          "updatedAt": "2026-11-30T14:58:49Z",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/composer/symfony/password-hasher-7.4.25",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "php"
+              },
+              {
+                "name": "needs-human"
+              }
+            ]
+          },
+          "reviewDecision": null,
+          "viewerLatestReview": null,
+          "mergeable": "UNKNOWN",
+          "statusCheckRollup": {
+            "state": "SUCCESS"
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "message": "chore(deps): bump symfony/password-hasher from 6.4.32 to 7.4.25\n\nBumps [symfony/password-hasher](https://github.com/symfony/password-hasher) from 6.4.32 to 7.4.25.\n- [Release notes](https://github.com/symfony/password-hasher/releases)\n- [Changelog](https://github.com/symfony/password-hasher/blob/8.3/CHANGELOG.md)\n- [Commits](https://github.com/symfony/password-hasher/compare/v6.4.32...v7.4.25)\n\n---\nupdated-dependencies:\n- dependency-name: symfony/password-hasher\n  dependency-version: 7.4.25\n  dependency-type: indirect\n  update-type: version-update:semver-major\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>"
+                }
+              }
+            ]
+          },
+          "repository": {
+            "name": "EBS",
+            "nameWithOwner": "Apes-HDF/EBS",
+            "url": "https://github.com/Apes-HDF/EBS",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "Apes-HDF"
+            }
+          }
+        },
+        {
+          "number": 119,
+          "title": "Bump the all-go-mod-patch-and-minor group across 1 directory with 11 updates",
+          "url": "https://github.com/webdevops/helm-azure-tpl/pull/119",
+          "body": "Bumps the all-go-mod-patch-and-minor group with 11 updates in the / directory:\n\n| Package | From | To |\n| --- | --- | --- |\n| [github.com/aws/aws-sdk-go-v2](https://github.com/aws/aws-sdk-go-v2) | `1.48.0` | `1.48.1` |\n| [github.com/aws/aws-sdk-go-v2/config](https://github.com/aws/aws-sdk-go-v2) | `1.33.20` | `1.33.22` |\n| [github.com/aws/aws-sdk-go-v2/service/cloudcontrol](https://github.com/aws/aws-sdk-go-v2) | `1.38.12` | `1.38.13` |\n| [github.com/aws/aws-sdk-go-v2/service/ec2](https://github.com/aws/aws-sdk-go-v2) | `1.350.0` | `1.350.1` |\n| [github.com/aws/aws-sdk-go-v2/service/secretsmanager](https://github.com/aws/aws-sdk-go-v2) | `1.51.0` | `1.51.1` |\n| [github.com/microsoft/kiota-abstractions-go](https://github.com/microsoft/kiota-abstractions-go) | `1.12.1` | `1.12.3` |\n| [github.com/microsoftgraph/msgraph-sdk-go](https://github.com/microsoftgraph/msgraph-sdk-go) | `1.106.0` | `1.107.0` |\n| [google.golang.org/api](https://github.com/googleapis/google-api-go-client) | `0.304.0` | `0.317.0` |\n| [k8s.io/apimachinery](https://github.com/kubernetes/apimachinery) | `0.37.2` | `0.37.3` |\n| [k8s.io/client-go](https://github.com/kubernetes/client-go) | `0.37.1` | `0.37.3` |\n| [sigs.k8s.io/controller-runtime](https://github.com/kubernetes-sigs/controller-runtime) | `0.25.2` | `0.25.3` |\n\n\nUpdates `github.com/aws/aws-sdk-go-v2` from 1.48.0 to 1.48.1\n<br />\n\nUpdates `github.com/aws/aws-sdk-go-v2/config` from 1.33.20 to 1.33.22\n<br />\n\nUpdates `github.com/aws/aws-sdk-go-v2/service/cloudcontrol` from 1.38.12 to 1.38.13\n<br />\n\nUpdates `github.com/aws/aws-sdk-go-v2/service/ec2` from 1.350.0 to 1.350.1\n<br />\n\nUpdates `github.com/aws/aws-sdk-go-v2/service/secretsmanager` from 1.51.0 to 1.51.1\n<br />\n\nUpdates `github.com/microsoft/kiota-abstractions-go` from 1.12.1 to 1.12.3\n<br />\n\nUpdates `github.com/microsoftgraph/msgraph-sdk-go` from 1.106.0 to 1.107.0\n<br />\n\nUpdates `google.golang.org/api` from 0.304.0 to 0.317.0\n<br />\n\nUpdates `k8s.io/apimachinery` from 0.37.2 to 0.37.3\n<br />\n\nUpdates `k8s.io/client-go` from 0.37.1 to 0.37.3\n<br />\n\nUpdates `sigs.k8s.io/controller-runtime` from 0.25.2 to 0.25.3\n<br />\n\n\nDependabot will resolve any conflicts with this PR as long as you don't alter it yourself. You can also trigger a rebase manually by commenting `@dependabot rebase`.\n\n[//]: # (dependabot-automerge-start)\n[//]: # (dependabot-automerge-end)\n\n---\n",
+          "isDraft": false,
+          "createdAt": "2026-11-30T14:58:36Z",
+          "updatedAt": "2026-11-30T14:58:41Z",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/go_modules/all-go-mod-patch-and-minor-f004295198",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "go"
+              }
+            ]
+          },
+          "reviewDecision": null,
+          "viewerLatestReview": null,
+          "mergeable": "MERGEABLE",
+          "statusCheckRollup": {
+            "state": "SUCCESS"
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "message": "Bump the all-go-mod-patch-and-minor group across 1 directory with 11 updates\n\nBumps the all-go-mod-patch-and-minor group with 11 updates in the / directory:\n\n| Package | From | To |\n| --- | --- | --- |\n| [github.com/aws/aws-sdk-go-v2](https://github.com/aws/aws-sdk-go-v2) | `1.48.0` | `1.48.1` |\n| [github.com/aws/aws-sdk-go-v2/config](https://github.com/aws/aws-sdk-go-v2) | `1.33.20` | `1.33.22` |\n| [github.com/aws/aws-sdk-go-v2/service/cloudcontrol](https://github.com/aws/aws-sdk-go-v2) | `1.38.12` | `1.38.13` |\n| [github.com/aws/aws-sdk-go-v2/service/ec2](https://github.com/aws/aws-sdk-go-v2) | `1.350.0` | `1.350.1` |\n| [github.com/aws/aws-sdk-go-v2/service/secretsmanager](https://github.com/aws/aws-sdk-go-v2) | `1.51.0` | `1.51.1` |\n| [github.com/microsoft/kiota-abstractions-go](https://github.com/microsoft/kiota-abstractions-go) | `1.12.1` | `1.12.3` |\n| [github.com/microsoftgraph/msgraph-sdk-go](https://github.com/microsoftgraph/msgraph-sdk-go) | `1.106.0` | `1.107.0` |\n| [google.golang.org/api](https://github.com/googleapis/google-api-go-client) | `0.304.0` | `0.317.0` |\n| [k8s.io/apimachinery](https://github.com/kubernetes/apimachinery) | `0.37.2` | `0.37.3` |\n| [k8s.io/client-go](https://github.com/kubernetes/client-go) | `0.37.1` | `0.37.3` |\n| [sigs.k8s.io/controller-runtime](https://github.com/kubernetes-sigs/controller-runtime) | `0.25.2` | `0.25.3` |\n\n\n\nUpdates `github.com/aws/aws-sdk-go-v2` from 1.48.0 to 1.48.1\n- [Release notes](https://github.com/aws/aws-sdk-go-v2/releases)\n- [Commits](https://github.com/aws/aws-sdk-go-v2/compare/v1.48.0...v1.48.1)\n\nUpdates `github.com/aws/aws-sdk-go-v2/config` from 1.33.20 to 1.33.22\n- [Release notes](https://github.com/aws/aws-sdk-go-v2/releases)\n- [Commits](https://github.com/aws/aws-sdk-go-v2/compare/config/v1.33.20...config/v1.33.22)\n\nUpdates `github.com/aws/aws-sdk-go-v2/service/cloudcontrol` from 1.38.12 to 1.38.13\n- [Release notes](https://github.com/aws/aws-sdk-go-v2/releases)\n- [Commits](https://github.com/aws/aws-sdk-go-v2/compare/service/dax/v1.38.12...service/dax/v1.38.13)\n\nUpdates `github.com/aws/aws-sdk-go-v2/service/ec2` from 1.350.0 to 1.350.1\n- [Release notes](https://github.com/aws/aws-sdk-go-v2/releases)\n- [Commits](https://github.com/aws/aws-sdk-go-v2/compare/service/ec2/v1.350.0...service/ec2/v1.350.1)\n\nUpdates `github.com/aws/aws-sdk-go-v2/service/secretsmanager` from 1.51.0 to 1.51.1\n- [Release notes](https://github.com/aws/aws-sdk-go-v2/releases)\n- [Commits](https://github.com/aws/aws-sdk-go-v2/compare/service/s3/v1.51.0...service/s3/v1.51.1)\n\nUpdates `github.com/microsoft/kiota-abstractions-go` from 1.12.1 to 1.12.3\n- [Release notes](https://github.com/microsoft/kiota-abstractions-go/releases)\n- [Changelog](https://github.com/microsoft/kiota-abstractions-go/blob/main/CHANGELOG.md)\n- [Commits](https://github.com/microsoft/kiota-abstractions-go/compare/v1.12.1...v1.12.3)\n\nUpdates `github.com/microsoftgraph/msgraph-sdk-go` from 1.106.0 to 1.107.0\n- [Release notes](https://github.com/microsoftgraph/msgraph-sdk-go/releases)\n- [Changelog](https://github.com/microsoftgraph/msgraph-sdk-go/blob/main/CHANGELOG.md)\n- [Commits](https://github.com/microsoftgraph/msgraph-sdk-go/compare/v1.106.0...v1.107.0)\n\nUpdates `google.golang.org/api` from 0.304.0 to 0.317.0\n- [Release notes](https://github.com/googleapis/google-api-go-client/releases)\n- [Changelog](https://github.com/googleapis/google-api-go-client/blob/main/CHANGES.md)\n- [Commits](https://github.com/googleapis/google-api-go-client/compare/v0.304.0...v0.317.0)\n\nUpdates `k8s.io/apimachinery` from 0.37.2 to 0.37.3\n- [Commits](https://github.com/kubernetes/apimachinery/compare/v0.37.2...v0.37.3)\n\nUpdates `k8s.io/client-go` from 0.37.1 to 0.37.3\n- [Changelog](https://github.com/kubernetes/client-go/blob/master/CHANGELOG.md)\n- [Commits](https://github.com/kubernetes/client-go/compare/v0.37.1...v0.37.3)\n\nUpdates `sigs.k8s.io/controller-runtime` from 0.25.2 to 0.25.3\n- [Release notes](https://github.com/kubernetes-sigs/controller-runtime/releases)\n- [Changelog](https://github.com/kubernetes-sigs/controller-runtime/blob/main/RELEASE.md)\n- [Commits](https://github.com/kubernetes-sigs/controller-runtime/compare/v0.25.2...v0.25.3)\n\n---\nupdated-dependencies:\n- dependency-name: github.com/aws/aws-sdk-go-v2\n  dependency-version: 1.48.1\n  dependency-type: direct:production\n  update-type: version-update:semver-patch\n  dependency-group: all-go-mod-patch-and-minor\n- dependency-name: github.com/aws/aws-sdk-go-v2/config\n  dependency-version: 1.33.22\n  dependency-type: direct:production\n  update-type: version-update:semver-patch\n  dependency-group: all-go-mod-patch-and-minor\n- dependency-name: github.com/aws/aws-sdk-go-v2/service/cloudcontrol\n  dependency-version: 1.38.13\n  dependency-type: direct:production\n  update-type: version-update:semver-patch\n  dependency-group: all-go-mod-patch-and-minor\n- dependency-name: github.com/aws/aws-sdk-go-v2/service/ec2\n  dependency-version: 1.350.1\n  dependency-type: direct:production\n  update-type: version-update:semver-patch\n  dependency-group: all-go-mod-patch-and-minor\n- dependency-name: github.com/aws/aws-sdk-go-v2/service/secretsmanager\n  dependency-version: 1.51.1\n  dependency-type: direct:production\n  update-type: version-update:semver-patch\n  dependency-group: all-go-mod-patch-and-minor\n- dependency-name: github.com/microsoft/kiota-abstractions-go\n  dependency-version: 1.12.3\n  dependency-type: direct:production\n  update-type: version-update:semver-patch\n  dependency-group: all-go-mod-patch-and-minor\n- dependency-name: github.com/microsoftgraph/msgraph-sdk-go\n  dependency-version: 1.107.0\n  dependency-type: direct:production\n  update-type: version-update:semver-minor\n  dependency-group: all-go-mod-patch-and-minor\n- dependency-name: google.golang.org/api\n  dependency-version: 0.317.0\n  dependency-type: direct:production\n  update-type: version-update:semver-minor\n  dependency-group: all-go-mod-patch-and-minor\n- dependency-name: k8s.io/apimachinery\n  dependency-version: 0.37.3\n  dependency-type: direct:production\n  update-type: version-update:semver-patch\n  dependency-group: all-go-mod-patch-and-minor\n- dependency-name: k8s.io/client-go\n  dependency-version: 0.37.3\n  dependency-type: direct:production\n  update-type: version-update:semver-patch\n  dependency-group: all-go-mod-patch-and-minor\n- dependency-name: sigs.k8s.io/controller-runtime\n  dependency-version: 0.25.3\n  dependency-type: direct:production\n  update-type: version-update:semver-patch\n  dependency-group: all-go-mod-patch-and-minor\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>"
+                }
+              }
+            ]
+          },
+          "repository": {
+            "name": "helm-azure-tpl",
+            "nameWithOwner": "webdevops/helm-azure-tpl",
+            "url": "https://github.com/webdevops/helm-azure-tpl",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "webdevops"
+            }
+          }
+        },
+        {
+          "number": 452,
+          "title": "build(deps): bump urllib3 from 2.6.3 to 2.8.0",
+          "url": "https://github.com/openedx/api-doc-tools/pull/452",
+          "body": "Bumps [urllib3](https://github.com/urllib3/urllib3) from 2.6.3 to 2.8.0.\n<br />\n\n\n[![Dependabot compatibility score](https://dependabot-badges.githubapp.com/badges/compatibility_score?dependency-name=urllib3&package-manager=uv&previous-version=2.6.3&new-version=2.8.0)](https://docs.github.com/en/github/managing-security-vulnerabilities/about-dependabot-security-updates#about-compatibility-scores)\n\nDependabot will resolve any conflicts with this PR as long as you don't alter it yourself. You can also trigger a rebase manually by commenting `@dependabot rebase`.\n\n[//]: # (dependabot-automerge-start)\n[//]: # (dependabot-automerge-end)\n\n---\n",
+          "isDraft": false,
+          "createdAt": "2026-11-30T14:58:13Z",
+          "updatedAt": "2026-11-30T14:58:17Z",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/uv/urllib3-2.8.0",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "python:uv"
+              }
+            ]
+          },
+          "reviewDecision": "REVIEW_REQUIRED",
+          "viewerLatestReview": null,
+          "mergeable": "UNKNOWN",
+          "statusCheckRollup": {
+            "state": "SUCCESS"
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "message": "build(deps): bump urllib3 from 2.6.3 to 2.8.0\n\nBumps [urllib3](https://github.com/urllib3/urllib3) from 2.6.3 to 2.8.0.\n- [Release notes](https://github.com/urllib3/urllib3/releases)\n- [Changelog](https://github.com/urllib3/urllib3/blob/main/CHANGES.rst)\n- [Commits](https://github.com/urllib3/urllib3/compare/2.6.3...2.8.0)\n\n---\nupdated-dependencies:\n- dependency-name: urllib3\n  dependency-version: 2.8.0\n  dependency-type: indirect\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>"
+                }
+              }
+            ]
+          },
+          "repository": {
+            "name": "api-doc-tools",
+            "nameWithOwner": "openedx/api-doc-tools",
+            "url": "https://github.com/openedx/api-doc-tools",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "openedx"
+            }
+          }
+        }
+      ]
+    },
+    "rateLimit": {
+      "cost": 1,
+      "limit": 5000,
+      "remaining": 4968,
+      "resetAt": "2026-11-30T15:34:01Z"
+    }
+  }
+}

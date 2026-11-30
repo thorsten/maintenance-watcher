@@ -1,0 +1,143 @@
+import Foundation
+
+#if canImport(FoundationNetworking)
+    import FoundationNetworking
+#endif
+
+/// One scripted conversation: answers are handed out in order, and every request is recorded.
+final class Stub: @unchecked Sendable {
+    enum Answer {
+        case http(status: Int = 200, headers: [String: String] = [:], body: Data)
+        case failure(URLError.Code)
+    }
+
+    struct Request {
+        var method: String
+        var url: URL
+        var authorization: String?
+        var query: String
+        var variables: [String: Any]
+    }
+
+    private let lock = NSLock()
+    private var answers: [Answer]
+    private var recorded: [Request] = []
+    /// Not a credential. It is unique per stub, and the stub finds its requests by it: the adapter puts
+    /// it into the Authorization header, which reaches a `URLProtocol` on every platform.
+    let token = "test-token-not-a-real-credential-\(UUID().uuidString)"
+
+    init(_ answers: [Answer]) {
+        self.answers = answers
+        StubURLProtocol.register(self, id: token)
+    }
+
+    deinit {
+        StubURLProtocol.unregister(id: token)
+    }
+
+    var requests: [Request] {
+        lock.withLock { recorded }
+    }
+
+    func append(_ answer: Answer) {
+        lock.withLock { answers.append(answer) }
+    }
+
+    /// A session whose requests all end up in this stub.
+    var session: URLSession {
+        let configuration = URLSessionConfiguration.ephemeral
+        configuration.protocolClasses = [StubURLProtocol.self]
+        return URLSession(configuration: configuration)
+    }
+
+    fileprivate func next(for request: Request) -> Answer {
+        lock.withLock {
+            recorded.append(request)
+            // Running out of answers means the adapter sent a request the test did not expect.
+            return answers.isEmpty ? .http(status: 599, body: Data()) : answers.removeFirst()
+        }
+    }
+}
+
+final class StubURLProtocol: URLProtocol, @unchecked Sendable {
+    private static let lock = NSLock()
+    nonisolated(unsafe) private static var stubs: [String: Stub] = [:]
+
+    static func register(_ stub: Stub, id: String) {
+        lock.withLock { stubs[id] = stub }
+    }
+
+    static func unregister(id: String) {
+        lock.withLock { stubs[id] = nil }
+    }
+
+    override static func canInit(with request: URLRequest) -> Bool { true }
+    override static func canonicalRequest(for request: URLRequest) -> URLRequest { request }
+    override func stopLoading() {}
+
+    override func startLoading() {
+        guard let url = request.url,
+            let authorization = request.value(forHTTPHeaderField: "Authorization"),
+            let stub = StubURLProtocol.lock.withLock({
+                StubURLProtocol.stubs[String(authorization.dropFirst("bearer ".count))]
+            })
+        else {
+            client?.urlProtocol(self, didFailWithError: URLError(.unsupportedURL))
+            return
+        }
+        let body = (try? JSONSerialization.jsonObject(with: bodyData())) as? [String: Any] ?? [:]
+        let recorded = Stub.Request(
+            method: request.httpMethod ?? "",
+            url: url,
+            authorization: request.value(forHTTPHeaderField: "Authorization"),
+            query: body["query"] as? String ?? "",
+            variables: body["variables"] as? [String: Any] ?? [:]
+        )
+        switch stub.next(for: recorded) {
+        case .failure(let code):
+            client?.urlProtocol(self, didFailWithError: URLError(code))
+        case .http(let status, let headers, let data):
+            guard
+                let response = HTTPURLResponse(
+                    url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: headers)
+            else { return }
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocol(self, didLoad: data)
+            client?.urlProtocolDidFinishLoading(self)
+        }
+    }
+
+    /// Inside a `URLProtocol` the body arrives as a stream.
+    private func bodyData() -> Data {
+        if let data = request.httpBody { return data }
+        guard let stream = request.httpBodyStream else { return Data() }
+        stream.open()
+        defer { stream.close() }
+        var data = Data()
+        var buffer = [UInt8](repeating: 0, count: 16_384)
+        while stream.hasBytesAvailable {
+            let count = stream.read(&buffer, maxLength: buffer.count)
+            guard count > 0 else { break }
+            data.append(buffer, count: count)
+        }
+        return data
+    }
+}
+
+/// A clock that tests move by hand.
+final class TestClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var current: Date
+
+    init(_ start: Date) {
+        current = start
+    }
+
+    var now: Date {
+        lock.withLock { current }
+    }
+
+    func advance(by seconds: TimeInterval) {
+        lock.withLock { current = current.addingTimeInterval(seconds) }
+    }
+}

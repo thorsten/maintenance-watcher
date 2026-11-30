@@ -1,0 +1,254 @@
+{
+  "data": {
+    "search": {
+      "pageInfo": {
+        "hasNextPage": true,
+        "endCursor": "Y3Vyc29yOjU="
+      },
+      "nodes": [
+        {
+          "number": 267,
+          "title": "chore(deps): bump @babel/plugin-transform-optional-chaining from 7.29.7 to 7.29.16",
+          "url": "https://github.com/Apes-HDF/EBS/pull/267",
+          "body": "Bumps [@babel/plugin-transform-optional-chaining](https://github.com/babel/babel/tree/HEAD/packages/babel-plugin-transform-optional-chaining) from 7.29.7 to 7.29.16.\n<br />\n\n\n[![Dependabot compatibility score](https://dependabot-badges.githubapp.com/badges/compatibility_score?dependency-name=@babel/plugin-transform-optional-chaining&package-manager=npm_and_yarn&previous-version=7.29.7&new-version=7.29.16)](https://docs.github.com/en/github/managing-security-vulnerabilities/about-dependabot-security-updates#about-compatibility-scores)\n\nDependabot will resolve any conflicts with this PR as long as you don't alter it yourself. You can also trigger a rebase manually by commenting `@dependabot rebase`.\n\n[//]: # (dependabot-automerge-start)\n[//]: # (dependabot-automerge-end)\n\n---\n",
+          "isDraft": false,
+          "createdAt": "2026-11-30T15:25:47Z",
+          "updatedAt": "2026-11-30T15:25:52Z",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/npm_and_yarn/babel/plugin-transform-optional-chaining-7.29.16",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "javascript"
+              }
+            ]
+          },
+          "reviewDecision": null,
+          "viewerLatestReview": null,
+          "mergeable": "MERGEABLE",
+          "statusCheckRollup": {
+            "state": "PENDING"
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "message": "chore(deps): bump @babel/plugin-transform-optional-chaining\n\nBumps [@babel/plugin-transform-optional-chaining](https://github.com/babel/babel/tree/HEAD/packages/babel-plugin-transform-optional-chaining) from 7.29.7 to 7.29.16.\n- [Release notes](https://github.com/babel/babel/releases)\n- [Changelog](https://github.com/babel/babel/blob/main/CHANGELOG.md)\n- [Commits](https://github.com/babel/babel/commits/v7.29.16/packages/babel-plugin-transform-optional-chaining)\n\n---\nupdated-dependencies:\n- dependency-name: \"@babel/plugin-transform-optional-chaining\"\n  dependency-version: 7.29.16\n  dependency-type: indirect\n  update-type: version-update:semver-patch\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>"
+                }
+              }
+            ]
+          },
+          "repository": {
+            "name": "EBS",
+            "nameWithOwner": "Apes-HDF/EBS",
+            "url": "https://github.com/Apes-HDF/EBS",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "Apes-HDF"
+            }
+          }
+        },
+        {
+          "number": 266,
+          "title": "chore(deps): bump @babel/plugin-transform-modules-systemjs from 7.29.15 to 7.29.16",
+          "url": "https://github.com/Apes-HDF/EBS/pull/266",
+          "body": "Bumps [@babel/plugin-transform-modules-systemjs](https://github.com/babel/babel/tree/HEAD/packages/babel-plugin-transform-modules-systemjs) from 7.29.15 to 7.29.16.\n<br />\n\n\n[![Dependabot compatibility score](https://dependabot-badges.githubapp.com/badges/compatibility_score?dependency-name=@babel/plugin-transform-modules-systemjs&package-manager=npm_and_yarn&previous-version=7.29.15&new-version=7.29.16)](https://docs.github.com/en/github/managing-security-vulnerabilities/about-dependabot-security-updates#about-compatibility-scores)\n\nDependabot will resolve any conflicts with this PR as long as you don't alter it yourself. You can also trigger a rebase manually by commenting `@dependabot rebase`.\n\n[//]: # (dependabot-automerge-start)\n[//]: # (dependabot-automerge-end)\n\n---\n",
+          "isDraft": false,
+          "createdAt": "2026-11-30T15:25:10Z",
+          "updatedAt": "2026-11-30T15:25:15Z",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/npm_and_yarn/babel/plugin-transform-modules-systemjs-7.29.16",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "javascript"
+              }
+            ]
+          },
+          "reviewDecision": null,
+          "viewerLatestReview": null,
+          "mergeable": "MERGEABLE",
+          "statusCheckRollup": {
+            "state": "PENDING"
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "message": "chore(deps): bump @babel/plugin-transform-modules-systemjs\n\nBumps [@babel/plugin-transform-modules-systemjs](https://github.com/babel/babel/tree/HEAD/packages/babel-plugin-transform-modules-systemjs) from 7.29.15 to 7.29.16.\n- [Release notes](https://github.com/babel/babel/releases)\n- [Changelog](https://github.com/babel/babel/blob/main/CHANGELOG.md)\n- [Commits](https://github.com/babel/babel/commits/v7.29.16/packages/babel-plugin-transform-modules-systemjs)\n\n---\nupdated-dependencies:\n- dependency-name: \"@babel/plugin-transform-modules-systemjs\"\n  dependency-version: 7.29.16\n  dependency-type: indirect\n  update-type: version-update:semver-patch\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>"
+                }
+              }
+            ]
+          },
+          "repository": {
+            "name": "EBS",
+            "nameWithOwner": "Apes-HDF/EBS",
+            "url": "https://github.com/Apes-HDF/EBS",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "Apes-HDF"
+            }
+          }
+        },
+        {
+          "number": 263,
+          "title": "chore(deps): mise à jour des dépendances du 2026-11-30 (patchs)",
+          "url": "https://github.com/Apes-HDF/EBS/pull/263",
+          "body": "Mise à jour groupée des dépendances : **patchs uniquement**, dans les contraintes existantes de `composer.json`. Seul `composer.lock` change.\n\n## Paquets mis à jour\n\n| Paquet | De | Vers |\n|---|---|---|\n| symfony/cache | 6.4.51 | 6.4.52 |\n| symfony/form | 6.4.51 | 6.4.52 |\n| symfony/html-sanitizer | 6.4.51 | 6.4.52 |\n| symfony/http-kernel | 6.4.51 | 6.4.52 |\n| symfony/proxy-manager-bridge | 6.4.28 | 6.4.52 |\n| symfony/security-core | 6.4.51 | 6.4.52 |\n| symfony/serializer | 6.4.51 | 6.4.52 |\n| symfony/validator | 6.4.51 | 6.4.52 |\n| league/commonmark | 2.10.9 | 2.10.10 |\n| zenstruck/assert | 1.7.0 | 1.7.1 |\n\nRemplace la partie applicable de #257 (symfony/proxy-manager-bridge 6.4.52).\n\n## Laissé de côté\n\n**Majeures (hors périmètre, suivies dans le ticket des montées majeures)**\n- #257 : `symfony/filesystem` 6.4 → 7.4, `symfony/var-exporter` 6.4 → 7.4, `symfony/process` 6.4 → 7.4 (Symfony 7.4, malgré le nom du groupe « composer-patch »).\n- #258 `symfony/password-hasher` 6.4 → 7.4, #259 `nesbot/carbon` 2 → 3, #260 `symfony/phpunit-bridge` 6.4 → 8.1.\n- #261 : `@babel/core` et `@babel/preset-env` 7 → 8, `@symfony/stimulus-bridge` 3 → 4, `@symfony/webpack-encore` 4 → 7, `webpack-cli` 5 → 7.\n- #256 (Helm) : `external-dns` 5 → 9 (majeure), `redis` 0.38.1 → 0.40.0 (mineure d'un chart en 0.x).\n- #255 : `dependabot/fetch-metadata` 2.5.0 → 3.1.0.\n- #254 : image `node` 22 → 25 (runtime).\n- Transitives bloquées par un `conflict` temporaire (retiré ensuite) : `guzzlehttp/guzzle` 8, `guzzlehttp/promises` 3, `guzzlehttp/psr7` 3, `willdurand/geocoder` 5.\n\n**Épinglés**\n- `webpack` reste en 5.111.1 (5.112+ casse le build avec stimulus-bridge 3), `eslint` reste en 10.15.0.\n\n**Publiés depuis moins de 3 jours** (repris à la prochaine mise à jour)\n- `aws/aws-sdk-php` 3.409.1, `grpc/grpc` 1.86.0, `league/uri*` 7.10.1, `mtdowling/jmespath.php` 2.11.0, `nikic/php-parser` 5.10.0, `php-http/discovery` 1.21.0, `@babel/core` 7.29.16, `@sentry/browser` 11.20/11.21.\n\n**Autres**\n- `symfony/psr-http-message-bridge` reste en 7.4.24 (déjà dans le lock ; une mise à jour complète le redescendrait en 6.4 à cause de `extra.symfony.require`).\n- `composer audit` : seuls les 2 avis connus d'`api-platform/core` 3.4 (corrigés en 4.x uniquement) restent.\n\n## Vérifié en local\n\nÉtapes de la CI rejouées dans Docker : migrations et fixtures de test, indexation Meilisearch, PHPUnit (384 tests, OK), `doctrine:schema:validate`, PHP CS Fixer (0 fichier à corriger), PHPStan (aucune erreur), twigcs, `lint:container`, `lint:yaml`, `lint:twig`. `composer validate` OK ; `composer audit` : seuls les 2 avis connus d'`api-platform/core` 3.4. Aucun changement JS : `yarn.lock` inchangé.\n",
+          "isDraft": false,
+          "createdAt": "2026-11-30T15:14:36Z",
+          "updatedAt": "2026-11-30T15:17:36Z",
+          "author": {
+            "login": "clementtalleu"
+          },
+          "headRefName": "chore/deps-update-2026-11-30",
+          "labels": {
+            "nodes": []
+          },
+          "reviewDecision": null,
+          "viewerLatestReview": null,
+          "mergeable": "MERGEABLE",
+          "statusCheckRollup": {
+            "state": "SUCCESS"
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "message": "chore(deps): mise à jour des dépendances Composer (patchs)\n\n- symfony/cache, form, html-sanitizer, http-kernel, security-core,\n  serializer, validator : 6.4.51 -> 6.4.52\n- symfony/proxy-manager-bridge : 6.4.28 -> 6.4.52\n- league/commonmark : 2.10.9 -> 2.10.10\n- zenstruck/assert : 1.7.0 -> 1.7.1"
+                }
+              }
+            ]
+          },
+          "repository": {
+            "name": "EBS",
+            "nameWithOwner": "Apes-HDF/EBS",
+            "url": "https://github.com/Apes-HDF/EBS",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "Apes-HDF"
+            }
+          }
+        },
+        {
+          "number": 261,
+          "title": "chore(deps): bump the npm-dev group across 1 directory with 6 updates",
+          "url": "https://github.com/Apes-HDF/EBS/pull/261",
+          "body": "Bumps the npm-dev group with 6 updates in the / directory:\n\n| Package | From | To |\n| --- | --- | --- |\n| [@babel/core](https://github.com/babel/babel/tree/HEAD/packages/babel-core) | `7.29.13` | `8.0.10` |\n| [@babel/preset-env](https://github.com/babel/babel/tree/HEAD/packages/babel-preset-env) | `7.29.14` | `8.0.7` |\n| @symfony/stimulus-bridge | `3.2.3` | `4.0.2` |\n| [@symfony/webpack-encore](https://github.com/symfony/webpack-encore) | `4.7.0` | `7.2.0` |\n| [webpack](https://github.com/webpack/webpack) | `5.111.1` | `5.112.2` |\n| [webpack-cli](https://github.com/webpack/webpack-cli) | `5.1.4` | `7.3.1` |\n\n\nUpdates `@babel/core` from 7.29.13 to 8.0.10\n<br />\n\nUpdates `@babel/preset-env` from 7.29.14 to 8.0.7\n<br />\n\nUpdates `@symfony/stimulus-bridge` from 3.2.3 to 4.0.2\n\nUpdates `@symfony/webpack-encore` from 4.7.0 to 7.2.0\n<br />\n\nUpdates `webpack` from 5.111.1 to 5.112.2\n<br />\n\nUpdates `webpack-cli` from 5.1.4 to 7.3.1\n<details>\n<summary>Release notes</summary>\n<p><em>Sourced from <a href=\"https://github.com/webpack/webpack-cli/releases\">webpack-cli's releases</a>.</em></p>\n<blockquote>\n<h2>webpack-cli@7.3.1</h2>\n<h3>Patch Changes</h3>\n<ul>\n<li>\n<p>fix: detect missing package managers and failed installations, without a lock file the CLI chose npm even when it wasn't installed instead of yarn or pnpm, and it continued after a package failed to install (by <a href=\"https://github.com/alexander-akait\"><code>@​alexander-akait</code></a> in <a href=\"https://redirect.github.com/webpack/webpack-cli/pull/4889\">#4889</a>)</p>\n</li>\n<li>\n<p>chore: replace the <code>import-local</code> and <code>cross-spawn</code> dependencies with Node.js built-ins (by <a href=\"https://github.com/alexander-akait\"><code>@​alexander-akait</code></a> in <a href=\"https://redirect.github.com/webpack/webpack-cli/pull/4889\">#4889</a>)</p>\n</li>\n<li>\n<p>chore: load configuration files with <code>import()</code> instead of <code>eval</code> (by <a href=\"https://github.com/alexander-akait\"><code>@​alexander-akait</code></a> in <a href=\"https://redirect.github.com/webpack/webpack-cli/pull/4893\">#4893</a>)</p>\n</li>\n</ul>\n<h2>webpack-cli@7.3.0</h2>\n<h3>Minor Changes</h3>\n<ul>\n<li>\n<p>feat: run <code>webpack-dev-server@6</code> as a compiler plugin. The CLI drives watch compilation, prints build stats and closes the compiler on shutdown. Older dev servers continue to manage their own compilation. (by <a href=\"https://github.com/bjohansebas\"><code>@​bjohansebas</code></a> in <a href=\"https://redirect.github.com/webpack/webpack-cli/pull/4847\">#4847</a>)</p>\n<p>In multi-compiler mode, every dev server serves all compilers by default. Use the new <code>--dev-server-per-compiler</code> option of <code>webpack serve</code> to serve each compiler only by the dev server from its own configuration.</p>\n</li>\n<li>\n<p>feat: add shell completions for zsh, bash, fish and powershell through the <code>complete</code> command (by <a href=\"https://github.com/alexander-akait\"><code>@​alexander-akait</code></a> in <a href=\"https://redirect.github.com/webpack/webpack-cli/pull/4840\">#4840</a>)</p>\n</li>\n</ul>\n<h3>Patch Changes</h3>\n<ul>\n<li>\n<p>fix: keep multi-compiler options such as <code>parallelism</code> and <code>plugins</code> set on a configuration array when <code>--config-name</code> or <code>extends</code> rebuild it (by <a href=\"https://github.com/alexander-akait\"><code>@​alexander-akait</code></a> in <a href=\"https://redirect.github.com/webpack/webpack-cli/pull/4871\">#4871</a>)</p>\n</li>\n<li>\n<p>perf: share the compile cache with child processes and worker threads, such as minimizer workers, so they start warm too (by <a href=\"https://github.com/alexander-akait\"><code>@​alexander-akait</code></a> in <a href=\"https://redirect.github.com/webpack/webpack-cli/pull/4872\">#4872</a>)</p>\n</li>\n<li>\n<p>fix: assign distinct ports to dev servers of configurations that share the same <code>devServer</code> object. (by <a href=\"https://github.com/alexander-akait\"><code>@​alexander-akait</code></a> in <a href=\"https://redirect.github.com/webpack/webpack-cli/pull/4886\">#4886</a>)</p>\n</li>\n</ul>\n<h2>webpack-cli@7.2.3</h2>\n<h3>Patch Changes</h3>\n<ul>\n<li>\n<p>fix: resolve the <code>webpack-dev-server</code> type from its default export, so the types work with both v5 and v6 (by <a href=\"https://github.com/bjohansebas\"><code>@​bjohansebas</code></a> in <a href=\"https://redirect.github.com/webpack/webpack-cli/pull/4834\">#4834</a>)</p>\n</li>\n<li>\n<p>feat: allow <code>toml@5</code> as a peer dependency for TOML configuration files (by <a href=\"https://github.com/alexander-akait\"><code>@​alexander-akait</code></a> in <a href=\"https://redirect.github.com/web...\n\n_Description has been truncated_\n",
+          "isDraft": false,
+          "createdAt": "2026-11-30T15:04:38Z",
+          "updatedAt": "2026-11-30T15:26:28Z",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/npm_and_yarn/npm-dev-8a098ef300",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "javascript"
+              },
+              {
+                "name": "needs-human"
+              }
+            ]
+          },
+          "reviewDecision": null,
+          "viewerLatestReview": null,
+          "mergeable": "MERGEABLE",
+          "statusCheckRollup": {
+            "state": "FAILURE"
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "message": "chore(deps): bump the npm-dev group across 1 directory with 6 updates\n\nBumps the npm-dev group with 6 updates in the / directory:\n\n| Package | From | To |\n| --- | --- | --- |\n| [@babel/core](https://github.com/babel/babel/tree/HEAD/packages/babel-core) | `7.29.13` | `8.0.10` |\n| [@babel/preset-env](https://github.com/babel/babel/tree/HEAD/packages/babel-preset-env) | `7.29.14` | `8.0.7` |\n| @symfony/stimulus-bridge | `3.2.3` | `4.0.2` |\n| [@symfony/webpack-encore](https://github.com/symfony/webpack-encore) | `4.7.0` | `7.2.0` |\n| [webpack](https://github.com/webpack/webpack) | `5.111.1` | `5.112.2` |\n| [webpack-cli](https://github.com/webpack/webpack-cli) | `5.1.4` | `7.3.1` |\n\n\n\nUpdates `@babel/core` from 7.29.13 to 8.0.10\n- [Release notes](https://github.com/babel/babel/releases)\n- [Changelog](https://github.com/babel/babel/blob/main/CHANGELOG.md)\n- [Commits](https://github.com/babel/babel/commits/v8.0.10/packages/babel-core)\n\nUpdates `@babel/preset-env` from 7.29.14 to 8.0.7\n- [Release notes](https://github.com/babel/babel/releases)\n- [Changelog](https://github.com/babel/babel/blob/main/CHANGELOG.md)\n- [Commits](https://github.com/babel/babel/commits/v8.0.7/packages/babel-preset-env)\n\nUpdates `@symfony/stimulus-bridge` from 3.2.3 to 4.0.2\n\nUpdates `@symfony/webpack-encore` from 4.7.0 to 7.2.0\n- [Release notes](https://github.com/symfony/webpack-encore/releases)\n- [Changelog](https://github.com/symfony/webpack-encore/blob/main/CHANGELOG.md)\n- [Upgrade guide](https://github.com/symfony/webpack-encore/blob/main/UPGRADE.md)\n- [Commits](https://github.com/symfony/webpack-encore/compare/v4.7.0...v7.2.0)\n\nUpdates `webpack` from 5.111.1 to 5.112.2\n- [Release notes](https://github.com/webpack/webpack/releases)\n- [Changelog](https://github.com/webpack/webpack/blob/main/CHANGELOG.md)\n- [Commits](https://github.com/webpack/webpack/compare/v5.111.1...v5.112.2)\n\nUpdates `webpack-cli` from 5.1.4 to 7.3.1\n- [Release notes](https://github.com/webpack/webpack-cli/releases)\n- [Changelog](https://github.com/webpack/webpack-cli/blob/main/CHANGELOG.md)\n- [Commits](https://github.com/webpack/webpack-cli/compare/webpack-cli@5.1.4...webpack-cli@7.3.1)\n\n---\nupdated-dependencies:\n- dependency-name: \"@babel/core\"\n  dependency-version: 8.0.10\n  dependency-type: direct:development\n  update-type: version-update:semver-major\n  dependency-group: npm-dev\n- dependency-name: \"@babel/preset-env\"\n  dependency-version: 8.0.7\n  dependency-type: direct:development\n  update-type: version-update:semver-major\n  dependency-group: npm-dev\n- dependency-name: \"@symfony/stimulus-bridge\"\n  dependency-version: 4.0.2\n  dependency-type: direct:development\n  update-type: version-update:semver-major\n  dependency-group: npm-dev\n- dependency-name: \"@symfony/webpack-encore\"\n  dependency-version: 7.2.0\n  dependency-type: direct:development\n  update-type: version-update:semver-major\n  dependency-group: npm-dev\n- dependency-name: webpack\n  dependency-version: 5.112.2\n  dependency-type: direct:development\n  update-type: version-update:semver-minor\n  dependency-group: npm-dev\n- dependency-name: webpack-cli\n  dependency-version: 7.3.1\n  dependency-type: direct:development\n  update-type: version-update:semver-major\n  dependency-group: npm-dev\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>"
+                }
+              }
+            ]
+          },
+          "repository": {
+            "name": "EBS",
+            "nameWithOwner": "Apes-HDF/EBS",
+            "url": "https://github.com/Apes-HDF/EBS",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "Apes-HDF"
+            }
+          }
+        },
+        {
+          "number": 458,
+          "title": "build(deps-dev): bump pytest from 9.0.2 to 9.0.3",
+          "url": "https://github.com/openedx/api-doc-tools/pull/458",
+          "body": "Bumps [pytest](https://github.com/pytest-dev/pytest) from 9.0.2 to 9.0.3.\n<br />\n\n\n[![Dependabot compatibility score](https://dependabot-badges.githubapp.com/badges/compatibility_score?dependency-name=pytest&package-manager=uv&previous-version=9.0.2&new-version=9.0.3)](https://docs.github.com/en/github/managing-security-vulnerabilities/about-dependabot-security-updates#about-compatibility-scores)\n\nDependabot will resolve any conflicts with this PR as long as you don't alter it yourself. You can also trigger a rebase manually by commenting `@dependabot rebase`.\n\n[//]: # (dependabot-automerge-start)\n[//]: # (dependabot-automerge-end)\n\n---\n",
+          "isDraft": false,
+          "createdAt": "2026-11-30T15:01:02Z",
+          "updatedAt": "2026-11-30T15:01:06Z",
+          "author": {
+            "login": "dependabot"
+          },
+          "headRefName": "dependabot/uv/pytest-9.0.3",
+          "labels": {
+            "nodes": [
+              {
+                "name": "dependencies"
+              },
+              {
+                "name": "python:uv"
+              }
+            ]
+          },
+          "reviewDecision": "REVIEW_REQUIRED",
+          "viewerLatestReview": null,
+          "mergeable": "UNKNOWN",
+          "statusCheckRollup": {
+            "state": "SUCCESS"
+          },
+          "commits": {
+            "nodes": [
+              {
+                "commit": {
+                  "message": "build(deps-dev): bump pytest from 9.0.2 to 9.0.3\n\nBumps [pytest](https://github.com/pytest-dev/pytest) from 9.0.2 to 9.0.3.\n- [Release notes](https://github.com/pytest-dev/pytest/releases)\n- [Changelog](https://github.com/pytest-dev/pytest/blob/main/CHANGELOG.rst)\n- [Commits](https://github.com/pytest-dev/pytest/compare/9.0.2...9.0.3)\n\n---\nupdated-dependencies:\n- dependency-name: pytest\n  dependency-version: 9.0.3\n  dependency-type: direct:development\n...\n\nSigned-off-by: dependabot[bot] <support@github.com>"
+                }
+              }
+            ]
+          },
+          "repository": {
+            "name": "api-doc-tools",
+            "nameWithOwner": "openedx/api-doc-tools",
+            "url": "https://github.com/openedx/api-doc-tools",
+            "isFork": false,
+            "isArchived": false,
+            "owner": {
+              "login": "openedx"
+            }
+          }
+        }
+      ]
+    },
+    "rateLimit": {
+      "cost": 1,
+      "limit": 5000,
+      "remaining": 4970,
+      "resetAt": "2026-11-30T15:34:01Z"
+    }
+  }
+}

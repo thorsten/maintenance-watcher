@@ -1,0 +1,9 @@
+{
+  "data": null,
+  "errors": [
+    {
+      "type": "INTERNAL",
+      "message": "Something went wrong while executing your query.\nPlease include `EFA0:3F5339` when reporting this issue."
+    }
+  ]
+}
