@@ -93,7 +93,7 @@ Mock mode keeps nothing: no settings file, keychain, cache or log is touched.
 - [ ] Settings > General > "Check for updates automatically" can be switched off and stays off after a restart.
 - [ ] The downloaded disk image opens without a Gatekeeper warning (`spctl --assess --type open --context context:primary-signature -v <dmg>` says "accepted").
 - [ ] `brew install --cask thorsten/tap/maintenance-watcher` installs the same version.
-- [ ] The project site shows the page in English and German, the download button leads to the latest release, and `appcast.xml` names the released version.
+- [ ] The project site shows the page and the legal notice, the download button leads to the latest release, and `appcast.xml` names the released version.
 
 ## Runs
 

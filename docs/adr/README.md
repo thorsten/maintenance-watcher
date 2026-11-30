@@ -21,4 +21,5 @@ Each record has: Status, Context, Decision, Consequences.
 | [0013](0013-two-step-refresh.md) | A refresh takes two steps: light search, then details by id |
 | [0014](0014-status-item-popover-and-cache.md) | AppKit status item, list interaction, schedule and cache |
 | [0015](0015-settings-credentials-notifications.md) | Settings, credentials, notifications, localisation and diagnostics |
-| [0016](0016-release-pipeline.md) | Release pipeline, Sparkle and the project site |
+| [0016](0016-release-pipeline.md) | Release pipeline, Sparkle and the project site (site languages changed by 0017) |
+| [0017](0017-site-english-only-with-legal-notice.md) | The site is English only and has a legal notice |

@@ -69,8 +69,12 @@ header {
 }
 .brand img { width: 2.25rem; height: 2.25rem; }
 
-.languages { font-size: 0.95rem; }
-.languages [aria-current] { font-weight: 600; text-decoration: none; color: var(--text); }
+a.brand { color: var(--text); text-decoration: none; }
+
+address { font-style: normal; }
+.prose { max-width: 46rem; }
+.prose h1 { font-size: clamp(1.75rem, 5vw, 2.25rem); }
+.prose h2 { font-size: 1.25rem; margin-top: 2rem; }
 
 h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.15; margin: 2.5rem 0 0.75rem; }
 h2 { font-size: 1.5rem; margin: 3rem 0 0.75rem; }

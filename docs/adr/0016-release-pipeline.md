@@ -1,6 +1,6 @@
 # 0016: Release pipeline, Sparkle and the project site
 
-- Status: accepted (tap name and key handling: owner decisions, 30 November 2026)
+- Status: accepted (tap name and key handling: owner decisions, 30 November 2026); the site's languages are changed by [ADR 0017](0017-site-english-only-with-legal-notice.md)
 - Resolves the open question "Homebrew tap" of the specification.
 
 ## Context
