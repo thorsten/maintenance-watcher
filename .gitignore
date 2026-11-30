@@ -18,3 +18,10 @@ build/
 # Release and site build output
 dist/
 _site/
+
+# Certificates and keys never belong in the repository
+*.p12
+*.p8
+*.cer
+*.pem
+*.key
