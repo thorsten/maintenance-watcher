@@ -3,12 +3,13 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; base-uri 'none'; form-action 'none'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
     <meta name="referrer" content="no-referrer">
     <title>Maintenance Watcher: your open dependency updates in the menu bar</title>
     <meta name="description" content="A read-only macOS menu bar app that shows every open dependency-update pull request across your repositories and how many wait for your review.">
     <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="style.css">
+    <script src="copy.js" defer></script>
   </head>
   <body>
     <a class="skip" href="#content">Skip to content</a>
@@ -22,7 +23,7 @@
       <h1>Your open dependency updates, in the menu bar</h1>
       <p class="lead">Maintenance Watcher shows every open dependency-update pull request across your GitHub repositories, and how many of them wait for your review. It only reads.</p>
       <p><a class="button" href="https://github.com/thorsten/maintenance-watcher/releases/latest">Download for macOS</a></p>
-      <p class="note">Latest release on GitHub. Requires macOS 26 or later on Apple silicon.</p>
+      <p class="note">Version @VERSION@. Requires macOS 26 or later on Apple silicon.</p>
 
       <div class="shots">
         <figure>
@@ -53,7 +54,11 @@
 
       <h2>Install</h2>
       <p>Download the disk image from the latest release and drag the app into Applications, or use Homebrew:</p>
-      <pre><code>brew install --cask thorsten/tap/maintenance-watcher</code></pre>
+      <div class="command">
+        <pre><code id="brew-command">brew install --cask thorsten/tap/maintenance-watcher</code></pre>
+        <button type="button" class="copy" data-copy="brew-command" hidden>Copy</button>
+        <span class="copy-status" role="status"></span>
+      </div>
       <p>The app updates itself and verifies every update's signature before installing it. It signs in through the GitHub CLI (<code>gh auth login</code>) or with a read-only token that you store in the macOS keychain.</p>
 
       <h2>Read-only, and private</h2>

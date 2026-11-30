@@ -132,6 +132,32 @@ pre {
   font: 0.95rem/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
+.command { position: relative; }
+.command pre { padding-right: 5.5rem; }
+.copy {
+  position: absolute;
+  top: 0.45rem;
+  right: 0.5rem;
+  min-width: 4.5rem;
+  padding: 0.35rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.45rem;
+  background: var(--background);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+.copy:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.copy-status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 footer {
   margin-top: 3.5rem;
   padding-top: 1.25rem;
