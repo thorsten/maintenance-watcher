@@ -1,0 +1,42 @@
+# SwiftLint checks conventions; swift-format owns layout (see docs/adr/0004).
+included:
+  - App
+  - Packages
+excluded:
+  - Packages/MaintenanceCore/.build
+
+disabled_rules:
+  # Layout belongs to swift-format.
+  - trailing_comma
+  - opening_brace
+
+opt_in_rules:
+  - force_unwrapping
+  - implicitly_unwrapped_optional
+  - empty_count
+  - first_where
+  - unused_import
+
+line_length:
+  warning: 120
+  error: 120
+
+identifier_name:
+  excluded:
+    - id
+    - ci
+    - to
+
+custom_rules:
+  core_foundation_only:
+    name: "Core imports Foundation only"
+    included: "Packages/MaintenanceCore/Sources/MaintenanceCore/.*\\.swift"
+    regex: "^\\s*(@\\w+\\s+)*import\\s+(AppKit|SwiftUI|UIKit|Combine|Cocoa)\\b"
+    message: "MaintenanceCore must build on Linux. It imports neither AppKit nor SwiftUI."
+    severity: error
+  no_platform_knowledge_in_core:
+    name: "Platform knowledge stays in adapters"
+    included: "Packages/MaintenanceCore/Sources/MaintenanceCore/.*\\.swift"
+    regex: "^\\s*(@\\w+\\s+)*import\\s+GitHubAdapter\\b"
+    message: "The core must not depend on an adapter."
+    severity: error
