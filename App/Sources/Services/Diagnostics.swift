@@ -1,0 +1,244 @@
+import Foundation
+import MaintenanceCore
+
+/// One line of the Diagnostics panel: what was checked, whether it passed, and one line of explanation.
+struct DiagnosticCheck: Equatable, Identifiable {
+    enum Result: Equatable {
+        case pass, fail
+        /// Information without a verdict.
+        case info
+    }
+
+    var title: String
+    var result: Result
+    var detail: String
+
+    var id: String { title }
+}
+
+/// The answer to "why do no pull requests show up?" (specification, "Diagnostics").
+///
+/// It never contains a token or a pull request body. Owner and repository names appear only when the
+/// owner opted in.
+struct DiagnosticsReport: Equatable {
+    var checks: [DiagnosticCheck]
+
+    /// The report as plain text, for copying into an issue.
+    func text(_ strings: Strings) -> String {
+        checks.map { check in
+            let mark: String
+            switch check.result {
+            case .pass: mark = strings(.diagPass)
+            case .fail: mark = strings(.diagFail)
+            case .info: mark = strings(.diagInfo)
+            }
+            return "[\(mark)] \(check.title): \(check.detail)"
+        }
+        .joined(separator: "\n")
+    }
+}
+
+/// Runs the checks. It reads; it changes nothing.
+struct DiagnosticsRunner {
+    var host: String
+    var credentialSource: AppSettings.CredentialSource
+    var cli: GitHubCLI
+    var resolver: CredentialResolver
+    var adapter: any PlatformAdapter
+    var scope: Scope
+    var ignoreList: IgnoreList
+    var includeNames: Bool
+    var settingsProblem: SettingsStore.Problem?
+    var lastError: AdapterError?
+    var strings: Strings
+
+    func run() async -> DiagnosticsReport {
+        var checks: [DiagnosticCheck] = [await cliCheck()]
+
+        let origin = try? await resolver.resolve(host: host).origin
+        var account: AccountInfo?
+        var authError: AdapterError?
+        if origin != nil {
+            do {
+                account = try await adapter.checkAuth()
+            } catch let error as AdapterError {
+                authError = error
+            } catch {
+                authError = .unexpected("")
+            }
+        }
+        checks.append(tokenCheck(origin: origin, account: account, error: authError))
+        checks.append(hostCheck(origin: origin, account: account, error: authError))
+
+        var updates: [UpdatePullRequest]?
+        var refreshError: AdapterError?
+        if account != nil {
+            do {
+                updates = try await adapter.listUpdatePullRequests(in: scope)
+            } catch let error as AdapterError {
+                refreshError = error
+            } catch {
+                refreshError = .unexpected("")
+            }
+        }
+        let details = await (adapter as? any DiagnosticsReporting)?.refreshDiagnostics()
+        checks += refreshChecks(updates: updates, details: updates == nil ? nil : details)
+        checks.append(await rateLimitCheck())
+        checks += permissionChecks(details: updates == nil ? nil : details)
+        checks.append(lastErrorCheck(refreshError ?? authError ?? lastError))
+        checks.append(settingsCheck())
+        return DiagnosticsReport(checks: checks)
+    }
+
+    // MARK: Checks
+
+    private func cliCheck() async -> DiagnosticCheck {
+        let title = strings(.diagCli)
+        if credentialSource == .token {
+            return DiagnosticCheck(title: title, result: .info, detail: strings(.diagCliUnused))
+        }
+        guard cli.executableURL != nil else {
+            return DiagnosticCheck(title: title, result: .fail, detail: strings(.diagCliMissing))
+        }
+        let loggedIn = (try? await cli.token(host: host)) != nil
+        return DiagnosticCheck(
+            title: title, result: loggedIn ? .pass : .fail,
+            detail: strings(loggedIn ? .diagCliOk : .diagCliLoggedOut)
+        )
+    }
+
+    private func tokenCheck(
+        origin: CredentialResolver.Origin?, account: AccountInfo?, error: AdapterError?
+    ) -> DiagnosticCheck {
+        let title = strings(.diagToken)
+        guard let origin else { return DiagnosticCheck(title: title, result: .fail, detail: strings(.diagTokenNone)) }
+        if let account {
+            let key: L10n = origin == .githubCLI ? .diagTokenCli : .diagTokenOwn
+            return DiagnosticCheck(title: title, result: .pass, detail: strings(key, account.login))
+        }
+        if error == .auth {
+            return DiagnosticCheck(title: title, result: .fail, detail: strings(.diagTokenInvalid))
+        }
+        return DiagnosticCheck(title: title, result: .info, detail: strings(.diagNotRun))
+    }
+
+    private func hostCheck(
+        origin: CredentialResolver.Origin?, account: AccountInfo?, error: AdapterError?
+    ) -> DiagnosticCheck {
+        let title = strings(.diagHost)
+        if origin == nil {
+            return DiagnosticCheck(title: title, result: .info, detail: strings(.diagHostUnknown, host))
+        }
+        // Any answer from the platform, even a refusal, proves that it can be reached.
+        let reachable = account != nil || (error != nil && error != .network)
+        return DiagnosticCheck(
+            title: title, result: reachable ? .pass : .fail,
+            detail: strings(reachable ? .diagHostOk : .diagHostFailed, host)
+        )
+    }
+
+    private func refreshChecks(updates: [UpdatePullRequest]?, details: RefreshDiagnostics?) -> [DiagnosticCheck] {
+        guard let updates else {
+            return [.diagOwners, .diagRepositories, .diagPullRequests].map {
+                DiagnosticCheck(title: strings($0), result: .info, detail: strings(.diagNotRun))
+            }
+        }
+        var checks: [DiagnosticCheck] = []
+        if let details {
+            let names = includeNames && !details.owners.isEmpty ? ": " + details.owners.joined(separator: ", ") : ""
+            checks.append(
+                DiagnosticCheck(
+                    title: strings(.diagOwners), result: details.owners.isEmpty ? .fail : .pass,
+                    detail: strings(.diagOwnersCount, details.owners.count) + names
+                )
+            )
+        } else {
+            checks.append(
+                DiagnosticCheck(title: strings(.diagOwners), result: .info, detail: strings(.diagUnavailable)))
+        }
+
+        let repositories = Set(updates.map(\.repository.fullName)).sorted()
+        let names = includeNames && !repositories.isEmpty ? ": " + repositories.joined(separator: ", ") : ""
+        checks.append(
+            DiagnosticCheck(
+                title: strings(.diagRepositories), result: .info,
+                detail: strings(.diagRepositoriesCount, repositories.count) + names
+            )
+        )
+
+        let fetched = details?.fetchedPullRequests ?? updates.count
+        var detail = strings(.diagPullRequestsCount, fetched, updates.count, details?.skippedPullRequests ?? 0)
+        let hidden = updates.count - ignoreList.visible(updates).count
+        if hidden > 0 {
+            detail += "; " + strings(.diagPullRequestsHidden, hidden)
+        }
+        checks.append(DiagnosticCheck(title: strings(.diagPullRequests), result: .pass, detail: detail))
+        return checks
+    }
+
+    private func rateLimitCheck() async -> DiagnosticCheck {
+        let title = strings(.diagRateLimit)
+        guard let status = await (adapter as? any RateLimitReporting)?.rateLimitStatus() else {
+            return DiagnosticCheck(title: title, result: .info, detail: strings(.diagUnavailable))
+        }
+        return DiagnosticCheck(
+            title: title, result: status.isLow ? .fail : .pass,
+            detail: strings(.diagRateLimitCount, status.remaining, status.limit)
+        )
+    }
+
+    private func permissionChecks(details: RefreshDiagnostics?) -> [DiagnosticCheck] {
+        guard let details else { return [] }
+        var checks: [DiagnosticCheck] = []
+        switch details.securityAlertsReadable {
+        case true?:
+            checks.append(DiagnosticCheck(title: strings(.diagAlerts), result: .pass, detail: strings(.diagAlertsOk)))
+        case false?:
+            checks.append(
+                DiagnosticCheck(title: strings(.diagAlerts), result: .fail, detail: strings(.diagAlertsFailed)))
+        case nil:
+            checks.append(DiagnosticCheck(title: strings(.diagAlerts), result: .info, detail: strings(.diagAlertsNone)))
+        }
+        let permission: L10n
+        switch details.tokenCanWrite {
+        case true?: permission = .diagPermissionsWrite
+        case false?: permission = .diagPermissionsReadOnly
+        case nil: permission = .diagPermissionsUnknown
+        }
+        checks.append(DiagnosticCheck(title: strings(.diagPermissions), result: .info, detail: strings(permission)))
+        if !details.partialErrors.isEmpty {
+            // The messages can name organisations; only their number is always shown.
+            var detail = strings(.diagPartialCount, details.partialErrors.count)
+            if includeNames {
+                detail += ": " + details.partialErrors.joined(separator: " | ")
+            }
+            checks.append(DiagnosticCheck(title: strings(.diagPartial), result: .fail, detail: detail))
+        }
+        return checks
+    }
+
+    private func lastErrorCheck(_ error: AdapterError?) -> DiagnosticCheck {
+        guard let error else {
+            return DiagnosticCheck(title: strings(.diagLastError), result: .pass, detail: strings(.diagLastErrorNone))
+        }
+        // A server message can name a repository, so it needs the opt-in like every other name.
+        let detail: String
+        if case .unexpected = error, !includeNames {
+            detail = LogEvent.name(of: error)
+        } else {
+            detail = error.message(strings)
+        }
+        return DiagnosticCheck(title: strings(.diagLastError), result: .fail, detail: detail)
+    }
+
+    private func settingsCheck() -> DiagnosticCheck {
+        let title = strings(.diagSettingsFile)
+        switch settingsProblem {
+        case nil: return DiagnosticCheck(title: title, result: .pass, detail: strings(.diagSettingsFileOk))
+        case .unreadable:
+            return DiagnosticCheck(title: title, result: .fail, detail: strings(.settingsProblemUnreadable))
+        case .newerVersion(let version):
+            return DiagnosticCheck(title: title, result: .fail, detail: strings(.settingsProblemNewer, version))
+        }
+    }
+}
