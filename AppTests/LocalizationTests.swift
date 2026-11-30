@@ -1,0 +1,55 @@
+import Foundation
+import Testing
+
+@testable import MaintenanceWatcher
+
+@Suite("Localisation (F12)")
+struct LocalizationTests {
+    private func table(_ language: String) throws -> [String: String] {
+        let path = try #require(Bundle.main.path(forResource: language, ofType: "lproj"))
+        let url = URL(fileURLWithPath: path).appendingPathComponent("Localizable.strings")
+        return try #require(NSDictionary(contentsOf: url) as? [String: String])
+    }
+
+    /// `%d`, `%@` and so on, in order.
+    private func placeholders(_ text: String) -> [String] {
+        text.matches(of: #/%[@dfs]/#).map { String($0.output) }
+    }
+
+    @Test("English and German have exactly the keys the app uses", arguments: ["en", "de"])
+    func complete(_ language: String) throws {
+        let keys = Set(try table(language).keys)
+
+        #expect(keys == Set(L10n.allCases.map(\.rawValue)))
+    }
+
+    @Test("no text is empty, and both languages take the same arguments")
+    func consistent() throws {
+        let english = try table("en")
+        let german = try table("de")
+
+        for key in L10n.allCases.map(\.rawValue) {
+            let en = try #require(english[key])
+            let de = try #require(german[key])
+            #expect(!en.isEmpty && !de.isEmpty, "\(key)")
+            #expect(placeholders(en) == placeholders(de), "\(key)")
+        }
+    }
+
+    @Test("the chosen language decides the wording, whatever the system uses")
+    func chosenLanguage() {
+        #expect(Strings(language: .en)(.actionRefresh) == "Refresh")
+        #expect(Strings(language: .de)(.actionRefresh) == "Aktualisieren")
+        #expect(Strings(language: .en).languageCode == "en")
+        #expect(Strings(language: .de).languageCode == "de")
+        #expect(["en", "de"].contains(Strings(language: .system).languageCode))
+    }
+
+    @Test("arguments are filled in")
+    func arguments() {
+        #expect(Strings(language: .en)(.headerSummary, 145, 140) == "Open updates: 145 · To review: 140")
+        #expect(Strings(language: .de)(.headerSummary, 145, 140) == "Offene Updates: 145 · Zu prüfen: 140")
+        #expect(Strings(language: .de)(.rowIgnorePackage, "vite") == "Paket „vite“ ignorieren")
+        #expect(Strings(language: .en)(.accountTestOk, "octocat") == "Connected as octocat")
+    }
+}
