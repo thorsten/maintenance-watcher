@@ -1,6 +1,6 @@
 # 0005: MenuBarExtra in window style; app shell choices for M0
 
-- Status: accepted
+- Status: accepted; the choice of `MenuBarExtra` is superseded by [ADR 0014](0014-status-item-popover-and-cache.md)
 
 ## Context
 

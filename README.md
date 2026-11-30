@@ -2,7 +2,7 @@
 
 A read-only macOS menu bar app that shows every open dependency-update pull request across your repositories, and how many of them wait for your review.
 
-> **Status: milestone M2 (GitHub adapter).** The app reads your open dependency-update pull requests from GitHub through the GitHub CLI login and shows the counter and the list. Opening a pull request, scheduled refresh, settings and notifications are not built yet, and there is no release to install.
+> **Status: milestone M3 (menu bar and list).** The app is usable day to day: it reads your open dependency-update pull requests from GitHub through the GitHub CLI login, shows the counter in the menu bar and the grouped list in a popover, opens a pull request in the browser, refreshes every five minutes and keeps the last list when you are offline. Settings, filters and notifications are not built yet. There is no signed release; you build it yourself.
 
 ## What it will do
 
@@ -46,7 +46,7 @@ open -n "build/DerivedData/Build/Products/Debug/Maintenance Watcher.app"
 open -n "build/DerivedData/Build/Products/Debug/Maintenance Watcher.app" --args --mock
 ```
 
-The app has no Dock icon. Look for the box glyph in the menu bar; quit it from the popover.
+The app has no Dock icon. Look for the box glyph in the menu bar. A left click opens the list, a right click offers Refresh and Quit.
 
 ### Checks
 

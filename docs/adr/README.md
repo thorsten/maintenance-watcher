@@ -10,7 +10,7 @@ Each record has: Status, Context, Decision, Consequences.
 | [0002](0002-package-layout-and-test-framework.md) | Package layout, tools version and Swift Testing |
 | [0003](0003-xcodegen-for-the-xcode-project.md) | The Xcode project is generated with XcodeGen |
 | [0004](0004-lint-format-and-commit-hook.md) | SwiftLint, toolchain swift-format and a plain commit-msg hook |
-| [0005](0005-menu-bar-app-shell.md) | MenuBarExtra in window style; app shell choices for M0 |
+| [0005](0005-menu-bar-app-shell.md) | MenuBarExtra in window style; app shell choices for M0 (status item superseded by 0014) |
 | [0006](0006-m0-counter-and-grouping.md) | M0 ships a minimal counter and grouping |
 | [0007](0007-ci-runners-and-pinning.md) | CI runners, pinning and unsigned builds |
 | [0008](0008-list-order-and-ignore-list.md) | Order of repository groups, and what the ignore list hides |
@@ -19,3 +19,4 @@ Each record has: Status, Context, Decision, Consequences.
 | [0011](0011-github-adapter.md) | GitHub adapter: token, read-only with GraphQL, alerts, errors |
 | [0012](0012-renovate-onboarding.md) | Renovate's onboarding pull request is not a dependency update |
 | [0013](0013-two-step-refresh.md) | A refresh takes two steps: light search, then details by id |
+| [0014](0014-status-item-popover-and-cache.md) | AppKit status item, list interaction, schedule and cache |
