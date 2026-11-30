@@ -1,0 +1,94 @@
+# AGENTS.md
+
+The single source of guidance for coding agents and human contributors. A change that alters a command, a boundary or the layout updates this file in the same commit.
+
+## Purpose
+
+Maintenance Watcher is a read-only macOS menu bar app that shows every open dependency-update pull request across the owner's repositories and how many of them wait for review. Every action is a link to the hosting platform; review and merge happen there. The full specification is [docs/SPEC.md](docs/SPEC.md); its "Decisions" section is fixed.
+
+## Hard boundaries
+
+- **The app never writes to a hosting platform.** No GraphQL mutation and no REST call other than GET may appear in the code base. `PlatformAdapter` has no write methods and must not get any. `scripts/check-read-only.sh` checks this.
+- **Platform knowledge lives only in adapters.** The core and the UI use the domain model and nothing else.
+- **`MaintenanceCore` imports neither AppKit nor SwiftUI.** Foundation only. It must build and pass `swift test` on Linux.
+- **Tokens never reach logs, error messages, settings files or the UI.**
+- **Repository content is untrusted input.** Pull request titles, bodies, labels and comments are shown as plain text, never as HTML or Markdown.
+- **Never create, print, log or commit a key, certificate or token.** The owner creates and stores every secret.
+
+## Layout
+
+| Path | What belongs there |
+| --- | --- |
+| `Packages/MaintenanceCore/Sources/MaintenanceCore` | Domain model, `PlatformAdapter` protocol, classification, parsing, sorting, counter, change detection, mock adapter. Foundation only. |
+| `Packages/MaintenanceCore/Sources/GitHubAdapter` | The GitHub adapter. Sibling targets for other platforms come later. |
+| `Packages/MaintenanceCore/Tests` | Unit tests and recorded API responses as fixtures. |
+| `App/Sources` | The app target: menu bar item, popover, view models, later settings, keychain, scheduler, notifications, updater. No business logic. |
+| `AppTests` | View model tests, driven by the mock adapter. |
+| `project.yml` | Source of the Xcode project. `MaintenanceWatcher.xcodeproj` is generated and not committed. |
+| `scripts` | Checks and git hooks. |
+| `docs` | Specification, manual checklist, architecture decision records in `docs/adr`. |
+| `site` | Website and update feed (milestone M5; does not exist yet). |
+
+## Build environment
+
+The app builds only on macOS with Xcode. An agent in a Linux container can build and test the `MaintenanceCore` package only. It must say so in its report and never claim that the app or its UI was verified.
+
+- Minimum macOS version: 26. Apple silicon only.
+- Swift 6 language mode with strict concurrency. Warnings are errors in the app build.
+
+## Commands
+
+Install once (macOS):
+
+```sh
+brew install swiftlint xcodegen   # swift-format ships with Xcode as `swift format`
+scripts/install-hooks.sh          # activates the commit-msg hook
+xcodegen generate                 # creates MaintenanceWatcher.xcodeproj; repeat after changing project.yml or adding files
+```
+
+Run:
+
+```sh
+# Build
+xcodebuild -project MaintenanceWatcher.xcodeproj -scheme MaintenanceWatcher \
+  -destination 'platform=macOS,arch=arm64' -derivedDataPath build/DerivedData build
+
+# Mock mode: fixed sample list, no network
+open -n "build/DerivedData/Build/Products/Debug/Maintenance Watcher.app" --args --mock
+
+# Live mode: the GitHub adapter is a placeholder until M2 and reports an error line
+open -n "build/DerivedData/Build/Products/Debug/Maintenance Watcher.app"
+```
+
+In Xcode, the `--mock` argument is set under Product > Scheme > Edit Scheme > Run > Arguments.
+
+Checks (the same that CI runs):
+
+```sh
+scripts/check.sh              # everything: hook test, read-only check, swift test, swift-format, SwiftLint, xcodebuild test
+scripts/check.sh --core-only  # without Xcode, for example on Linux: hook test, read-only check, swift test
+
+swift test --package-path Packages/MaintenanceCore   # core and adapter tests only
+swift format format --in-place --recursive App AppTests Packages   # apply formatting
+```
+
+## Working rules
+
+- Test-first for core logic. Table-driven tests with real-world inputs.
+- Fixtures instead of live calls in tests. No test touches the network.
+- One milestone at a time, in the order of the specification. Do not start a milestone before the previous one passes its checks.
+- An ADR in `docs/adr` for every decision that changes or completes the specification.
+- Dependencies come through Swift Package Manager only and are pinned. Sparkle is the only expected runtime dependency; another one needs an ADR.
+- Every UI state has a SwiftUI preview backed by the mock adapter. Views contain no logic.
+- Report plainly what was verified and how, and what was not.
+
+## Commits and releases
+
+- Conventional Commits, checked by `scripts/hooks/commit-msg` locally and in CI. Small commits. Types: build, chore, ci, docs, feat, fix, perf, refactor, revert, style, test.
+- No `Co-Authored-By` trailer for coding agents.
+- Releases are tags `vX.Y.Z`. The release workflow and the release command arrive in milestone M5; until then there is no release command.
+- `CHANGELOG.md` will be generated from the commit history and is never edited by hand.
+
+## When unsure
+
+Ask the owner instead of guessing, especially on the open questions at the end of [docs/SPEC.md](docs/SPEC.md).
