@@ -52,6 +52,28 @@ struct OriginClassifierTests {
         #expect(OriginClassifier.origin(of: snapshot, rules: rules) == testCase.expected)
     }
 
+    @Test("Renovate's onboarding pull request is not a dependency update")
+    func renovateOnboarding() {
+        let byBranch = Fixtures.snapshot(
+            title: "Configure Renovate", author: "renovate[bot]", headBranch: "renovate/configure"
+        )
+        let byTitle = Fixtures.snapshot(
+            title: "chore: Configure Renovate", author: "renovate", headBranch: "renovate/setup",
+            labels: ["dependencies"]
+        )
+        let marked = Fixtures.snapshot(
+            title: "Configure Renovate", author: "renovate[bot]", headBranch: "renovate/configure",
+            labels: ["maintenance-agent"]
+        )
+        let person = Fixtures.snapshot(title: "Configure Renovate", labels: ["dependencies"])
+
+        #expect(OriginClassifier.origin(of: byBranch) == nil)
+        #expect(OriginClassifier.origin(of: byTitle) == nil)
+        // The agent marking still wins, and a person's pull request is judged by its label alone.
+        #expect(OriginClassifier.origin(of: marked) == .agent)
+        #expect(OriginClassifier.origin(of: person) == .unknown)
+    }
+
     @Test("agent label and branch prefix are configurable")
     func configurableAgentMarking() {
         let rules = ClassificationRules(agentLabel: "bot-prepared", agentBranchPrefix: "upkeep/")

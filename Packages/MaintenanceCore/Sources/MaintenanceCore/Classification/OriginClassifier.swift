@@ -6,7 +6,10 @@ public enum OriginClassifier {
     public static func origin(of snapshot: PullRequestSnapshot, rules: ClassificationRules = .default) -> Origin? {
         if isAgent(snapshot, rules: rules) { return .agent }
         if isDependabot(snapshot) { return .dependabot }
-        if isRenovate(snapshot, rules: rules) { return .renovate }
+        if isRenovate(snapshot, rules: rules) {
+            // Renovate's onboarding pull request adds its configuration. It updates no dependency (ADR 0012).
+            return isRenovateOnboarding(snapshot) ? nil : .renovate
+        }
         if hasLabel(snapshot, rules.dependenciesLabel) { return .unknown }
         return nil
     }
@@ -24,6 +27,12 @@ public enum OriginClassifier {
         return isBot(snapshot.author, named: "renovate")
             || rules.renovateAccounts.contains { !$0.isEmpty && $0.lowercased() == author }
             || hasBranchPrefix(snapshot, "renovate/")
+    }
+
+    /// Renovate's defaults: branch `renovate/configure`, title "Configure Renovate".
+    private static func isRenovateOnboarding(_ snapshot: PullRequestSnapshot) -> Bool {
+        snapshot.headBranch == "renovate/configure"
+            || TitleParser.cleaned(snapshot.title).lowercased() == "configure renovate"
     }
 
     /// Platforms report an app's login with or without the `[bot]` suffix, depending on the API.
