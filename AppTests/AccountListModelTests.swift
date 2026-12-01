@@ -213,6 +213,25 @@ struct AccountListModelTests {
         #expect(links.copied.isEmpty)
     }
 
+    @Test("a link to another configured host than the pull request's own is not opened")
+    func linkOnOtherConfiguredHost() async throws {
+        let links = RecordingLinks()
+        let model = makeModel(
+            [
+                account("a", adapter: MockAdapter(now: testNow)),
+                account("b", host: "ghe.example.com", adapter: MockAdapter(pullRequests: enterprise)),
+            ], links: links)
+        await model.refresh()
+        let onEnterprise = try #require(rows(on: "ghe.example.com", of: model).first)
+        let elsewhere = try #require(URL(string: "https://github.com/acme/storefront/pull/1"))
+        let crossed = onEnterprise.with(webURL: elsewhere)
+
+        #expect(!model.open(crossed))
+        #expect(!model.copyLink(of: crossed))
+        #expect(links.opened.isEmpty)
+        #expect(links.copied.isEmpty)
+    }
+
     @Test("the cache holds every account and is read back per account")
     func cachePerAccount() async {
         let cache = MemoryCache()

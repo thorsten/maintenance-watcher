@@ -31,10 +31,12 @@ extension PullRequestListModel {
         accounts.contains { LinkPolicy.allows(url, host: $0.host) }
     }
 
-    /// True when the pull request's repository is on the host of a configured account and its link is allowed.
+    /// True when the pull request's repository is on the host of a configured account and its link is allowed
+    /// on that same host; a link to another configured host is not.
     func allowsLink(of pullRequest: UpdatePullRequest) -> Bool {
-        let host = pullRequest.repository.host.lowercased()
-        return accounts.contains { $0.host.lowercased() == host } && allowsLink(pullRequest.webURL)
+        let host = pullRequest.repository.host
+        return accounts.contains { $0.host.lowercased() == host.lowercased() }
+            && LinkPolicy.allows(pullRequest.webURL, host: host)
     }
 
     /// Opens a link from a notification, if the policy allows it.
@@ -44,7 +46,8 @@ extension PullRequestListModel {
     }
 
     /// Opens the pull request in the default browser. Returns false when its link is not an `https`
-    /// address on the host of a configured account; such a link is never opened.
+    /// address on its own repository's host, or that host is not one of a configured account; such a link is
+    /// never opened.
     @discardableResult
     func open(_ pullRequest: UpdatePullRequest) -> Bool {
         guard allowsLink(of: pullRequest) else { return false }
