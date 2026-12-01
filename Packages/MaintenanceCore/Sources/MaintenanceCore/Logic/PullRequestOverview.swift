@@ -12,7 +12,8 @@ public struct PullRequestOverview: Hashable, Sendable {
 
     /// - Parameters:
     ///   - ignoreList: Hidden repositories and packages. They are not shown and do not count (F10).
-    ///   - filter: Narrows the list on screen. The counter and the total stay as they are (F6).
+    ///   - filter: Narrows the list on screen. The counter and the total stay as they are (F6). An agent
+    ///     pull request stays on screen when the filter matches one of the pull requests it replaces.
     public init(
         pullRequests: [UpdatePullRequest],
         ignoring ignoreList: IgnoreList = .empty,
@@ -20,7 +21,13 @@ public struct PullRequestOverview: Hashable, Sendable {
     ) {
         let visible = ignoreList.visible(pullRequests)
         let folding = SupersedeFolding(visible)
-        groups = RepositoryGroup.grouping(filter.apply(to: folding.pullRequests))
+        let shown =
+            filter.isEmpty
+            ? folding.pullRequests
+            : folding.pullRequests.filter { row in
+                filter.matches(row) || folding.superseded[row.id]?.contains(where: filter.matches) == true
+            }
+        groups = RepositoryGroup.grouping(shown)
         counter = ReviewCounter.count(folding.pullRequests)
         totalCount = folding.pullRequests.count
         superseded = folding.superseded

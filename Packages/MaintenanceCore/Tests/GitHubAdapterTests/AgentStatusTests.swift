@@ -59,7 +59,7 @@ struct AgentStatusTests {
         #expect(diagnostics.requestCount == 9)
     }
 
-    @Test("what the agent replaces is folded in the overview")
+    @Test("an agent pull request that needs attention folds nothing")
     func foldsInTheOverview() async throws {
         let stub = Stub(try answers(comments: Fixture.answer("agent-comments")))
 
@@ -67,8 +67,8 @@ struct AgentStatusTests {
         let overview = PullRequestOverview(pullRequests: updates)
 
         let agent = try #require(updates.first { $0.number == agentNumber })
-        #expect(overview.superseded[agent.id]?.map(\.number).sorted() == [456, 457])
-        #expect(overview.totalCount == 12)
+        #expect(overview.superseded[agent.id] == nil)
+        #expect(overview.totalCount == 14)
         #expect(overview.needsAttention)
     }
 

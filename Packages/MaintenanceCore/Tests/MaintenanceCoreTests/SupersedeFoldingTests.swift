@@ -152,6 +152,46 @@ struct SupersedeFoldingTests {
         #expect(overview.superseded[agent.id]?.map(\.number) == [2])
     }
 
+    @Test(
+        "only a ready agent pull request folds: what a failed or unfinished one names still waits for review",
+        arguments: [AgentInfo.Result.needsAttention, .failed, nil])
+    func onlyReadyFolds(result: AgentInfo.Result?) {
+        let pullRequests = [
+            Fixtures.pullRequest(number: 1),
+            Fixtures.pullRequest(number: 2),
+            Fixtures.pullRequest(
+                number: 10, isDraft: true, origin: .agent, agent: AgentInfo(result: result, supersedes: [1, 2])),
+        ]
+        let overview = PullRequestOverview(pullRequests: pullRequests)
+
+        #expect(overview.superseded.isEmpty)
+        #expect(overview.pullRequests.map(\.number).sorted() == [1, 2, 10])
+        #expect(overview.counter == 2)
+    }
+
+    // MARK: With a filter
+
+    @Test("the agent pull request stays on screen when the filter matches something it replaces")
+    func filterMatchesReplaced() {
+        let agent = agent(10, supersedes: [1])
+        let pullRequests = [
+            Fixtures.pullRequest(number: 1, packages: ["lodash"], ci: .failing),
+            Fixtures.pullRequest(number: 3, packages: ["left-pad"]),
+            agent,
+        ]
+        func shown(_ filter: ListFilter) -> [Int] {
+            PullRequestOverview(pullRequests: pullRequests, filter: filter).pullRequests.map(\.number).sorted()
+        }
+
+        #expect(shown(ListFilter(text: "lodash")) == [10])
+        #expect(shown(ListFilter(ciStatuses: [.failing])) == [10])
+        #expect(shown(ListFilter(origins: [.dependabot])) == [3, 10])
+        #expect(shown(ListFilter(origins: [.agent])) == [10])
+        // Nothing of the agent pull request fits, and nothing it replaces.
+        #expect(shown(ListFilter(text: "left-pad")) == [3])
+        #expect(shown(ListFilter(origins: [.renovate])).isEmpty)
+    }
+
     @Test("a warning of the agent asks for attention; a ready result does not")
     func attention() {
         func overview(_ result: AgentInfo.Result?) -> PullRequestOverview {

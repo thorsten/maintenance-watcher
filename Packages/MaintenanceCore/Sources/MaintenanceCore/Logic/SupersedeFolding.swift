@@ -1,7 +1,8 @@
 /// Folds bot pull requests under the agent pull request that replaces them (agent convention, level 2).
 ///
 /// The agent closes what it replaces, so this is only a safety net: a replaced pull request that is still
-/// open is shown under the agent's one and does not count.
+/// open is shown under the agent's one and does not count. Only an agent pull request whose result is
+/// `ready` folds: while it failed or needs attention, what it names still waits for review.
 public struct SupersedeFolding: Hashable, Sendable {
     /// The rows of the list: everything that is not folded. An agent pull request that replaces an open
     /// security update is marked as a security update itself, so the warning does not disappear with it.
@@ -11,8 +12,9 @@ public struct SupersedeFolding: Hashable, Sendable {
 
     public static let empty = SupersedeFolding([])
 
-    /// Only pull requests from Dependabot or Renovate in the same repository are folded. When two agent
-    /// pull requests name the same one, the agent pull request with the lower number gets it.
+    /// Only pull requests from Dependabot or Renovate in the same repository are folded, and only by an
+    /// agent pull request that reports `ready`. When two agent pull requests name the same one, the agent
+    /// pull request with the lower number gets it.
     public init(_ pullRequests: [UpdatePullRequest]) {
         var byRepository: [RepositoryRef: [Int: UpdatePullRequest]] = [:]
         for pullRequest in pullRequests where pullRequest.origin == .dependabot || pullRequest.origin == .renovate {
@@ -23,7 +25,7 @@ public struct SupersedeFolding: Hashable, Sendable {
         var folded: Set<PullRequestID> = []
         let agents =
             pullRequests
-            .filter { $0.origin == .agent && $0.agent?.supersedes.isEmpty == false }
+            .filter { $0.origin == .agent && $0.agent?.result == .ready && $0.agent?.supersedes.isEmpty == false }
             .sorted { $0.number < $1.number }
         for agent in agents {
             let replaced = (agent.agent?.supersedes ?? []).compactMap { byRepository[agent.repository]?[$0] }

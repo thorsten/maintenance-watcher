@@ -20,7 +20,7 @@ struct SupersededListTests {
                 origin: pullRequest.origin, updates: pullRequest.updates, updateType: pullRequest.updateType,
                 isSecurity: pullRequest.isSecurity, ci: pullRequest.ci, review: pullRequest.review,
                 mergeable: pullRequest.mergeable,
-                agent: AgentInfo(result: .needsAttention, supersedes: [405, 398, 9999])
+                agent: AgentInfo(result: .ready, supersedes: [405, 398, 9999])
             )
         }
         let model = PullRequestListModel(
