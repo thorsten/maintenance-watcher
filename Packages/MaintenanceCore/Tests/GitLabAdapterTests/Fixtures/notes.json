@@ -1,0 +1,54 @@
+{
+  "data": {
+    "project": {
+      "mergeRequests": {
+        "nodes": [
+          {
+            "iid": "8026",
+            "notes": {
+              "nodes": [
+                {
+                  "author": {
+                    "username": "gitlab-dependency-update-bot"
+                  },
+                  "body": "### Renovate Comment\n\n\n## What are the next steps?\n\nIf you have been assigned as a reviewer to this Merge Request,",
+                  "updatedAt": "2026-11-30T01:13:26Z",
+                  "system": false
+                },
+                {
+                  "author": {
+                    "username": "gitlab-dependency-update-bot"
+                  },
+                  "body": "mentioned in issue #37837",
+                  "updatedAt": "2026-11-30T01:13:38Z",
+                  "system": true
+                },
+                {
+                  "author": {
+                    "username": "maintenance-agent"
+                  },
+                  "updatedAt": "2026-12-01T08:00:00Z",
+                  "system": false,
+                  "body": "<!-- maintenance-agent:status v1 -->\n```json\n{\"schema\": 1, \"result\": \"ready\"}\n```"
+                },
+                {
+                  "author": null,
+                  "updatedAt": "2026-12-01T08:05:00Z",
+                  "system": false,
+                  "body": "A note by a deleted account."
+                },
+                {
+                  "author": {
+                    "username": "maintenance-agent"
+                  },
+                  "body": "A note without a timestamp does not decode.",
+                  "system": false
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+}

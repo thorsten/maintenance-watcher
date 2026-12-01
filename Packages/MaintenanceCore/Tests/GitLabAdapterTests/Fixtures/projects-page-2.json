@@ -1,0 +1,24 @@
+{
+  "data": {
+    "projects": {
+      "pageInfo": {
+        "hasNextPage": false,
+        "endCursor": "eyJpZCI6IjI1MDgzMyJ9"
+      },
+      "nodes": [
+        {
+          "fullPath": "gitlab-org/frontend/rfcs",
+          "webUrl": "https://gitlab.com/gitlab-org/frontend/rfcs",
+          "archived": true,
+          "isForked": false
+        },
+        {
+          "fullPath": "gitlab-org/gitlab-runner",
+          "webUrl": "https://gitlab.com/gitlab-org/gitlab-runner",
+          "archived": false,
+          "isForked": false
+        }
+      ]
+    }
+  }
+}

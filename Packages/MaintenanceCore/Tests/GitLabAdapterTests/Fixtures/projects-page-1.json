@@ -1,0 +1,24 @@
+{
+  "data": {
+    "projects": {
+      "pageInfo": {
+        "hasNextPage": true,
+        "endCursor": "eyJpZCI6IjE1NDQ1ODgzIn0"
+      },
+      "nodes": [
+        {
+          "fullPath": "gitlab-community/gitlab-org/frontend/renovate-gitlab-bot",
+          "webUrl": "https://gitlab.com/gitlab-community/gitlab-org/frontend/renovate-gitlab-bot",
+          "archived": false,
+          "isForked": true
+        },
+        {
+          "fullPath": "gitlab-org/frontend/renovate-gitlab-bot",
+          "webUrl": "https://gitlab.com/gitlab-org/frontend/renovate-gitlab-bot",
+          "archived": false,
+          "isForked": false
+        }
+      ]
+    }
+  }
+}

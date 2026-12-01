@@ -17,7 +17,12 @@ actor GraphQLClient {
     private let tokenProvider: TokenProvider
     private let session: URLSession
     private let now: @Sendable () -> Date
-    private let decoder = JSONDecoder()
+    /// GitLab's `Time` values are ISO 8601 without fractions, for example `2026-11-25T22:06:42Z`.
+    private let decoder: JSONDecoder = {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .iso8601
+        return decoder
+    }()
 
     private(set) var requestCount = 0
     /// After a rate-limit answer no request is sent before this time.
