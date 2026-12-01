@@ -1,5 +1,6 @@
 /// Every GraphQL document the adapter sends. All of them are queries; there is no mutation and there must
-/// never be one. Each field was checked against the live schema on 30 November 2026 (`docs/GITHUB-QUERIES.md`).
+/// never be one. Each field was checked against the live schema on 30 November and 1 December 2026
+/// (`docs/GITHUB-QUERIES.md`).
 enum Queries {
     /// The authenticated account and the organisations it is a member of.
     static let viewer = """
@@ -26,6 +27,7 @@ enum Queries {
                 title
                 author { login }
                 headRefName
+                isCrossRepository
                 labels(first: 30) { nodes { name } }
                 repository { name isFork isArchived owner { login } }
               }
@@ -63,14 +65,15 @@ enum Queries {
         """
 
     /// The comments of agent-prepared pull requests, where the agent leaves its status comment (agent
-    /// convention, level 2). Only sent when step one found agent-prepared pull requests.
+    /// convention, level 2). Only sent when step one found agent-prepared pull requests whose branch is in
+    /// the repository itself. The newest comments are read, so a status comment posted late is still found.
     static let agentComments = """
         query AgentComments($ids: [ID!]!) {
           nodes(ids: $ids) {
             ... on PullRequest {
               number
               repository { name owner { login } }
-              comments(first: 100) { nodes { author { login } body updatedAt } }
+              comments(last: 100) { nodes { author { login } body updatedAt } }
             }
           }
           rateLimit { cost limit remaining resetAt }

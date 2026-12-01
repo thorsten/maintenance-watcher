@@ -18,10 +18,10 @@ introspection on 30 November 2026, and each query was run against public reposit
 | `User` | `login`, `name`, `organizations(first)` |
 | `Organization` | `login` |
 | `SearchResultItemConnection` | `pageInfo { hasNextPage endCursor }`, `nodes` |
-| `PullRequest` | `id`, `number`, `title`, `url`, `body`, `isDraft`, `createdAt`, `updatedAt`, `author { login }`, `headRefName`, `labels(first)`, `reviewDecision`, `viewerLatestReview { state }`, `mergeable`, `statusCheckRollup { state }`, `commits(first) { nodes { commit { message } } }`, `repository` |
+| `PullRequest` | `id`, `number`, `title`, `url`, `body`, `isDraft`, `createdAt`, `updatedAt`, `author { login }`, `headRefName`, `isCrossRepository`, `labels(first)`, `reviewDecision`, `viewerLatestReview { state }`, `mergeable`, `statusCheckRollup { state }`, `commits(first) { nodes { commit { message } } }`, `repository` |
 | `Repository` | `name`, `nameWithOwner`, `url`, `isFork`, `isArchived`, `owner { login }`, `vulnerabilityAlerts(states, first)` |
 | `RepositoryVulnerabilityAlert` | `dependabotUpdate { pullRequest { number } }` |
-| `PullRequest` (agent-prepared only) | `comments(first) { nodes }` |
+| `PullRequest` (agent-prepared only) | `comments(last) { nodes }` |
 | `IssueComment` | `author { login }`, `body`, `updatedAt` |
 | `RateLimit` | `cost`, `limit`, `remaining`, `resetAt` |
 
@@ -58,6 +58,7 @@ One request per owner and page. The search string is `is:pr is:open archived:fal
 This search asks only for the fields that decide whether a pull request is a dependency update: author,
 head branch, labels and title, plus the repository's name and its fork and archive flags. Classification happens on the
 client: agent pull requests have a human or app author, so no search qualifier can select them.
+`isCrossRepository` says whether the branch is in a fork; the comments of such a pull request are never read.
 
 ```graphql
 query Candidates($searchQuery: String!, $first: Int!, $after: String) {
@@ -69,6 +70,7 @@ query Candidates($searchQuery: String!, $first: Int!, $after: String) {
         title
         author { login }
         headRefName
+        isCrossRepository
         labels(first: 30) { nodes { name } }
         repository { name isFork isArchived owner { login } }
       }
@@ -80,7 +82,8 @@ query Candidates($searchQuery: String!, $first: Int!, $after: String) {
 
 ## 3. Open pull requests, step two: details
 
-One request per 25 dependency updates, by id. Up to six requests run at the same time.
+One request per 25 dependency updates, by id. Up to six requests are in flight at the same time, counted
+over everything a refresh reads: details, alerts and comments share that limit.
 
 ```graphql
 query Details($ids: [ID!]!) {
@@ -133,10 +136,12 @@ continues, and the `security` label is the fallback.
 
 ## 5. Comments of agent-prepared pull requests
 
-Sent only when step one found agent-prepared pull requests, one request per 25 of them, at the same time
-as the details. The agent leaves its status comment there (agent convention, level 2). The fields were
-checked against the live schema on 30 November 2026, and the query was run against a public pull request
-with 100 comments; it cost one point.
+Sent only when step one found agent-prepared pull requests whose branch is in the repository itself
+(`isCrossRepository` is false), one request per 25 of them, at the same time as the details. The agent
+leaves its status comment there (agent convention, level 2). The fields were checked against the live
+schema on 30 November 2026, and the query was run against a public pull request with 100 comments; it
+cost one point. `comments(last)` and `isCrossRepository` were checked against the live schema on
+1 December 2026; the changed query has not been run against a live pull request.
 
 ```graphql
 query AgentComments($ids: [ID!]!) {
@@ -144,14 +149,14 @@ query AgentComments($ids: [ID!]!) {
     ... on PullRequest {
       number
       repository { name owner { login } }
-      comments(first: 100) { nodes { author { login } body updatedAt } }
+      comments(last: 100) { nodes { author { login } body updatedAt } }
     }
   }
   rateLimit { cost limit remaining resetAt }
 }
 ```
 
-Only the first 100 comments of a pull request are read. The core keeps nothing of them but the status that
+Only the newest 100 comments of a pull request are read. The core keeps nothing of them but the status that
 the pull request's own author wrote; comments of anyone else are not interpreted. When the request fails,
 the refresh continues and the pull request is shown without a status.
 

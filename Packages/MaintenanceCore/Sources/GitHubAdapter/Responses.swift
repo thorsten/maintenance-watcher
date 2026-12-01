@@ -74,6 +74,8 @@ struct CandidateNode: Decodable, Sendable {
     var title: String
     var author: Owner?
     var headRefName: String
+    /// True when the branch is in another repository, a fork. Anyone can open such a pull request.
+    var isCrossRepository: Bool?
     var labels: Nodes<PullRequestNode.Label>?
     var repository: Repository
 }

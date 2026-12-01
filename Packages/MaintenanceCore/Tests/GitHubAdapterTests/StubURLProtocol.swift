@@ -73,8 +73,14 @@ final class Stub: @unchecked Sendable {
     /// it into the Authorization header, which reaches a `URLProtocol` on every platform.
     let token = "test-token-not-a-real-credential-\(UUID().uuidString)"
 
-    init(_ answers: [Answer]) {
+    /// How long every answer takes. With a delay, `maxActive` tells how many requests were in flight at once.
+    let delay: TimeInterval
+    private var active = 0
+    private var highWater = 0
+
+    init(_ answers: [Answer], delay: TimeInterval = 0) {
         self.answers = answers
+        self.delay = delay
         StubURLProtocol.register(self, id: token)
     }
 
@@ -84,6 +90,15 @@ final class Stub: @unchecked Sendable {
 
     var requests: [Request] {
         lock.withLock { recorded }
+    }
+
+    /// The largest number of requests that waited for their answer at the same time.
+    var maxActive: Int {
+        lock.withLock { highWater }
+    }
+
+    fileprivate func finished() {
+        lock.withLock { active -= 1 }
     }
 
     func append(_ answer: Answer) {
@@ -100,6 +115,8 @@ final class Stub: @unchecked Sendable {
     fileprivate func next(for request: Request) -> Answer {
         lock.withLock {
             recorded.append(request)
+            active += 1
+            highWater = max(highWater, active)
             let kind = Kind(query: request.query)
             // No fitting answer means the adapter sent a request the test did not expect.
             guard let index = answers.firstIndex(where: { $0.kind == nil || $0.kind == kind }) else {
@@ -144,7 +161,20 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
             query: body["query"] as? String ?? "",
             variables: body["variables"] as? [String: Any] ?? [:]
         )
-        switch stub.next(for: recorded) {
+        let answer = stub.next(for: recorded)
+        guard stub.delay > 0 else {
+            deliver(answer, for: url, from: stub)
+            return
+        }
+        DispatchQueue.global().asyncAfter(deadline: .now() + stub.delay) {
+            self.deliver(answer, for: url, from: stub)
+        }
+    }
+
+    private func deliver(_ answer: Stub.Answer, for url: URL, from stub: Stub) {
+        // The request counts as in flight until its answer is on the way.
+        stub.finished()
+        switch answer {
         case .to:
             client?.urlProtocol(self, didFailWithError: URLError(.unknown))
         case .failure(let code):

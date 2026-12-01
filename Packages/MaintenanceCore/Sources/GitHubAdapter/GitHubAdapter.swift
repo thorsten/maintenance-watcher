@@ -25,7 +25,7 @@ public struct GitHubAdapter: PlatformAdapter, RateLimitReporting, OwnerDiscoveri
         public var searchPageSize: Int
         /// Pull requests per details request.
         public var detailBatchSize: Int
-        /// Requests that may run at the same time.
+        /// Requests that may be in flight at the same time, whatever part of a refresh sends them.
         public var maxConcurrentRequests: Int
 
         public init(searchPageSize: Int = 100, detailBatchSize: Int = 25, maxConcurrentRequests: Int = 6) {
@@ -51,7 +51,9 @@ public struct GitHubAdapter: PlatformAdapter, RateLimitReporting, OwnerDiscoveri
         self.host = host
         self.rules = rules
         self.limits = limits
-        client = GraphQLClient(host: host, tokenProvider: tokenProvider, session: session, now: now)
+        client = GraphQLClient(
+            host: host, tokenProvider: tokenProvider, session: session,
+            maxConcurrentRequests: limits.maxConcurrentRequests, now: now)
         notes = Notes()
     }
 
@@ -84,9 +86,11 @@ public struct GitHubAdapter: PlatformAdapter, RateLimitReporting, OwnerDiscoveri
         async let statusComments = agentComments(of: found.agentIDs)
         var snapshots = try await snapshots(of: found.ids, diagnostics: &diagnostics)
         let (linked, readable) = await alerts
-        let (comments, commentsReadable) = await statusComments
+        let statuses = await statusComments
+        let comments = statuses.comments
         diagnostics.securityAlertsReadable = readable
-        diagnostics.agentCommentsReadable = commentsReadable
+        diagnostics.agentCommentsReadable = statuses.readable
+        diagnostics.partialErrors += statuses.partialErrors
         for index in snapshots.indices {
             let snapshot = snapshots[index]
             let id = PullRequestID(platform: .gitHub, repository: snapshot.repository, number: snapshot.number)
@@ -131,7 +135,10 @@ public struct GitHubAdapter: PlatformAdapter, RateLimitReporting, OwnerDiscoveri
                 )
                 guard let origin else { continue }
                 ids.append(candidate.id)
-                if origin == .agent {
+                // A status comment can fold pull requests away and raise a warning. Anyone can open a pull
+                // request from a fork under an agent's branch name, so only a branch in the repository
+                // itself gets its comments read. Without the answer it counts as a fork.
+                if origin == .agent, candidate.isCrossRepository == false {
                     agentIDs.append(candidate.id)
                 }
                 let key = RepositoryKey(owner: candidate.repository.owner.login, name: candidate.repository.name)
@@ -145,7 +152,7 @@ public struct GitHubAdapter: PlatformAdapter, RateLimitReporting, OwnerDiscoveri
 
     struct Candidates: Sendable {
         var ids: [String]
-        /// The agent-prepared ones among `ids`.
+        /// The agent-prepared ones among `ids` whose comments are read: those not from a fork.
         var agentIDs: [String]
         var repositories: [RepositoryKey]
     }

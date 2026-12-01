@@ -25,8 +25,20 @@ actor GraphQLClient {
     /// After a rate-limit answer no request is sent before this time.
     private var blockedUntil: Date?
 
-    init(host: String, tokenProvider: @escaping TokenProvider, session: URLSession, now: @escaping @Sendable () -> Date)
-    {
+    /// The most requests that are in flight at once. Every part of a refresh sends through this client,
+    /// so the bound holds for all of them together.
+    private let maxConcurrentRequests: Int
+    private var inFlight = 0
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+
+    init(
+        host: String,
+        tokenProvider: @escaping TokenProvider,
+        session: URLSession,
+        maxConcurrentRequests: Int = 6,
+        now: @escaping @Sendable () -> Date
+    ) {
+        self.maxConcurrentRequests = max(maxConcurrentRequests, 1)
         endpoint = GraphQLClient.endpoint(forHost: host)
         self.tokenProvider = tokenProvider
         self.session = session
@@ -54,9 +66,32 @@ actor GraphQLClient {
             throw AdapterError.rateLimited(resetAt: blockedUntil)
         }
         let request = try await makeRequest(query: query, variables: variables)
+        await acquireSlot()
+        defer { releaseSlot() }
+        // The wait may have been long enough for another request to be told to back off.
+        if let blockedUntil, blockedUntil > now() {
+            throw AdapterError.rateLimited(resetAt: blockedUntil)
+        }
         let (data, http) = try await send(request)
         try check(status: http, body: data)
         return try decode(data, response: http)
+    }
+
+    private func acquireSlot() async {
+        guard inFlight >= maxConcurrentRequests else {
+            inFlight += 1
+            return
+        }
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
+    /// Hands the slot to the request that waited longest, or frees it.
+    private func releaseSlot() {
+        if waiting.isEmpty {
+            inFlight -= 1
+        } else {
+            waiting.removeFirst().resume()
+        }
     }
 
     private func makeRequest(query: String, variables: [String: GraphQLValue]) async throws -> URLRequest {
