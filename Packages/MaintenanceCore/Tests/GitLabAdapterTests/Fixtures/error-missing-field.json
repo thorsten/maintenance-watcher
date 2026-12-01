@@ -1,0 +1,7 @@
+{
+  "errors": [
+    {
+      "message": "Field 'approvalsLeft' doesn't exist on type 'MergeRequest'"
+    }
+  ]
+}
