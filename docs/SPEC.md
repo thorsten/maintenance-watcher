@@ -279,7 +279,7 @@ Changes are collected in a draft and applied together. "Save" (Return) checks th
 | Pane | Options |
 | --- | --- |
 | Accounts | A list of accounts with add and remove; the last one cannot be removed. For the selected account, "Connection": platform, host, login (optional), credential source and `gh` path (GitHub), the token, connection test with the account name. "Scope": owners and organisations, extra repositories, include forks, include archived. An account of an unknown platform shows one line that this version cannot use it. |
-| Refresh | "Schedule": interval, refresh on wake. "Hidden": ignored repositories and packages, for all accounts |
+| Refresh | "Schedule": interval, refresh on wake. "Ignored": ignored repositories and packages, for all accounts |
 | Notifications | Security updates, CI failed, agent-prepared; each on or off |
 | Agent | Label name, branch prefix |
 | General | Language (system, English, German), theme, launch at login, update check, log level |

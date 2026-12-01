@@ -17,7 +17,7 @@ The app only reads. Nothing here can change a pull request.
 | Host: cannot be reached | No answer from the host. | Check the network and the host name in Settings > Accounts. |
 | Owners: 0 searched | Every owner is switched off. | Settings > Accounts > Scope > Load Owners, and switch at least one on. |
 | Pull requests: … 0 classified as updates | Pull requests were found, but none is a dependency update by the rules: Dependabot or Renovate author or branch, the agent label or branch prefix, or the label `dependencies`. | Check the agent label and branch prefix in Settings > Agent. Renovate's "Configure Renovate" pull request is left out on purpose. |
-| Pull requests: … hidden by the ignore list | The updates are there, but ignored. | Settings > Refresh > Hidden: remove entries from the ignored repositories or packages. |
+| Pull requests: … hidden by the ignore list | The updates are there, but ignored. | Settings > Refresh > Ignored: remove entries from the ignored repositories or packages. |
 | Partial errors | GitHub answered for some owners only, typically because an organisation requires single sign-on. | Authorise the token for that organisation. |
 
 Also check the list itself: an active filter hides rows. The header then says "… of … shown"; Clear in the filter bar resets it. Forks and archived repositories are left out unless switched on in Settings > Accounts > Scope.

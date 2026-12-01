@@ -80,14 +80,14 @@ Mock mode keeps nothing: no settings file, keychain, cache or log is touched.
 - [ ] Paste a token into the Accounts pane and press Return: the token is stored ("A token is stored in the keychain."), and the window closes.
 - [ ] Paste a token into the Accounts pane and press Escape: the question "Save the changes to the settings?" appears.
 - [ ] With the Settings window open and a change in it, open the popover and press Escape there: only the popover closes; the Settings window stays and asks nothing.
-- [ ] Type a second line into a list editor (Accounts > Scope > Extra repositories, or Refresh > Hidden): the line break stays while typing. Each list editor shows about eight lines, also in a large window.
+- [ ] Type a second line into a list editor (Accounts > Scope > Extra repositories, or Refresh > Ignored): the line break stays while typing. Each list editor shows about eight lines, also in a large window.
 - [ ] Try to drag the divider between the sidebar and the pane fully to the left: the sidebar stays.
 - [ ] The selected row of the sidebar is readable in light and dark.
 - [ ] Make the window as small as it goes (860 by 560) and as large as the screen, in English and in German: nothing is cut off, the Accounts form and the lists stay usable, the buttons Cancel and Save stay visible.
 - [ ] Move and resize the window, quit the app and start it again: the window opens with the same frame.
 - [ ] Settings window > General > Language: German, then Save. Every text in the popover, the right-click menu, the tooltip and the window and its title is German. Back to English works without a restart.
 - [ ] Settings window > General > Appearance: Light and Dark change the popover and the window after Save; System follows macOS.
-- [ ] Settings window > Refresh > Hidden: the entries ignored above are listed and can be removed; after Save the rows are back. With the window open, ignore a repository from the popover list: the entry shows in the list at once and is still there after Save.
+- [ ] Settings window > Refresh > Ignored: the entries ignored above are listed and can be removed; after Save the rows are back. With the window open, ignore a repository from the popover list: the entry shows in the list at once and is still there after Save.
 - [ ] Settings window > Diagnostics > Run Diagnostics lists the checks with a symbol each; Copy as Text puts them on the clipboard.
 
 ## Settings that touch the system (live mode)
@@ -138,7 +138,7 @@ Run by the owner on his instances, on Community Edition and on Enterprise Editio
   - [ ] A project in a subgroup is listed under its full path (`group/subgroup/project`).
 - [ ] The counter equals the open, non-draft update merge requests you have not approved, plus those of the other accounts.
 - [ ] A click on a row opens the merge request in the browser, on the account's host.
-- [ ] Ignore a three-part project (right click > Ignore Repository). Its rows go and the counter falls. Settings window > Refresh > Hidden lists it with its full path; removing it brings the rows back.
+- [ ] Ignore a three-part project (right click > Ignore Repository). Its rows go and the counter falls. Settings window > Refresh > Ignored lists it with its full path; removing it brings the rows back.
 - [ ] Settings window > Accounts > Scope > Load Owners lists your user name and the top-level groups. Switch one off, Save: its projects are gone after the refresh. An extra repository of that group (full path) is still listed.
 - [ ] Run Diagnostics: no GitHub CLI row; the token line says the token comes from the keychain; the security line, the budget line and the permission line use GitLab wording; the counts of projects, merge requests and requests make sense. The copied text contains no token and, without the opt-in, no host, group or project name.
 - [ ] Remove the account. Its rows go at once, and Keychain Access no longer shows its entry.

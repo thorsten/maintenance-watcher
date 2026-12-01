@@ -50,7 +50,7 @@ Since M4, Settings was a panel inside the popover: eight groups in one scrolling
 **Other differences from the design**
 
 - An account of an unknown platform shows one explanation line and no scope controls.
-- The ignore lists are in the Refresh pane under "Hidden" (call 1 of the design).
+- The ignore lists are in the Refresh pane under "Ignored" (call 1 of the design).
 - Every text field has a placeholder, and the token field has a visible border. Empty fields were hard to see.
 - The button that copies the diagnostics report keeps its old text "Copy as Text".
 - Applying a change of "Include owner and repository names" drops the stored diagnostics report, so "Copy as Text" cannot hand out names that were just switched off. The checks are run again by hand.
