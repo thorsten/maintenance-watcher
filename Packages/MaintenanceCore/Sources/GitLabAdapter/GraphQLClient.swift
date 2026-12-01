@@ -93,7 +93,7 @@ actor GraphQLClient {
         }
     }
 
-    private func makeRequest(query: String, variables: [String: GraphQLValue]) async throws -> URLRequest {
+    func makeRequest(query: String, variables: [String: GraphQLValue]) async throws -> URLRequest {
         guard let endpoint else { throw AdapterError.unexpected("The configured host is not a valid host name.") }
         let token: String
         do {
@@ -106,6 +106,8 @@ actor GraphQLClient {
         var request = URLRequest(url: endpoint)
         request.httpMethod = "POST"
         request.timeoutInterval = 30
+        // All accounts share one session; a cookie one instance sets must not reach another account's request.
+        request.httpShouldHandleCookies = false
         request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")

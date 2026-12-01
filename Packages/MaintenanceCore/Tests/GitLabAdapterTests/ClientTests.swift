@@ -55,6 +55,15 @@ struct ClientTests {
         #expect(await client.requestCount == 1)
     }
 
+    @Test("a request handles no cookies: accounts on one host share no session state")
+    func noCookies() async throws {
+        let client = makeClient(Stub([]))
+
+        let request = try await client.makeRequest(query: "query Q { a }", variables: [:])
+
+        #expect(request.httpShouldHandleCookies == false)
+    }
+
     @Test("an invalid host sends nothing")
     func invalidHost() async {
         let stub = Stub([Self.success])
