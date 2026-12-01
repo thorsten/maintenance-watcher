@@ -76,10 +76,9 @@ extension AppController {
     }
 
     /// False when an account in `draft` was edited into one that cannot be saved: that account is selected,
-    /// with the reason. True otherwise; Settings then closes, and neither a typed token nor a refusal is kept.
+    /// with the reason. True otherwise, and the refusal is cleared; the typed token is `saveSettings()`'s.
     func acceptsEdits(in draft: AppSettings) -> Bool {
         guard let refused = refusal(in: draft) else {
-            draftToken = ""
             accountRefusal = nil
             return true
         }

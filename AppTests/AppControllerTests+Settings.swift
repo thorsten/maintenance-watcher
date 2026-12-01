@@ -132,7 +132,7 @@ extension AppControllerTests {
         #expect(!controller.hasToken(for: second))
     }
 
-    @Test("a typed token is dropped, and stored nowhere, by selecting, discarding, saving and leaving the pane")
+    @Test("a typed token is dropped by selecting, discarding and leaving the pane; Save stores it, nothing else")
     func typedTokenDoesNotSurvive() {
         let controller = makeSettingsController()
         controller.beginSettings()
@@ -149,17 +149,20 @@ extension AppControllerTests {
         controller.beginSettings()
         controller.draftToken = typed
         controller.settingsDraft?.refresh.intervalMinutes = 30
+        #expect(!controller.hasToken(for: .primary))
         #expect(controller.saveSettings().saved)
         #expect(controller.draftToken.isEmpty)
+        #expect(controller.hasToken(for: second))
 
         controller.beginSettings()
+        controller.selectedAccount = .primary
         controller.settingsPane = .accounts
         controller.draftToken = typed
         controller.settingsPane = .refresh
         #expect(controller.draftToken.isEmpty)
+        #expect(controller.saveSettings().saved)
 
         #expect(!controller.hasToken(for: .primary))
-        #expect(!controller.hasToken(for: second))
     }
 
     @Test("adding an account keeps the edits of an open draft")

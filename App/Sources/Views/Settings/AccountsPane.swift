@@ -226,6 +226,15 @@ struct AddAccountSheet: View {
     SettingsPreview(tokenStore: PreviewTokenStore())
 }
 
+#Preview("Accounts, typed token not saved") {
+    // "Save" with a typed token; the preview's token store refuses every token, so the window stays open.
+    SettingsPreview(
+        prepare: { controller in
+            controller.draftToken = "preview-placeholder"
+            _ = controller.saveSettings()
+        })
+}
+
 #Preview("Accounts, refused edit") {
     // The second account edited into the first one, then saved.
     SettingsPreview(

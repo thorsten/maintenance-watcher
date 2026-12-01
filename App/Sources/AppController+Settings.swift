@@ -11,12 +11,17 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 // The settings draft. Changes are collected here and applied together by `saveSettings()`, so that typing a
 // host or a label does not start a refresh per keystroke.
 extension AppController {
-    /// True while Settings is open and the draft differs from the saved settings. An edit of a host's case
-    /// alone is no difference: hosts are kept in lower case.
+    /// True while Settings is open and the draft differs from the saved settings, or a token is typed: "Save"
+    /// would store it. An edit of a host's case alone is no difference: hosts are kept in lower case.
     var hasUnsavedSettings: Bool {
         guard var draft = settingsDraft else { return false }
         draft.accounts = draft.accounts.map(\.normalized)
-        return draft != settings
+        return draft != settings || hasTypedToken
+    }
+
+    /// True when the token field holds more than blanks.
+    var hasTypedToken: Bool {
+        !draftToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     /// What the settings window does when it is asked to close.
@@ -36,9 +41,14 @@ extension AppController {
         }
     }
 
-    /// Applies the draft. False when an account cannot be saved: the draft stays, the accounts pane and that
-    /// account are selected, `accountRefusal` holds the reason. True: the draft is gone, the typed token and
-    /// the refusal are cleared, and `needsRefresh` says whether the caller should refresh.
+    /// Applies the draft, then stores a typed token for the selected account under the connection just saved.
+    /// `saved` says whether the window may close; `needsRefresh` whether the caller should refresh.
+    ///
+    /// - An account cannot be saved: nothing is applied and no token stored. The draft stays, the accounts pane
+    ///   and that account are selected, `accountRefusal` holds the reason.
+    /// - The token store refuses the token: the draft is applied, a fresh draft from the saved settings is open,
+    ///   the token stays in the field and `tokenSaveFailed` is set. Not saved, so the window stays open.
+    /// - Otherwise the draft is gone and the typed token and the refusal are cleared.
     func saveSettings() -> (saved: Bool, needsRefresh: Bool) {
         guard let draft = settingsDraft else { return (false, false) }
         guard acceptsEdits(in: draft) else {
@@ -46,6 +56,14 @@ extension AppController {
             return (false, false)
         }
         let needsRefresh = apply(draft)
+        if hasTypedToken {
+            saveToken(draftToken, for: selectedAccount)
+            if tokenSaveFailed {
+                settingsDraft = settings
+                return (false, needsRefresh)
+            }
+        }
+        draftToken = ""
         settingsDraft = nil
         return (true, needsRefresh)
     }
@@ -119,9 +137,10 @@ extension AppController {
             && editedSettings.general.diagnosticsIncludeNames == settings.general.diagnosticsIncludeNames
     }
 
-    /// A typed token can be saved unless it is blank, or the host was edited: it would belong to the old host.
+    /// "Save Token" can store a typed token unless it is blank, or the host was edited: it would belong to the
+    /// old host. "Save" stores it under the new one.
     var canSaveDraftToken: Bool {
-        !draftToken.trimmingCharacters(in: .whitespaces).isEmpty && !hostEdited(editedAccount)
+        hasTypedToken && !hostEdited(editedAccount)
     }
 
     // MARK: Filter and ignore list

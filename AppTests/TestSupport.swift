@@ -145,9 +145,17 @@ final class MemoryTokenStore: TokenStoring, @unchecked Sendable {
         }
     }
 
+    /// When true, every save is refused, as a locked or unreachable keychain would.
+    var refusesSaves: Bool {
+        get { lock.withLock { refuses } }
+        set { lock.withLock { refuses = newValue } }
+    }
+    private var refuses = false
+
     @discardableResult
     func save(_ token: String, for key: TokenKey) -> Bool {
-        add(token, for: key, retiring: { TokenLayout.isRemoved($0, deleting: key.account) })
+        guard !refusesSaves else { return false }
+        return add(token, for: key, retiring: { TokenLayout.isRemoved($0, deleting: key.account) })
     }
 
     @discardableResult

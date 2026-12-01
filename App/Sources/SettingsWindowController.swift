@@ -68,18 +68,19 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     // MARK: Save, cancel, close
 
-    /// "Save": a refused draft keeps the window open on the refused account; a saved one closes it and refreshes
-    /// when the change affects what is fetched.
+    /// "Save": a refused draft keeps the window open on the refused account, and so does a typed token the
+    /// keychain refused (the rest of the draft is applied then). A saved one closes it. Either applied draft
+    /// refreshes when the change affects what is fetched.
     private func save() {
         let result = controller.saveSettings()
-        guard result.saved else { return }
-        window?.close()
         if result.needsRefresh {
             Task { await controller.model.refresh() }
         }
+        guard result.saved else { return }
+        window?.close()
     }
 
-    /// "Cancel" and Escape.
+    /// "Cancel" and "Discard": drop the draft and close without asking. Escape goes through `windowShouldClose`.
     private func cancel() {
         controller.discardSettings()
         window?.close()
