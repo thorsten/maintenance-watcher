@@ -65,7 +65,8 @@ struct SettingsStore: Sendable {
         else { return false }
         known[SettingsStore.versionKey] = AppSettings.currentSchemaVersion
 
-        let merged = SettingsStore.merge(known: known, into: existing)
+        var merged = SettingsStore.merge(known: known, into: existing)
+        SettingsStore.removeMovedKeys(from: &merged)
         guard
             let data = try? JSONSerialization.data(
                 withJSONObject: merged, options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
@@ -89,12 +90,24 @@ struct SettingsStore: Sendable {
 
     private static let versionKey = "schema_version"
 
-    /// Keeps a backup of the previous file, then writes it in the current schema. Version 1 is the first
-    /// schema, so there is nothing to convert yet; a file without a version is simply stamped.
+    /// Keeps a backup of the previous file, then writes it in the current schema. Decoding has already read
+    /// the older layout (version 1: one `account`, the fetch keys in `scope`), and `save` drops the keys that
+    /// moved, so the file holds them only in their new place.
     private func migrate(_ data: Data, from version: Int, settings: AppSettings) {
         let backup = backupURL(forVersion: version)
         guard (try? data.write(to: backup, options: .atomic)) != nil else { return }
         save(settings)
+    }
+
+    /// Keys of version 1 that live elsewhere since version 2. Without this, the merge would keep them as
+    /// unknown keys.
+    private static func removeMovedKeys(from object: inout [String: Any]) {
+        object["account"] = nil
+        guard var scope = object["scope"] as? [String: Any] else { return }
+        for key in ["excluded_owners", "extra_repositories", "include_forks", "include_archived"] {
+            scope[key] = nil
+        }
+        object["scope"] = scope
     }
 
     /// Known values win; whatever else the file holds stays, also inside the sections.

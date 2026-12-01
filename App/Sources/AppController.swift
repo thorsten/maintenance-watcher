@@ -83,7 +83,7 @@ final class AppController {
         let resolver = AppController.resolver(for: loaded.settings, dependencies: dependencies)
         model = makeModel(dependencies.makeAdapter(loaded.settings, resolver), loaded.settings)
         showsFilter = !loaded.settings.filters.isEmpty
-        hasToken = dependencies.tokenStore.hasToken(host: loaded.settings.account.host)
+        hasToken = dependencies.tokenStore.hasToken(host: loaded.settings.primaryAccount.host)
         configureModel(adapterChanged: false)
         dependencies.applyTheme(settings.general.theme)
         dependencies.setLogLevel(settings.general.logLevel)
@@ -94,8 +94,8 @@ final class AppController {
 
     private static func resolver(for settings: AppSettings, dependencies: Dependencies) -> CredentialResolver {
         CredentialResolver(
-            source: settings.account.credentialSource,
-            cli: GitHubCLI(customPath: settings.account.ghPath),
+            source: settings.primaryAccount.credentialSource,
+            cli: GitHubCLI(customPath: settings.primaryAccount.ghPath),
             store: dependencies.tokenStore
         )
     }
@@ -118,7 +118,7 @@ final class AppController {
         }
 
         let fetchChanged =
-            new.account != old.account || new.agent != old.agent || new.scope.fetchRelevant != old.scope.fetchRelevant
+            new.primaryAccount != old.primaryAccount || new.agent != old.agent
         configureModel(adapterChanged: fetchChanged)
         if new.general.theme != old.general.theme {
             dependencies.applyTheme(new.general.theme)
@@ -134,10 +134,10 @@ final class AppController {
                 dependencies.settingsStore?.save(settings)
             }
         }
-        if new.account != old.account {
+        if new.primaryAccount.connection != old.primaryAccount.connection {
             connection = nil
             owners = []
-            hasToken = dependencies.tokenStore.hasToken(host: new.account.host)
+            hasToken = dependencies.tokenStore.hasToken(host: new.primaryAccount.host)
         }
         return fetchChanged
     }
@@ -153,8 +153,8 @@ final class AppController {
     private func configureModel(adapterChanged: Bool) {
         if adapterChanged {
             model.reconfigure(
-                adapter: dependencies.makeAdapter(settings, resolver), host: settings.account.host,
-                scope: settings.adapterScope
+                adapter: dependencies.makeAdapter(settings, resolver), host: settings.primaryAccount.host,
+                scope: settings.primaryAccount.adapterScope
             )
         }
         model.strings = Strings(language: settings.general.language)
@@ -192,15 +192,15 @@ final class AppController {
 
     /// Stores the token in the keychain. It is not kept anywhere else.
     func saveToken(_ token: String) {
-        let saved = dependencies.tokenStore.save(token, host: settings.account.host)
+        let saved = dependencies.tokenStore.save(token, host: settings.primaryAccount.host)
         tokenSaveFailed = !saved
-        hasToken = dependencies.tokenStore.hasToken(host: settings.account.host)
+        hasToken = dependencies.tokenStore.hasToken(host: settings.primaryAccount.host)
         connection = nil
     }
 
     func removeToken() {
-        dependencies.tokenStore.delete(host: settings.account.host)
-        hasToken = dependencies.tokenStore.hasToken(host: settings.account.host)
+        dependencies.tokenStore.delete(host: settings.primaryAccount.host)
+        hasToken = dependencies.tokenStore.hasToken(host: settings.primaryAccount.host)
         tokenSaveFailed = false
         connection = nil
     }
@@ -231,9 +231,9 @@ final class AppController {
 
     func setOwner(_ owner: String, included: Bool) {
         update { settings in
-            settings.scope.excludedOwners.removeAll { $0.lowercased() == owner.lowercased() }
+            settings.primaryAccount.scope.excludedOwners.removeAll { $0.lowercased() == owner.lowercased() }
             if !included {
-                settings.scope.excludedOwners.append(owner)
+                settings.primaryAccount.scope.excludedOwners.append(owner)
             }
         }
     }
@@ -246,12 +246,12 @@ final class AppController {
         defer { isRunningDiagnostics = false }
         dependencies.logger.log(.diagnosticsRun)
         let runner = DiagnosticsRunner(
-            host: settings.account.host,
-            credentialSource: settings.account.credentialSource,
-            cli: GitHubCLI(customPath: settings.account.ghPath),
+            host: settings.primaryAccount.host,
+            credentialSource: settings.primaryAccount.credentialSource,
+            cli: GitHubCLI(customPath: settings.primaryAccount.ghPath),
             resolver: resolver,
             adapter: model.adapter,
-            scope: settings.adapterScope,
+            scope: settings.primaryAccount.adapterScope,
             ignoreList: settings.ignoreList,
             includeNames: settings.general.diagnosticsIncludeNames,
             settingsProblem: settingsProblem,
@@ -266,12 +266,5 @@ final class AppController {
     func copyDiagnostics() {
         guard let report else { return }
         dependencies.copyText(report.text(strings))
-    }
-}
-
-extension AppSettings.ScopeSettings {
-    /// The part of the scope that changes what is fetched. The ignore lists only change what is shown.
-    fileprivate var fetchRelevant: [String] {
-        excludedOwners + ["|"] + extraRepositories + ["|", "\(includeForks)", "\(includeArchived)"]
     }
 }

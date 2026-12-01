@@ -6,9 +6,10 @@ import MaintenanceCore
 /// Decoding is forgiving: a missing key or a value this version does not know gets its default, so a
 /// file edited by hand or written by another version still loads.
 struct AppSettings: Codable, Equatable {
-    static let currentSchemaVersion = 1
+    static let currentSchemaVersion = 2
 
-    var account = Account()
+    /// Never empty: decoding and the default give at least one account.
+    var accounts: [Account] = [.default]
     var scope = ScopeSettings()
     var refresh = Refresh()
     var notifications = Notifications()
@@ -31,22 +32,10 @@ struct AppSettings: Codable, Equatable {
         case system, light, dark
     }
 
-    struct Account: Codable, Equatable {
-        var host = "github.com"
-        var credentialSource = CredentialSource.automatic
-        /// Where `gh` is, when it is not at a Homebrew location.
-        var ghPath = ""
-    }
-
+    /// What is hidden from the list, for every account. What is fetched belongs to each account.
     struct ScopeSettings: Codable, Equatable {
-        /// Owners that are switched off.
-        var excludedOwners: [String] = []
-        /// Single repositories as `owner/name`.
-        var extraRepositories: [String] = []
         var ignoredRepositories: [String] = []
         var ignoredPackages: [String] = []
-        var includeForks = false
-        var includeArchived = false
     }
 
     struct Refresh: Codable, Equatable {
@@ -97,43 +86,27 @@ extension AppSettings {
         if notifications.agentPrepared { kinds.insert(.agentPrepared) }
         return kinds
     }
-
-    /// The scope a refresh uses. Entries that are not `owner/name` are left out.
-    var adapterScope: Scope {
-        let host = account.host
-        let extras = scope.extraRepositories.compactMap { entry -> RepositoryRef? in
-            let parts = entry.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
-            guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty,
-                let url = URL(string: "https://\(host)/\(parts[0])/\(parts[1])")
-            else { return nil }
-            return RepositoryRef(host: host, owner: parts[0], name: parts[1], webURL: url)
-        }
-        return Scope(
-            excludedOwners: scope.excludedOwners,
-            extraRepositories: extras,
-            includeForks: scope.includeForks,
-            includeArchived: scope.includeArchived
-        )
-    }
 }
 
 // MARK: Coding
 
 extension KeyedDecodingContainer {
     /// The value for `key`, or `fallback` when the key is missing or holds something this version cannot read.
-    fileprivate func value<Value: Decodable>(_ key: Key, or fallback: Value) -> Value {
+    func value<Value: Decodable>(_ key: Key, or fallback: Value) -> Value {
         (try? decodeIfPresent(Value.self, forKey: key)) ?? fallback
     }
 }
 
 extension AppSettings {
     enum CodingKeys: String, CodingKey {
-        case account, scope, refresh, notifications, agent, general, filters
+        case accounts, scope, refresh, notifications, agent, general, filters
+        /// Version 1: the single account. Read when there is no `accounts`, never written.
+        case account
     }
 
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        account = container.value(.account, or: Account())
+        accounts = Account.list(from: container)
         scope = container.value(.scope, or: ScopeSettings())
         refresh = container.value(.refresh, or: Refresh())
         notifications = container.value(.notifications, or: Notifications())
@@ -144,7 +117,7 @@ extension AppSettings {
 
     func encode(to encoder: any Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(account, forKey: .account)
+        try container.encode(accounts, forKey: .accounts)
         try container.encode(scope, forKey: .scope)
         try container.encode(refresh, forKey: .refresh)
         try container.encode(notifications, forKey: .notifications)
@@ -154,41 +127,16 @@ extension AppSettings {
     }
 }
 
-extension AppSettings.Account {
-    enum CodingKeys: String, CodingKey {
-        case host
-        case credentialSource = "credential_source"
-        case ghPath = "gh_path"
-    }
-
-    init(from decoder: any Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        let defaults = AppSettings.Account()
-        let host = container.value(.host, or: defaults.host).trimmingCharacters(in: .whitespaces)
-        self.host = host.isEmpty ? defaults.host : host
-        credentialSource = container.value(.credentialSource, or: defaults.credentialSource)
-        ghPath = container.value(.ghPath, or: defaults.ghPath)
-    }
-}
-
 extension AppSettings.ScopeSettings {
     enum CodingKeys: String, CodingKey {
-        case excludedOwners = "excluded_owners"
-        case extraRepositories = "extra_repositories"
         case ignoredRepositories = "ignored_repositories"
         case ignoredPackages = "ignored_packages"
-        case includeForks = "include_forks"
-        case includeArchived = "include_archived"
     }
 
     init(from decoder: any Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
-        excludedOwners = container.value(.excludedOwners, or: [])
-        extraRepositories = container.value(.extraRepositories, or: [])
         ignoredRepositories = container.value(.ignoredRepositories, or: [])
         ignoredPackages = container.value(.ignoredPackages, or: [])
-        includeForks = container.value(.includeForks, or: false)
-        includeArchived = container.value(.includeArchived, or: false)
     }
 }
 

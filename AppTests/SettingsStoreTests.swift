@@ -35,7 +35,8 @@ struct SettingsStoreTests {
 
         #expect(loaded.problem == nil)
         #expect(loaded.settings == AppSettings())
-        #expect(loaded.settings.account.host == "github.com")
+        #expect(loaded.settings.accounts == [.default])
+        #expect(loaded.settings.primaryAccount.host == "github.com")
         #expect(loaded.settings.refresh.intervalMinutes == 5)
         #expect(loaded.settings.agent.label == "maintenance-agent")
         #expect(loaded.settings.agent.branchPrefix == "maintenance/")
@@ -46,9 +47,9 @@ struct SettingsStoreTests {
     @Test("saved settings come back unchanged, and the file carries the schema version")
     func roundTrip() throws {
         var settings = AppSettings()
-        settings.account.host = "github.example.com"
-        settings.account.credentialSource = .token
-        settings.scope.excludedOwners = ["acme"]
+        settings.primaryAccount.host = "github.example.com"
+        settings.primaryAccount.credentialSource = .token
+        settings.primaryAccount.scope.excludedOwners = ["acme"]
         settings.scope.ignoredPackages = ["vite"]
         settings.refresh.intervalMinutes = 15
         settings.notifications.ciFailed = false
@@ -60,7 +61,7 @@ struct SettingsStoreTests {
         #expect(store.save(settings))
 
         #expect(store.load() == SettingsStore.Loaded(settings: settings, problem: nil))
-        #expect(try fileObject()["schema_version"] as? Int == 1)
+        #expect(try fileObject()["schema_version"] as? Int == 2)
         #expect(try fileText().contains("\"credential_source\" : \"token\""))
     }
 
@@ -74,7 +75,7 @@ struct SettingsStoreTests {
         #expect(!text.contains("secret"))
         #expect(
             Set(try fileObject().keys) == [
-                "schema_version", "account", "scope", "refresh", "notifications", "agent", "general", "filters",
+                "schema_version", "accounts", "scope", "refresh", "notifications", "agent", "general", "filters",
             ])
     }
 
@@ -82,7 +83,7 @@ struct SettingsStoreTests {
     func preservesUnknownKeys() throws {
         try write(
             """
-            {"schema_version": 1, "future_feature": {"enabled": true},
+            {"schema_version": 2, "future_feature": {"enabled": true},
              "refresh": {"interval_minutes": 10, "jitter_seconds": 7},
              "general": {"language": "de"}}
             """
@@ -117,7 +118,7 @@ struct SettingsStoreTests {
         let loaded = store.load()
 
         #expect(loaded.problem == nil)
-        #expect(loaded.settings.account.host == "github.com")
+        #expect(loaded.settings.primaryAccount.host == "github.com")
         #expect(loaded.settings.refresh.intervalMinutes == 1)
         #expect(loaded.settings.refresh.onWake)
         #expect(loaded.settings.general.language == .system)
@@ -164,12 +165,82 @@ struct SettingsStoreTests {
         #expect(loaded.settings.refresh.intervalMinutes == 12)
         #expect(try String(contentsOf: store.backupURL(forVersion: 0), encoding: .utf8) == old)
         let object = try fileObject()
-        #expect(object["schema_version"] as? Int == 1)
+        #expect(object["schema_version"] as? Int == 2)
         #expect(object["legacy"] as? Bool == true)
         // A second load finds a current file and makes no further backup.
         try FileManager.default.removeItem(at: store.backupURL(forVersion: 0))
         _ = store.load()
         #expect(!FileManager.default.fileExists(atPath: store.backupURL(forVersion: 0).path))
+    }
+
+    private static let versionOne = """
+        {"schema_version":1,"account":{"host":"ghe.example.com","credential_source":"token","gh_path":"/x/gh"},\
+        "scope":{"excluded_owners":["acme"],"extra_repositories":["a/b"],"include_forks":true,\
+        "ignored_packages":["left-pad"]}}
+        """
+
+    @Test("a version 1 file is migrated on load after a backup")
+    func migratesVersionOne() throws {
+        try write(Self.versionOne)
+        let original = try Data(contentsOf: store.fileURL)
+
+        let loaded = store.load()
+
+        #expect(loaded.problem == nil)
+        #expect(try Data(contentsOf: store.backupURL(forVersion: 1)) == original)
+        let object = try fileObject()
+        #expect(object["schema_version"] as? Int == 2)
+        #expect(object["account"] == nil)
+        let accounts = try #require(object["accounts"] as? [[String: Any]])
+        #expect(accounts.count == 1)
+        #expect(accounts.first?["id"] as? String == "primary")
+        #expect(accounts.first?["host"] as? String == "ghe.example.com")
+        let scope = try #require(object["scope"] as? [String: Any])
+        #expect(Set(scope.keys) == ["ignored_repositories", "ignored_packages"])
+        #expect(scope["ignored_packages"] as? [String] == ["left-pad"])
+    }
+
+    @Test("unknown keys survive the migration")
+    func unknownKeysSurviveMigration() throws {
+        try write(
+            """
+            {"schema_version":1,"future":1,"account":{"host":"github.com"},
+             "scope":{"x":2,"excluded_owners":["acme"],"include_archived":true}}
+            """
+        )
+
+        _ = store.load()
+
+        let object = try fileObject()
+        #expect(object["schema_version"] as? Int == 2)
+        #expect(object["future"] as? Int == 1)
+        let scope = try #require(object["scope"] as? [String: Any])
+        #expect(scope["x"] as? Int == 2)
+        #expect(Set(scope.keys) == ["x", "ignored_repositories", "ignored_packages"])
+    }
+
+    @Test("a version 3 file is left untouched and reported")
+    func versionThree() throws {
+        let newer = #"{"schema_version":3,"accounts":[{"id":"primary","host":"github.com"}],"profiles":[]}"#
+        try write(newer)
+        let original = try Data(contentsOf: store.fileURL)
+
+        let loaded = store.load()
+
+        #expect(loaded.problem == .newerVersion(3))
+        #expect(!store.save(loaded.settings))
+        #expect(try Data(contentsOf: store.fileURL) == original)
+        #expect(!FileManager.default.fileExists(atPath: store.backupURL(forVersion: 3).path))
+    }
+
+    @Test("loading twice gives the same account id")
+    func stableID() throws {
+        #expect(store.load().settings.primaryAccount.id == .primary)
+        #expect(store.load().settings.primaryAccount.id == .primary)
+
+        try write(Self.versionOne)
+        #expect(store.load().settings.primaryAccount.id == .primary)
+        #expect(store.load().settings.primaryAccount.id == .primary)
     }
 
     @Test("the standard location is the app's Application Support directory")
@@ -186,9 +257,9 @@ struct SettingsStoreTests {
         settings.agent = AppSettings.Agent(label: "bot", branchPrefix: "upkeep/")
         settings.scope.ignoredRepositories = ["acme/infra"]
         settings.scope.ignoredPackages = ["vite"]
-        settings.scope.excludedOwners = ["widgets-inc"]
-        settings.scope.extraRepositories = ["vuejs/core", "not-a-repository", "a/b/c", "/x", "octo/"]
-        settings.scope.includeForks = true
+        settings.primaryAccount.scope.excludedOwners = ["widgets-inc"]
+        settings.primaryAccount.scope.extraRepositories = ["vuejs/core", "not-a-repository", "a/b/c", "/x", "octo/"]
+        settings.primaryAccount.scope.includeForks = true
         settings.notifications.agentPrepared = false
 
         #expect(settings.refreshInterval == 120)
@@ -196,7 +267,7 @@ struct SettingsStoreTests {
         #expect(settings.classificationRules.agentBranchPrefix == "upkeep/")
         #expect(settings.ignoreList == IgnoreList(repositories: ["acme/infra"], packages: ["vite"]))
         #expect(settings.enabledNotificationKinds == [.securityUpdate, .ciFailed])
-        let scope = settings.adapterScope
+        let scope = settings.primaryAccount.adapterScope
         #expect(scope.owners.isEmpty)
         #expect(scope.excludedOwners == ["widgets-inc"])
         #expect(scope.extraRepositories.map(\.fullName) == ["vuejs/core"])

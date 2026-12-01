@@ -57,7 +57,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             loginItem: SystemLoginItem(),
             logger: logger ?? NoLogger(),
             makeAdapter: { settings, resolver in
-                let host = settings.account.host
+                let host = settings.primaryAccount.host
                 return GitHubAdapter(
                     host: host, tokenProvider: { try await resolver.token(host: host) },
                     rules: settings.classificationRules, session: session
@@ -81,8 +81,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let controller = AppController(dependencies: dependencies) { adapter, settings in
             PullRequestListModel(
                 adapter: adapter,
-                host: settings.account.host,
-                scope: settings.adapterScope,
+                host: settings.primaryAccount.host,
+                scope: settings.primaryAccount.adapterScope,
                 cache: FileListCache.standard() ?? NoListCache(),
                 links: SystemLinkOpener(),
                 ledgerStore: FileLedgerStore.standard() ?? NoLedgerStore(),

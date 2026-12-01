@@ -5,14 +5,14 @@ import SwiftUI
 extension SettingsScreen {
     var account: some View {
         Section(strings(.settingsAccount)) {
-            field(strings(.accountHost), text: $draft.account.host)
-            Picker(selection: $draft.account.credentialSource) {
+            field(strings(.accountHost), text: $draft.primaryAccount.host)
+            Picker(selection: $draft.primaryAccount.credentialSource) {
                 Text(verbatim: strings(.accountSourceAutomatic)).tag(AppSettings.CredentialSource.automatic)
                 Text(verbatim: strings(.accountSourceToken)).tag(AppSettings.CredentialSource.token)
             } label: {
                 Text(verbatim: strings(.accountSource))
             }
-            field(strings(.accountGhPath), text: $draft.account.ghPath, prompt: "/opt/homebrew/bin/gh")
+            field(strings(.accountGhPath), text: $draft.primaryAccount.ghPath, prompt: "/opt/homebrew/bin/gh")
 
             // The token goes straight to the keychain. It is never part of the draft or of settings.json,
             // and it is never shown again.
@@ -51,7 +51,9 @@ extension SettingsScreen {
                 } label: {
                     Text(verbatim: strings(.accountTest))
                 }
-                .disabled(controller.isTestingConnection || draft.account != controller.settings.account)
+                .disabled(
+                    controller.isTestingConnection
+                        || draft.primaryAccount.connection != controller.settings.primaryAccount.connection)
                 if controller.isTestingConnection {
                     ProgressView().controlSize(.small)
                 }
@@ -95,13 +97,13 @@ extension SettingsScreen {
                 }
             }
             hint(strings(.scopeOwnersHint))
-            lines(strings(.scopeExtra), $draft.scope.extraRepositories)
+            lines(strings(.scopeExtra), $draft.primaryAccount.scope.extraRepositories)
             lines(strings(.scopeIgnoredRepositories), $draft.scope.ignoredRepositories)
             lines(strings(.scopeIgnoredPackages), $draft.scope.ignoredPackages)
-            Toggle(isOn: $draft.scope.includeForks) {
+            Toggle(isOn: $draft.primaryAccount.scope.includeForks) {
                 Text(verbatim: strings(.scopeForks))
             }
-            Toggle(isOn: $draft.scope.includeArchived) {
+            Toggle(isOn: $draft.primaryAccount.scope.includeArchived) {
                 Text(verbatim: strings(.scopeArchived))
             }
         }
@@ -110,8 +112,8 @@ extension SettingsScreen {
     /// The discovered owners, plus those that are switched off and were not discovered this time.
     var ownerNames: [String] {
         var names = controller.owners
-        for owner in draft.scope.excludedOwners where !names.contains(where: { $0.lowercased() == owner.lowercased() })
-        {
+        for owner in draft.primaryAccount.scope.excludedOwners
+        where !names.contains(where: { $0.lowercased() == owner.lowercased() }) {
             names.append(owner)
         }
         return names
@@ -119,11 +121,11 @@ extension SettingsScreen {
 
     func ownerBinding(_ owner: String) -> Binding<Bool> {
         Binding(
-            get: { !draft.scope.excludedOwners.contains { $0.lowercased() == owner.lowercased() } },
+            get: { !draft.primaryAccount.scope.excludedOwners.contains { $0.lowercased() == owner.lowercased() } },
             set: { included in
-                draft.scope.excludedOwners.removeAll { $0.lowercased() == owner.lowercased() }
+                draft.primaryAccount.scope.excludedOwners.removeAll { $0.lowercased() == owner.lowercased() }
                 if !included {
-                    draft.scope.excludedOwners.append(owner)
+                    draft.primaryAccount.scope.excludedOwners.append(owner)
                 }
             }
         )

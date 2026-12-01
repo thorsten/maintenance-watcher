@@ -53,7 +53,8 @@ struct AppControllerTests {
         )
         return AppController(dependencies: dependencies) { adapter, settings in
             PullRequestListModel(
-                adapter: adapter, isMock: true, host: settings.account.host, scope: settings.adapterScope,
+                adapter: adapter, isMock: true, host: settings.primaryAccount.host,
+                scope: settings.primaryAccount.adapterScope,
                 now: { testNow }
             )
         }
@@ -109,12 +110,12 @@ struct AppControllerTests {
     func rebuildsAdapter() {
         let controller = makeController()
 
-        #expect(controller.update { $0.account.host = "github.example.com" })
+        #expect(controller.update { $0.primaryAccount.host = "github.example.com" })
         #expect(controller.model.host == "github.example.com")
         #expect(controller.update { $0.agent.label = "bot" })
-        #expect(controller.update { $0.scope.excludedOwners = ["acme"] })
+        #expect(controller.update { $0.primaryAccount.scope.excludedOwners = ["acme"] })
         #expect(controller.model.scope.excludedOwners == ["acme"])
-        #expect(controller.update { $0.scope.includeForks = true })
+        #expect(controller.update { $0.primaryAccount.scope.includeForks = true })
         #expect(!controller.update { $0.scope.ignoredPackages = ["vite"] })
         #expect(!controller.update { $0.scope.ignoredPackages = ["vite"] })
 
@@ -174,7 +175,7 @@ struct AppControllerTests {
         let controller = makeController()
         controller.saveToken("placeholder-token-for-test")
 
-        controller.update { $0.account.host = "github.example.com" }
+        controller.update { $0.primaryAccount.host = "github.example.com" }
 
         #expect(!controller.hasToken)
     }
@@ -187,7 +188,7 @@ struct AppControllerTests {
         #expect(controller.connection == .connected("octocat"))
 
         factory.adapter = MockAdapter.failing(.auth)
-        controller.update { $0.account.host = "github.example.com" }
+        controller.update { $0.primaryAccount.host = "github.example.com" }
         #expect(controller.connection == nil)
         await controller.testConnection()
         // In the language of the app, which follows the system here.
@@ -203,7 +204,7 @@ struct AppControllerTests {
         controller.setOwner("widgets-inc", included: false)
         controller.setOwner("ACME", included: true)
 
-        #expect(controller.settings.scope.excludedOwners == ["widgets-inc"])
+        #expect(controller.settings.primaryAccount.scope.excludedOwners == ["widgets-inc"])
     }
 
     @Test("launch at login follows the system; a refusal is shown and the switch goes back")
