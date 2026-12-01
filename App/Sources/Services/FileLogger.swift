@@ -21,8 +21,9 @@ enum LogEvent: Equatable {
     case started(version: String, mock: Bool)
     case refreshStarted
     case refreshFinished(updates: Int, counter: Int, seconds: Double)
-    case refreshFailed(AdapterError)
-    case rateLimitLow(remaining: Int)
+    /// `account` is the account's 1-based position in the settings, never its host or login.
+    case refreshFailed(account: Int, AdapterError)
+    case rateLimitLow(account: Int, remaining: Int)
     case notificationsPosted(Int)
     case settingsProblem(SettingsStore.Problem)
     case settingsSaved
@@ -42,8 +43,9 @@ enum LogEvent: Equatable {
         case .refreshStarted: "refresh started"
         case .refreshFinished(let updates, let counter, let seconds):
             "refresh finished updates=\(updates) counter=\(counter) seconds=\(String(format: "%.1f", seconds))"
-        case .refreshFailed(let error): "refresh failed error=\(LogEvent.name(of: error))"
-        case .rateLimitLow(let remaining): "rate limit low remaining=\(remaining)"
+        case .refreshFailed(let account, let error):
+            "refresh failed account=\(account) error=\(LogEvent.name(of: error))"
+        case .rateLimitLow(let account, let remaining): "rate limit low account=\(account) remaining=\(remaining)"
         case .notificationsPosted(let count): "notifications posted count=\(count)"
         case .settingsProblem(.unreadable): "settings file unreadable; not written"
         case .settingsProblem(.newerVersion(let version)): "settings file from newer version=\(version); not written"

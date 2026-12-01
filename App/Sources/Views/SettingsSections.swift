@@ -22,21 +22,22 @@ extension SettingsScreen {
                 }
                 .textFieldStyle(.roundedBorder)
                 Button {
-                    controller.saveToken(token)
+                    controller.saveToken(token, for: controller.selectedAccount)
                     token = ""
                 } label: {
                     Text(verbatim: strings(.accountTokenSave))
                 }
                 .disabled(token.trimmingCharacters(in: .whitespaces).isEmpty)
-                if controller.hasToken {
+                if controller.hasToken(for: controller.selectedAccount) {
                     Button {
-                        controller.removeToken()
+                        controller.removeToken(for: controller.selectedAccount)
                     } label: {
                         Text(verbatim: strings(.accountTokenRemove))
                     }
                 }
             }
-            hint(strings(controller.hasToken ? .accountTokenStored : .accountTokenNone))
+            hint(
+                strings(controller.hasToken(for: controller.selectedAccount) ? .accountTokenStored : .accountTokenNone))
             if controller.tokenSaveFailed {
                 hint(strings(.accountTokenFailed), symbolName: "exclamationmark.triangle")
             }
@@ -47,7 +48,7 @@ extension SettingsScreen {
 
             HStack {
                 Button {
-                    Task { await controller.testConnection() }
+                    Task { await controller.testConnection(for: controller.selectedAccount) }
                 } label: {
                     Text(verbatim: strings(.accountTest))
                 }
@@ -57,7 +58,7 @@ extension SettingsScreen {
                 if controller.isTestingConnection {
                     ProgressView().controlSize(.small)
                 }
-                switch controller.connection {
+                switch controller.connection[controller.selectedAccount] {
                 case .connected(let login):
                     Label {
                         Text(verbatim: strings(.accountTestOk, login))
@@ -85,7 +86,7 @@ extension SettingsScreen {
                 Text(verbatim: strings(.scopeOwners))
                 Spacer()
                 Button {
-                    Task { await controller.loadOwners() }
+                    Task { await controller.loadOwners(for: controller.selectedAccount) }
                 } label: {
                     Text(verbatim: strings(.scopeOwnersLoad))
                 }
@@ -111,7 +112,7 @@ extension SettingsScreen {
 
     /// The discovered owners, plus those that are switched off and were not discovered this time.
     var ownerNames: [String] {
-        var names = controller.owners
+        var names = controller.owners[controller.selectedAccount] ?? []
         for owner in draft.primaryAccount.scope.excludedOwners
         where !names.contains(where: { $0.lowercased() == owner.lowercased() }) {
             names.append(owner)

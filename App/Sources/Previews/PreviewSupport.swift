@@ -43,10 +43,10 @@ extension AppController {
             tokenStore: NoTokenStore(),
             loginItem: MemoryLoginItem(),
             logger: NoLogger(),
-            makeAdapter: { _, _ in adapter }
+            makeAdapter: { _, _, _ in adapter }
         )
-        let controller = AppController(dependencies: dependencies) { adapter, _ in
-            PullRequestListModel(adapter: adapter, isMock: true, cache: cache)
+        let controller = AppController(dependencies: dependencies) { accounts, _ in
+            PullRequestListModel(accounts: accounts, isMock: true, cache: cache)
         }
         controller.apply(settings)
         return controller

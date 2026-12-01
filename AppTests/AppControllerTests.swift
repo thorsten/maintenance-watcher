@@ -11,19 +11,23 @@ struct AppControllerTests {
     @MainActor
     final class Factory {
         private(set) var built: [AppSettings] = []
+        private(set) var builtAccounts: [AccountID] = []
         var adapter: any PlatformAdapter = MockAdapter(now: testNow)
+        /// Adapters for single accounts; every other account gets `adapter`.
+        var adapters: [AccountID: any PlatformAdapter] = [:]
 
-        func make(_ settings: AppSettings) -> any PlatformAdapter {
+        func make(_ account: AppSettings.Account, _ settings: AppSettings) -> any PlatformAdapter {
             built.append(settings)
-            return adapter
+            builtAccounts.append(account.id)
+            return adapters[account.id] ?? adapter
         }
     }
 
-    private let store: SettingsStore
-    private let tokens = MemoryTokenStore()
+    let store: SettingsStore
+    let tokens = MemoryTokenStore()
     private let loginItem = MemoryLoginItem()
     private let logger = RecordingLogger()
-    private let factory = Factory()
+    let factory = Factory()
 
     init() {
         let directory = FileManager.default.temporaryDirectory
@@ -41,22 +45,18 @@ struct AppControllerTests {
         func checkForUpdates() { manualChecks += 1 }
     }
 
-    private func makeController(
+    func makeController(
         updater: any UpdateChecking = NoUpdater(),
         copied: @escaping @MainActor (String) -> Void = { _ in }
     ) -> AppController {
         let dependencies = AppController.Dependencies(
             settingsStore: store, tokenStore: tokens, loginItem: loginItem, logger: logger,
-            makeAdapter: { [factory] settings, _ in factory.make(settings) },
+            makeAdapter: { [factory] account, settings, _ in factory.make(account, settings) },
             copyText: copied,
             updater: updater
         )
-        return AppController(dependencies: dependencies) { adapter, settings in
-            PullRequestListModel(
-                adapter: adapter, isMock: true, host: settings.primaryAccount.host,
-                scope: settings.primaryAccount.adapterScope,
-                now: { testNow }
-            )
+        return AppController(dependencies: dependencies) { accounts, _ in
+            PullRequestListModel(accounts: accounts, isMock: true, now: { testNow })
         }
     }
 
@@ -111,10 +111,10 @@ struct AppControllerTests {
         let controller = makeController()
 
         #expect(controller.update { $0.primaryAccount.host = "github.example.com" })
-        #expect(controller.model.host == "github.example.com")
+        #expect(controller.model.accounts.map(\.host) == ["github.example.com"])
         #expect(controller.update { $0.agent.label = "bot" })
         #expect(controller.update { $0.primaryAccount.scope.excludedOwners = ["acme"] })
-        #expect(controller.model.scope.excludedOwners == ["acme"])
+        #expect(controller.model.accounts.first?.source.scope.excludedOwners == ["acme"])
         #expect(controller.update { $0.primaryAccount.scope.includeForks = true })
         #expect(!controller.update { $0.scope.ignoredPackages = ["vite"] })
         #expect(!controller.update { $0.scope.ignoredPackages = ["vite"] })
@@ -156,53 +156,53 @@ struct AppControllerTests {
     @Test("the token goes to the token store and never into settings.json")
     func token() throws {
         let controller = makeController()
-        #expect(!controller.hasToken)
+        #expect(!controller.hasToken(for: .primary))
 
-        controller.saveToken("placeholder-token-for-test")
+        controller.saveToken("placeholder-token-for-test", for: .primary)
         controller.update { $0.refresh.intervalMinutes = 7 }
 
-        #expect(controller.hasToken)
+        #expect(controller.hasToken(for: .primary))
         #expect(tokens.token(for: TokenKey(controller.settings.primaryAccount)) == "placeholder-token-for-test")
         #expect(!(try String(contentsOf: store.fileURL, encoding: .utf8)).contains("placeholder-token-for-test"))
 
-        controller.removeToken()
-        #expect(!controller.hasToken)
+        controller.removeToken(for: .primary)
+        #expect(!controller.hasToken(for: .primary))
         #expect(tokens.token(for: TokenKey(controller.settings.primaryAccount)) == nil)
     }
 
     @Test("a token belongs to the host it was saved for")
     func tokenPerHost() {
         let controller = makeController()
-        controller.saveToken("placeholder-token-for-test")
+        controller.saveToken("placeholder-token-for-test", for: .primary)
 
         controller.update { $0.primaryAccount.host = "github.example.com" }
 
-        #expect(!controller.hasToken)
+        #expect(!controller.hasToken(for: .primary))
     }
 
     @Test("the connection test names the account, or says what failed")
     func connectionTest() async {
         let controller = makeController()
 
-        await controller.testConnection()
-        #expect(controller.connection == .connected("octocat"))
+        await controller.testConnection(for: .primary)
+        #expect(controller.connection[.primary] == .connected("octocat"))
 
         factory.adapter = MockAdapter.failing(.auth)
         controller.update { $0.primaryAccount.host = "github.example.com" }
-        #expect(controller.connection == nil)
-        await controller.testConnection()
+        #expect(controller.connection[.primary] == nil)
+        await controller.testConnection(for: .primary)
         // In the language of the app, which follows the system here.
-        #expect(controller.connection == .failed(AdapterError.auth.message(controller.strings)))
+        #expect(controller.connection[.primary] == .failed(AdapterError.auth.message(controller.strings)))
     }
 
     @Test("owners can be switched off one by one")
     func owners() {
         let controller = makeController()
 
-        controller.setOwner("Acme", included: false)
-        controller.setOwner("acme", included: false)
-        controller.setOwner("widgets-inc", included: false)
-        controller.setOwner("ACME", included: true)
+        controller.setOwner("Acme", included: false, for: .primary)
+        controller.setOwner("acme", included: false, for: .primary)
+        controller.setOwner("widgets-inc", included: false, for: .primary)
+        controller.setOwner("ACME", included: true, for: .primary)
 
         #expect(controller.settings.primaryAccount.scope.excludedOwners == ["widgets-inc"])
     }

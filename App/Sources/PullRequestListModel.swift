@@ -7,9 +7,18 @@ enum MenuBarStatus: Equatable {
     case normal
     /// A security update or a pull request with failed CI is in the list.
     case attention
-    /// The last refresh failed.
+    /// The last refresh of at least one account failed.
     case error
     case refreshing
+}
+
+/// What the model needs to know about one configured account.
+struct ConfiguredAccount: Sendable {
+    var id: AccountID
+    var host: String
+    /// `host`, with the login in brackets when it is set.
+    var displayName: String
+    var source: AccountSource
 }
 
 /// The state behind the menu bar item and the popover.
@@ -29,11 +38,18 @@ final class PullRequestListModel {
     /// How many of them the filter lets through.
     private(set) var shownCount = 0
     private(set) var needsAttention = false
-    /// When the list on screen was fetched. After a restart this is the age of the cached list.
+    /// When the stalest list on screen was fetched. After a restart this is the age of the cached lists.
     private(set) var lastRefresh: Date?
-    private(set) var error: AdapterError?
     private(set) var isRefreshing = false
-    private(set) var rateLimit: RateLimitStatus?
+
+    /// The configured accounts, in order.
+    private(set) var accounts: [ConfiguredAccount]
+    /// The last state of each configured account.
+    private(set) var states: [AccountID: AccountState] = [:]
+    /// Accounts whose last pass failed, in account order.
+    private(set) var failures: [AccountsOverview.Failure] = []
+    /// The first failure. TRANSITIONAL for the views that show one error, until they show every failure.
+    var error: AdapterError? { failures.first?.error }
 
     /// Repository groups the owner has collapsed.
     private(set) var collapsed: Set<RepositoryRef> = []
@@ -43,7 +59,6 @@ final class PullRequestListModel {
     private(set) var selection: PullRequestID?
 
     let isMock: Bool
-    private(set) var host: String
     var refreshInterval = RefreshPolicy.defaultInterval
     var refreshesOnWake = true
     /// The language of every text the model hands out.
@@ -54,18 +69,40 @@ final class PullRequestListModel {
     var filter = ListFilter.none { didSet { if filter != oldValue { present() } } }
     var enabledNotificationKinds = Set(NotificationEvent.Kind.allCases)
 
-    private(set) var adapter: any PlatformAdapter
-    private(set) var scope: Scope
-    /// The list as the adapter delivered it, before the ignore list and the filter.
+    /// The lists of all accounts merged, before the ignore list and the filter.
     private var pullRequests: [UpdatePullRequest] = []
     private let cache: any ListCaching
-    private let links: any LinkOpening
+    let links: any LinkOpening
     private let ledgerStore: any LedgerStoring
     private let notifier: any NotificationPosting
     private let logger: any EventLogging
-    private let now: () -> Date
+    let now: @Sendable () -> Date
 
     init(
+        accounts: [ConfiguredAccount],
+        isMock: Bool = false,
+        cache: any ListCaching = NoListCache(),
+        links: any LinkOpening = NoLinkOpener(),
+        ledgerStore: any LedgerStoring = NoLedgerStore(),
+        notifier: any NotificationPosting = NoNotifier(),
+        logger: any EventLogging = NoLogger(),
+        now: @escaping @Sendable () -> Date = Date.init
+    ) {
+        self.accounts = accounts
+        self.isMock = isMock
+        self.cache = cache
+        self.links = links
+        self.ledgerStore = ledgerStore
+        self.notifier = notifier
+        self.logger = logger
+        self.now = now
+        let configured = Set(accounts.map(\.id))
+        states = cache.load().filter { configured.contains($0.key) }
+        show()
+    }
+
+    /// One account named `.primary`: tests and previews.
+    convenience init(
         adapter: any PlatformAdapter,
         isMock: Bool = false,
         host: String = "github.com",
@@ -75,32 +112,26 @@ final class PullRequestListModel {
         ledgerStore: any LedgerStoring = NoLedgerStore(),
         notifier: any NotificationPosting = NoNotifier(),
         logger: any EventLogging = NoLogger(),
-        now: @escaping () -> Date = Date.init
+        now: @escaping @Sendable () -> Date = Date.init
     ) {
-        self.adapter = adapter
-        self.isMock = isMock
-        self.host = host
-        self.scope = scope
-        self.cache = cache
-        self.links = links
-        self.ledgerStore = ledgerStore
-        self.notifier = notifier
-        self.logger = logger
-        self.now = now
-        if let cached = cache.load()[.primary] {
-            pullRequests = cached.pullRequests
-            present()
-            lastRefresh = cached.fetchedAt
-        }
+        let account = ConfiguredAccount(
+            id: .primary, host: host, displayName: host,
+            source: AccountSource(id: .primary, adapter: adapter, scope: scope)
+        )
+        self.init(
+            accounts: [account], isMock: isMock, cache: cache, links: links, ledgerStore: ledgerStore,
+            notifier: notifier, logger: logger, now: now
+        )
     }
 
     var status: MenuBarStatus {
         if isRefreshing { return .refreshing }
-        if error != nil { return .error }
+        if !failures.isEmpty { return .error }
         return needsAttention ? .attention : .normal
     }
 
-    /// Fetches the list. A failed refresh keeps the last known list and only sets `error` (F11).
+    /// Fetches the lists of all accounts. A failed account keeps its last list and is named in `failures`
+    /// (F11). A result is kept only for an account that is still configured as it was when the pass began.
     func refresh() async {
         guard !isRefreshing else { return }
         isRefreshing = true
@@ -108,42 +139,72 @@ final class PullRequestListModel {
         let started = now()
         logger.log(.refreshStarted)
 
-        do {
-            pullRequests = try await adapter.listUpdatePullRequests(in: scope)
-            let overview = present()
-            lastRefresh = now()
-            error = nil
-            cache.save([.primary: AccountState(pullRequests: pullRequests, fetchedAt: now())])
-            logger.log(
-                .refreshFinished(
-                    updates: overview.totalCount, counter: overview.counter, seconds: now().timeIntervalSince(started)
-                )
-            )
-            await notify(about: overview)
-        } catch let adapterError as AdapterError {
-            error = adapterError
-            logger.log(.refreshFailed(adapterError))
-        } catch {
-            // Never pass an unknown error's text on: it could carry request details.
-            self.error = .unexpected("Unexpected error.")
-            logger.log(.refreshFailed(.unexpected("")))
+        let asked = accounts
+        let previous = states
+        let result = await AccountRefresh.run(asked.map(\.source), previous: previous, now: now)
+
+        var succeeded = false
+        for account in asked where isUnchanged(account) {
+            guard let state = result[account.id] else { continue }
+            states[account.id] = state
+            succeeded = succeeded || state.error == nil
         }
-        if let reporting = adapter as? any RateLimitReporting {
-            rateLimit = await reporting.rateLimitStatus()
-            if let rateLimit, rateLimit.isLow {
-                logger.log(.rateLimitLow(remaining: rateLimit.remaining))
+        let merged = show(previous: previous)
+        logProblems(of: asked)
+        guard succeeded else { return }
+        cache.save(states)
+        let overview = present()
+        logger.log(
+            .refreshFinished(
+                updates: overview.totalCount, counter: overview.counter, seconds: now().timeIntervalSince(started)
+            )
+        )
+        await notify(about: overview, silent: merged.firstSeen)
+    }
+
+    /// Other accounts, adapters or scopes, after the settings changed. The state of an account that is gone,
+    /// or whose host changed, is dropped at once; every other list stays until the next refresh.
+    func reconfigure(accounts: [ConfiguredAccount]) {
+        let hosts = Dictionary(self.accounts.map { ($0.id, $0.host) }, uniquingKeysWith: { first, _ in first })
+        let kept = Set(accounts.filter { hosts[$0.id] == $0.host }.map(\.id))
+        self.accounts = accounts
+        states = states.filter { kept.contains($0.key) }
+        show()
+    }
+
+    /// True when `account` is still configured with the same id, host and scope.
+    private func isUnchanged(_ account: ConfiguredAccount) -> Bool {
+        accounts.contains {
+            $0.id == account.id && $0.host == account.host && $0.source.scope == account.source.scope
+        }
+    }
+
+    /// Merges the states of all accounts and shows the result.
+    @discardableResult
+    private func show(previous: [AccountID: AccountState] = [:]) -> AccountsOverview {
+        let overview = AccountsOverview(order: accounts.map(\.id), states: states, previous: previous)
+        pullRequests = overview.pullRequests
+        failures = overview.failures
+        lastRefresh = overview.oldestFetch
+        present()
+        return overview
+    }
+
+    /// Logs each asked account that failed or runs low on budget, by its position, never by host or login.
+    private func logProblems(of asked: [ConfiguredAccount]) {
+        let askedIDs = Set(asked.map(\.id))
+        for (index, account) in accounts.enumerated() where askedIDs.contains(account.id) {
+            guard let state = states[account.id] else { continue }
+            if let error = state.error {
+                logger.log(.refreshFailed(account: index + 1, error))
+            }
+            if let rateLimit = state.rateLimit, rateLimit.isLow {
+                logger.log(.rateLimitLow(account: index + 1, remaining: rateLimit.remaining))
             }
         }
     }
 
-    /// Another adapter, host or scope, after the settings changed. The list stays until the next refresh.
-    func reconfigure(adapter: any PlatformAdapter, host: String, scope: Scope) {
-        self.adapter = adapter
-        self.host = host
-        self.scope = scope
-    }
-
-    /// Applies the ignore list and the filter to the fetched list and shows the result.
+    /// Applies the ignore list and the filter to the merged list and shows the result.
     @discardableResult
     private func present() -> PullRequestOverview {
         let overview = PullRequestOverview(pullRequests: pullRequests, ignoring: ignoreList, filter: filter)
@@ -162,36 +223,20 @@ final class PullRequestListModel {
     }
 
     /// Notifies about what changed since the last refresh (F9). Hidden pull requests never notify; a
-    /// filter does not silence anything.
-    private func notify(about overview: PullRequestOverview) async {
+    /// filter does not silence anything. The first list of an account is recorded without notifying.
+    private func notify(about overview: PullRequestOverview, silent: Set<PullRequestID>) async {
         let result = ChangeDetector.detect(
-            current: overview.unfiltered, ledger: ledgerStore.load(), enabledKinds: enabledNotificationKinds
+            current: overview.unfiltered, ledger: ledgerStore.load(), enabledKinds: enabledNotificationKinds,
+            silent: silent
         )
         ledgerStore.save(result.ledger)
         // A link that the policy would not open is not put into a notification either.
         let contents = result.events
-            .filter { LinkPolicy.allows($0.pullRequest.webURL, host: host) }
+            .filter { allowsLink(of: $0.pullRequest) }
             .map { NotificationContent($0, strings: strings) }
         guard !contents.isEmpty else { return }
         await notifier.post(contents)
         logger.log(.notificationsPosted(contents.count))
-    }
-
-    /// Opens a link from a notification, if the policy allows it.
-    func open(_ url: URL) {
-        guard LinkPolicy.allows(url, host: host) else { return }
-        links.open(url)
-    }
-
-    // MARK: Schedule
-
-    /// Seconds until the next scheduled refresh (F8), stretched while the rate limit is low.
-    var nextRefreshDelay: TimeInterval {
-        RefreshPolicy.delay(interval: refreshInterval, rateLimit: rateLimit, lastError: error, now: now())
-    }
-
-    var isScheduleStretched: Bool {
-        RefreshPolicy.isStretched(interval: refreshInterval, rateLimit: rateLimit, lastError: error, now: now())
     }
 
     // MARK: List state
@@ -244,29 +289,5 @@ final class PullRequestListModel {
             return
         }
         selection = rows[min(max(current + offset, 0), rows.count - 1)].id
-    }
-
-    // MARK: Links
-
-    /// Opens the pull request in the default browser. Returns false when its link is not an `https`
-    /// address on the configured host; such a link is never opened.
-    @discardableResult
-    func open(_ pullRequest: UpdatePullRequest) -> Bool {
-        guard LinkPolicy.allows(pullRequest.webURL, host: host) else { return false }
-        links.open(pullRequest.webURL)
-        return true
-    }
-
-    @discardableResult
-    func openSelection() -> Bool {
-        guard let pullRequest = visibleRows.first(where: { $0.id == selection }) else { return false }
-        return open(pullRequest)
-    }
-
-    @discardableResult
-    func copyLink(of pullRequest: UpdatePullRequest) -> Bool {
-        guard LinkPolicy.allows(pullRequest.webURL, host: host) else { return false }
-        links.copy(pullRequest.webURL)
-        return true
     }
 }

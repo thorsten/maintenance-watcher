@@ -161,3 +161,77 @@ final class MemoryTokenStore: TokenStoring, @unchecked Sendable {
         return true
     }
 }
+
+/// An adapter whose result can be changed between calls, and which can hold a call until it is released.
+/// It waits on continuations only, so a test that uses it never sleeps.
+actor SwitchableAdapter: PlatformAdapter, RateLimitReporting {
+    nonisolated let platform: Platform = .gitHub
+    private var result: Result<[UpdatePullRequest], AdapterError>
+    private var rateLimit: RateLimitStatus?
+    private var holds = false
+    private var held: [CheckedContinuation<Void, Never>] = []
+    private var waitingForHold: [CheckedContinuation<Void, Never>] = []
+
+    init(_ pullRequests: [UpdatePullRequest] = [], rateLimit: RateLimitStatus? = nil) {
+        result = .success(pullRequests)
+        self.rateLimit = rateLimit
+    }
+
+    func set(_ pullRequests: [UpdatePullRequest]) { result = .success(pullRequests) }
+    func fail(with error: AdapterError) { result = .failure(error) }
+
+    /// The next calls wait until `release()`.
+    func hold() { holds = true }
+
+    /// Returns once a call is waiting.
+    func waitUntilHeld() async {
+        guard held.isEmpty else { return }
+        await withCheckedContinuation { waitingForHold.append($0) }
+    }
+
+    /// Lets every waiting call go on; later calls do not wait.
+    func release() {
+        holds = false
+        for continuation in held { continuation.resume() }
+        held = []
+    }
+
+    func checkAuth() async throws -> AccountInfo {
+        AccountInfo(login: "octocat")
+    }
+
+    func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
+        if holds {
+            await withCheckedContinuation { continuation in
+                held.append(continuation)
+                for waiting in waitingForHold { waiting.resume() }
+                waitingForHold = []
+            }
+        }
+        return try result.get()
+    }
+
+    func rateLimitStatus() async -> RateLimitStatus? { rateLimit }
+}
+
+/// One configured account with the default scope; its display name is its host.
+func account(_ id: String, host: String = "github.com", adapter: any PlatformAdapter) -> ConfiguredAccount {
+    ConfiguredAccount(
+        id: AccountID(id), host: host, displayName: host,
+        source: AccountSource(id: AccountID(id), adapter: adapter, scope: .default)
+    )
+}
+
+extension UpdatePullRequest {
+    /// The same pull request in a repository of the same name on another host.
+    func moved(to host: String) -> UpdatePullRequest {
+        let base = URL(string: "https://\(host)/\(repository.owner)/\(repository.name)") ?? repository.webURL
+        let moved = RepositoryRef(host: host, owner: repository.owner, name: repository.name, webURL: base)
+        return UpdatePullRequest(
+            id: PullRequestID(platform: id.platform, repository: moved, number: number), repository: moved,
+            number: number, title: title, webURL: base.appendingPathComponent("pull/\(number)"), author: author,
+            createdAt: createdAt, updatedAt: updatedAt, isDraft: isDraft, origin: origin, updates: updates,
+            updateType: updateType, isSecurity: isSecurity, ci: ci, review: review, mergeable: mergeable, agent: agent
+        )
+    }
+}

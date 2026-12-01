@@ -24,8 +24,8 @@ final class AppController {
         var tokenStore: any TokenStoring
         var loginItem: any LoginItemControlling
         var logger: any EventLogging
-        /// Builds the adapter for the current settings.
-        var makeAdapter: @MainActor (AppSettings, CredentialResolver) -> any PlatformAdapter
+        /// Builds the adapter of one account, with the rules of the current settings.
+        var makeAdapter: @MainActor (AppSettings.Account, AppSettings, CredentialResolver) -> any PlatformAdapter
         /// Applies light, dark or the system's appearance.
         var applyTheme: @MainActor (AppSettings.Theme) -> Void = { _ in }
         var setLogLevel: @MainActor (LogLevel) -> Void = { _ in }
@@ -42,11 +42,14 @@ final class AppController {
     var screenHeight: CGFloat?
     var showsFilter = false
 
-    private(set) var owners: [String] = []
+    /// The account the Settings section works on. TRANSITIONAL until Settings lists every account.
+    var selectedAccount: AccountID
+    private(set) var owners: [AccountID: [String]] = [:]
     private(set) var isLoadingOwners = false
-    private(set) var connection: ConnectionResult?
+    private(set) var connection: [AccountID: ConnectionResult] = [:]
     private(set) var isTestingConnection = false
-    private(set) var hasToken = false
+    /// The accounts with a token in the token store, kept here so that the views redraw when it changes.
+    private(set) var accountsWithToken: Set<AccountID> = []
     private(set) var tokenSaveFailed = false
     private(set) var loginItemFailed = false
     private(set) var tokenCanWrite: Bool?
@@ -71,7 +74,7 @@ final class AppController {
 
     init(
         dependencies: Dependencies,
-        makeModel: @MainActor (any PlatformAdapter, AppSettings) -> PullRequestListModel
+        makeModel: @MainActor ([ConfiguredAccount], AppSettings) -> PullRequestListModel
     ) {
         self.dependencies = dependencies
         let loaded = dependencies.settingsStore?.load() ?? SettingsStore.Loaded(settings: AppSettings(), problem: nil)
@@ -80,11 +83,14 @@ final class AppController {
         if let problem = loaded.problem {
             dependencies.logger.log(.settingsProblem(problem))
         }
-        let resolver = AppController.resolver(for: loaded.settings.primaryAccount, dependencies: dependencies)
-        model = makeModel(dependencies.makeAdapter(loaded.settings, resolver), loaded.settings)
+        selectedAccount = loaded.settings.accounts.first?.id ?? .primary
+        let accounts = loaded.settings.usableAccounts.map {
+            AppController.configured($0, in: loaded.settings, dependencies: dependencies)
+        }
+        model = makeModel(accounts, loaded.settings)
         showsFilter = !loaded.settings.filters.isEmpty
-        hasToken = dependencies.tokenStore.hasToken(for: TokenKey(loaded.settings.primaryAccount))
-        configureModel(adapterChanged: false)
+        updateTokens()
+        configureModel()
         dependencies.applyTheme(settings.general.theme)
         dependencies.setLogLevel(settings.general.logLevel)
         checksForUpdatesAutomatically = dependencies.updater.checksAutomatically
@@ -99,12 +105,26 @@ final class AppController {
         CredentialResolver(account: account, cli: GitHubCLI(customPath: account.ghPath), store: dependencies.tokenStore)
     }
 
-    /// TRANSITIONAL until the controller handles every account: the resolver of the first account.
-    private var resolver: CredentialResolver {
-        AppController.resolver(for: settings.primaryAccount, dependencies: dependencies)
+    /// One account as the model needs it, with its own resolver and adapter.
+    private static func configured(
+        _ account: AppSettings.Account, in settings: AppSettings, dependencies: Dependencies
+    ) -> ConfiguredAccount {
+        let adapter = dependencies.makeAdapter(account, settings, resolver(for: account, dependencies: dependencies))
+        return ConfiguredAccount(
+            id: account.id, host: account.host, displayName: account.displayName,
+            source: AccountSource(id: account.id, adapter: adapter, scope: account.adapterScope)
+        )
     }
 
-    private var tokenKey: TokenKey { TokenKey(settings.primaryAccount) }
+    /// The account with this id in the settings.
+    private func settingsAccount(_ id: AccountID) -> AppSettings.Account? {
+        settings.accounts.first { $0.id == id }
+    }
+
+    /// The adapter the model uses for this account; nil when the account is not in use.
+    private func adapter(for id: AccountID) -> (any PlatformAdapter)? {
+        model.accounts.first { $0.id == id }?.source.adapter
+    }
 
     // MARK: Changing settings
 
@@ -119,9 +139,11 @@ final class AppController {
             dependencies.logger.log(.settingsSaved)
         }
 
-        let fetchChanged =
-            new.primaryAccount != old.primaryAccount || new.agent != old.agent
-        configureModel(adapterChanged: fetchChanged)
+        let fetchChanged = new.accounts != old.accounts || new.agent != old.agent
+        if fetchChanged {
+            reconfigureAccounts(from: old)
+        }
+        configureModel()
         if new.general.theme != old.general.theme {
             dependencies.applyTheme(new.general.theme)
         }
@@ -136,11 +158,7 @@ final class AppController {
                 dependencies.settingsStore?.save(settings)
             }
         }
-        if new.primaryAccount.connection != old.primaryAccount.connection {
-            connection = nil
-            owners = []
-            hasToken = dependencies.tokenStore.hasToken(for: tokenKey)
-        }
+        forgetConnections(changedFrom: old)
         return fetchChanged
     }
 
@@ -152,13 +170,37 @@ final class AppController {
         return apply(new)
     }
 
-    private func configureModel(adapterChanged: Bool) {
-        if adapterChanged {
-            model.reconfigure(
-                adapter: dependencies.makeAdapter(settings, resolver), host: settings.primaryAccount.host,
-                scope: settings.primaryAccount.adapterScope
-            )
+    /// Hands the usable accounts to the model. An account that did not change keeps its adapter, unless the
+    /// classification rules changed.
+    private func reconfigureAccounts(from old: AppSettings) {
+        let rebuildsAll = settings.agent != old.agent
+        let before = Dictionary(old.accounts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let current = Dictionary(model.accounts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let accounts = settings.usableAccounts.map { account in
+            if !rebuildsAll, before[account.id] == account, let kept = current[account.id] { return kept }
+            return AppController.configured(account, in: settings, dependencies: dependencies)
         }
+        model.reconfigure(accounts: accounts)
+    }
+
+    /// Forgets the connection test and the owners of every account whose connection changed or that is gone.
+    private func forgetConnections(changedFrom old: AppSettings) {
+        for account in old.accounts where settingsAccount(account.id)?.connection != account.connection {
+            connection[account.id] = nil
+            owners[account.id] = nil
+        }
+        if settingsAccount(selectedAccount) == nil {
+            selectedAccount = settings.accounts.first?.id ?? .primary
+        }
+        updateTokens()
+    }
+
+    private func updateTokens() {
+        let stored = settings.accounts.filter { dependencies.tokenStore.hasToken(for: TokenKey($0)) }
+        accountsWithToken = Set(stored.map(\.id))
+    }
+
+    private func configureModel() {
         model.strings = Strings(language: settings.general.language)
         model.ignoreList = settings.ignoreList
         model.filter = settings.filters
@@ -192,74 +234,83 @@ final class AppController {
 
     // MARK: Account
 
-    /// Stores the token in the keychain. It is not kept anywhere else.
-    func saveToken(_ token: String) {
-        let saved = dependencies.tokenStore.save(token, for: tokenKey)
-        tokenSaveFailed = !saved
-        hasToken = dependencies.tokenStore.hasToken(for: tokenKey)
-        connection = nil
+    func hasToken(for account: AccountID) -> Bool {
+        accountsWithToken.contains(account)
     }
 
-    func removeToken() {
-        dependencies.tokenStore.delete(account: settings.primaryAccount.id)
-        hasToken = dependencies.tokenStore.hasToken(for: tokenKey)
+    /// Stores the token of one account in the keychain. It is not kept anywhere else.
+    func saveToken(_ token: String, for account: AccountID) {
+        guard let entry = settingsAccount(account) else { return }
+        tokenSaveFailed = !dependencies.tokenStore.save(token, for: TokenKey(entry))
+        updateTokens()
+        connection[account] = nil
+    }
+
+    func removeToken(for account: AccountID) {
+        dependencies.tokenStore.delete(account: account)
+        updateTokens()
         tokenSaveFailed = false
-        connection = nil
+        connection[account] = nil
     }
 
-    func testConnection() async {
-        guard !isTestingConnection else { return }
+    func testConnection(for account: AccountID) async {
+        guard !isTestingConnection, let adapter = adapter(for: account) else { return }
         isTestingConnection = true
         defer { isTestingConnection = false }
         do {
-            let account = try await model.adapter.checkAuth()
-            connection = .connected(account.login)
+            connection[account] = .connected(try await adapter.checkAuth().login)
         } catch let error as AdapterError {
-            connection = .failed(error.message(strings))
+            connection[account] = .failed(error.message(strings))
         } catch {
-            connection = .failed(AdapterError.network.message(strings))
+            connection[account] = .failed(AdapterError.network.message(strings))
         }
     }
 
-    /// The owners a refresh would search, for the switches in Settings (F1).
-    func loadOwners() async {
-        guard !isLoadingOwners, let discovering = model.adapter as? any OwnerDiscovering else { return }
+    /// The owners a refresh of one account would search, for the switches in Settings (F1).
+    func loadOwners(for account: AccountID) async {
+        guard !isLoadingOwners, let discovering = adapter(for: account) as? any OwnerDiscovering else { return }
         isLoadingOwners = true
         defer { isLoadingOwners = false }
         if let found = try? await discovering.discoverOwners() {
-            owners = found
+            owners[account] = found
         }
     }
 
-    func setOwner(_ owner: String, included: Bool) {
+    func setOwner(_ owner: String, included: Bool, for account: AccountID) {
         update { settings in
-            settings.primaryAccount.scope.excludedOwners.removeAll { $0.lowercased() == owner.lowercased() }
+            guard let index = settings.accounts.firstIndex(where: { $0.id == account }) else { return }
+            settings.accounts[index].scope.excludedOwners.removeAll { $0.lowercased() == owner.lowercased() }
             if !included {
-                settings.primaryAccount.scope.excludedOwners.append(owner)
+                settings.accounts[index].scope.excludedOwners.append(owner)
             }
         }
     }
 
     // MARK: Diagnostics
 
+    /// TRANSITIONAL until diagnostics run per account: checks the selected account, or the first one in use.
     func runDiagnostics() async {
-        guard !isRunningDiagnostics else { return }
+        guard !isRunningDiagnostics,
+            let used = model.accounts.first(where: { $0.id == selectedAccount }) ?? model.accounts.first,
+            let account = settingsAccount(used.id)
+        else { return }
         isRunningDiagnostics = true
         defer { isRunningDiagnostics = false }
         dependencies.logger.log(.diagnosticsRun)
+        let adapter = used.source.adapter
         let runner = DiagnosticsRunner(
-            resolver: resolver,
-            adapter: model.adapter,
-            scope: settings.primaryAccount.adapterScope,
+            resolver: AppController.resolver(for: account, dependencies: dependencies),
+            adapter: adapter,
+            scope: account.adapterScope,
             ignoreList: settings.ignoreList,
             includeNames: settings.general.diagnosticsIncludeNames,
             settingsProblem: settingsProblem,
-            lastError: model.error,
+            lastError: model.states[account.id]?.error,
             updates: updatesAvailable ? checksForUpdatesAutomatically : nil,
             strings: strings
         )
         report = await runner.run()
-        tokenCanWrite = await (model.adapter as? any DiagnosticsReporting)?.refreshDiagnostics()?.tokenCanWrite
+        tokenCanWrite = await (adapter as? any DiagnosticsReporting)?.refreshDiagnostics()?.tokenCanWrite
     }
 
     func copyDiagnostics() {

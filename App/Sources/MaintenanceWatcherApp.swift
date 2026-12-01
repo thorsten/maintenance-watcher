@@ -56,10 +56,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             tokenStore: KeychainTokenStore(),
             loginItem: SystemLoginItem(),
             logger: logger ?? NoLogger(),
-            makeAdapter: { settings, resolver in
-                let host = settings.primaryAccount.host
-                return GitHubAdapter(
-                    host: host, tokenProvider: { try await resolver.token() },
+            makeAdapter: { account, settings, resolver in
+                GitHubAdapter(
+                    host: account.host, tokenProvider: { try await resolver.token() },
                     rules: settings.classificationRules, session: session
                 )
             },
@@ -78,11 +77,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Nil, and therefore off, while the build carries no public key.
             updater: SparkleUpdater() ?? NoUpdater()
         )
-        let controller = AppController(dependencies: dependencies) { adapter, settings in
+        let controller = AppController(dependencies: dependencies) { accounts, _ in
             PullRequestListModel(
-                adapter: adapter,
-                host: settings.primaryAccount.host,
-                scope: settings.primaryAccount.adapterScope,
+                accounts: accounts,
                 cache: FileListCache.standard() ?? NoListCache(),
                 links: SystemLinkOpener(),
                 ledgerStore: FileLedgerStore.standard() ?? NoLedgerStore(),
@@ -101,10 +98,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             tokenStore: NoTokenStore(),
             loginItem: MemoryLoginItem(),
             logger: NoLogger(),
-            makeAdapter: { _, _ in MockAdapter() }
+            makeAdapter: { _, _, _ in MockAdapter() }
         )
-        return AppController(dependencies: dependencies) { adapter, _ in
-            PullRequestListModel(adapter: adapter, isMock: true, links: SystemLinkOpener())
+        return AppController(dependencies: dependencies) { accounts, _ in
+            PullRequestListModel(accounts: accounts, isMock: true, links: SystemLinkOpener())
         }
     }
 }

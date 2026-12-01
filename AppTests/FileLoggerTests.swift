@@ -23,12 +23,12 @@ struct FileLoggerTests {
         let logger = FileLogger(fileURL: fileURL, now: clock)
 
         logger.log(.refreshFinished(updates: 145, counter: 140, seconds: 9.84))
-        logger.log(.refreshFailed(.network))
+        logger.log(.refreshFailed(account: 2, .network))
 
         #expect(
             text() == """
                 2026-11-30T00:53:20Z info refresh finished updates=145 counter=140 seconds=9.8
-                2026-11-30T00:53:20Z error refresh failed error=network
+                2026-11-30T00:53:20Z error refresh failed account=2 error=network
 
                 """)
     }
@@ -38,7 +38,7 @@ struct FileLoggerTests {
         let logger = FileLogger(fileURL: fileURL, level: .error, now: clock)
         logger.log(.refreshStarted)
         logger.log(.settingsSaved)
-        logger.log(.refreshFailed(.auth))
+        logger.log(.refreshFailed(account: 1, .auth))
         #expect(text().split(separator: "\n").count == 1)
 
         logger.level = .debug
@@ -51,8 +51,8 @@ struct FileLoggerTests {
     func errorKindOnly() {
         let logger = FileLogger(fileURL: fileURL, now: clock)
 
-        logger.log(.refreshFailed(.unexpected("Resource acme/secret-project protected by SAML")))
-        logger.log(.refreshFailed(.rateLimited(resetAt: nil)))
+        logger.log(.refreshFailed(account: 1, .unexpected("Resource acme/secret-project protected by SAML")))
+        logger.log(.refreshFailed(account: 1, .rateLimited(resetAt: nil)))
 
         #expect(!text().contains("secret-project"))
         #expect(text().contains("error=unexpected"))
@@ -83,7 +83,8 @@ struct FileLoggerTests {
     func events() {
         let events: [LogEvent] = [
             .started(version: "0.4.0", mock: false), .refreshStarted,
-            .refreshFinished(updates: 1, counter: 1, seconds: 1), .refreshFailed(.auth), .rateLimitLow(remaining: 10),
+            .refreshFinished(updates: 1, counter: 1, seconds: 1), .refreshFailed(account: 1, .auth),
+            .rateLimitLow(account: 1, remaining: 10),
             .notificationsPosted(2), .settingsProblem(.unreadable), .settingsProblem(.newerVersion(4)), .settingsSaved,
             .diagnosticsRun,
         ]

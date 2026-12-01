@@ -162,7 +162,7 @@ struct PullRequestListModelTests {
 
         await model.refresh()
 
-        #expect(model.rateLimit == low)
+        #expect(model.states[.primary]?.rateLimit == low)
         #expect(model.nextRefreshDelay == 605)
         #expect(model.isScheduleStretched)
 

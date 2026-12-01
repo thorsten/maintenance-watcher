@@ -163,7 +163,7 @@ struct NotificationTests {
             logger.events == [
                 .refreshStarted, .refreshFinished(updates: 8, counter: 6, seconds: 0),
                 .refreshStarted, .refreshFinished(updates: 10, counter: 8, seconds: 0), .notificationsPosted(2),
-                .refreshStarted, .refreshFailed(.auth),
+                .refreshStarted, .refreshFailed(account: 1, .auth),
             ])
     }
 
