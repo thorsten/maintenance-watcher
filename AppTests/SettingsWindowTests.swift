@@ -79,4 +79,15 @@ struct SettingsWindowTests {
     func quitPlan(sheet: SettingsWindowController.SheetOnWindow, expected: SettingsWindowController.QuitPlan) {
         #expect(SettingsWindowController.quitPlan(sheet: sheet) == expected)
     }
+
+    @Test(
+        "quitting: AppKit is answered at once with cancel for a refusal, and told to wait when a question is or comes",
+        arguments: [
+            (SettingsWindowController.QuitPlan.ask, NSApplication.TerminateReply.terminateLater),
+            (.join, .terminateLater),
+            (.refuse, .terminateCancel),
+        ])
+    func terminateAnswer(plan: SettingsWindowController.QuitPlan, expected: NSApplication.TerminateReply) {
+        #expect(SettingsWindowController.terminateAnswer(for: plan) == expected)
+    }
 }

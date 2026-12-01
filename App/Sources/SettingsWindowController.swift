@@ -28,10 +28,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         }
     }
 
-    /// Replies waiting for the sheet to end; one sheet answers every quit asked while it is open.
     /// What is on the window when a quit asks.
     enum SheetOnWindow: Sendable { case none, unsavedQuestion, other }
 
+    /// What a quit does about the window: show the question, wait for the one that is open, or give up.
     enum QuitPlan: Sendable { case ask, join, refuse }
 
     /// No sheet: ask. Our own question: wait for its answer. Another sheet (Add Account, a confirmation): quitting
@@ -44,9 +44,19 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         }
     }
 
+    /// The answer `applicationShouldTerminate` returns, decided before it returns: a refusal cancels at once, a
+    /// question that is or comes makes AppKit wait for `reply(toApplicationShouldTerminate:)`.
+    nonisolated static func terminateAnswer(for plan: QuitPlan) -> NSApplication.TerminateReply {
+        switch plan {
+        case .ask, .join: .terminateLater
+        case .refuse: .terminateCancel
+        }
+    }
+
     /// The question this controller shows, while it is on the window.
     private var unsavedQuestion: NSAlert?
 
+    /// Replies waiting for the sheet to end; one sheet answers every quit asked while it is open.
     private var quitReplies: [@MainActor (Bool) -> Void] = []
 
     init(controller: AppController) {
@@ -103,7 +113,7 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 
     /// "Save": a refused draft keeps the window open on the refused account, and so does a typed token the
     /// keychain refused (the rest of the draft is applied then). A saved one closes it. Either applied draft
-    /// refreshes when the change affects what is fetched.
+    /// refreshes when the change affects what is fetched, which includes a token that was stored.
     @discardableResult
     private func save() -> Bool {
         let result = controller.saveSettings()
@@ -132,15 +142,11 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         }
     }
 
-    /// Quitting with unsaved settings: shows the window and the question, then tells `reply` whether the app may
-    /// quit. While our question is already open (from closing or from an earlier quit) no second one is shown; the
-    /// reply waits for its answer. While another sheet is open the reply is false at once.
-    func confirmBeforeQuitting(_ reply: @escaping @MainActor (Bool) -> Void) {
+    /// Quitting with unsaved settings, first half: brings the window to the front and says what the quit does
+    /// about it, without answering anything. A window that cannot be made refuses.
+    func planQuit() -> QuitPlan {
         if window?.isVisible != true { show() }
-        guard let window else {
-            reply(false)
-            return
-        }
+        guard let window else { return .refuse }
         NSApp.activate()
         window.makeKeyAndOrderFront(nil)
         let sheet: SheetOnWindow =
@@ -149,12 +155,20 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
             case let attached? where attached === unsavedQuestion?.window: .unsavedQuestion
             default: .other
             }
-        switch Self.quitPlan(sheet: sheet) {
+        return Self.quitPlan(sheet: sheet)
+    }
+
+    /// Second half, for a plan that was `ask` or `join`: `reply` is called with whether the app may quit, only
+    /// when the question ends and never before this method returns. While our question is open no second one is
+    /// shown. A `refuse` plan is not carried out: the delegate has already cancelled the quit.
+    func carryOutQuit(_ plan: QuitPlan, reply: @escaping @MainActor (Bool) -> Void) {
+        switch plan {
         case .refuse:
-            reply(false)
+            return
         case .join:
             quitReplies.append(reply)
         case .ask:
+            guard let window else { return }
             quitReplies.append(reply)
             askBeforeClosing(window)
         }

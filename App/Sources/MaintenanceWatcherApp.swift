@@ -50,14 +50,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Quitting with unsaved settings asks like closing the window does. Sparkle quits through here as well.
+    /// The answer is decided here: `.terminateCancel` for a refusal, `.terminateLater` only when the question's
+    /// answer will come, and `reply(toApplicationShouldTerminate:)` is called from that answer alone.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         guard let controller, let settingsWindow, controller.settingsCloseBehaviour == .ask else {
             return .terminateNow
         }
-        settingsWindow.confirmBeforeQuitting { mayQuit in
-            NSApp.reply(toApplicationShouldTerminate: mayQuit)
+        let plan = settingsWindow.planQuit()
+        let answer = SettingsWindowController.terminateAnswer(for: plan)
+        if answer == .terminateLater {
+            settingsWindow.carryOutQuit(plan) { mayQuit in
+                NSApp.reply(toApplicationShouldTerminate: mayQuit)
+            }
         }
-        return .terminateLater
+        return answer
     }
 
     func applicationWillTerminate(_ notification: Notification) {
