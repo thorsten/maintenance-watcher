@@ -246,7 +246,7 @@ enum L10n: String, CaseIterable, Sendable {
     case accountInvalidHost = "account.invalidHost"
     /// Enter the host name only, for example gitlab.example.com. A port or a path is not supported.
     case accountInvalidHostGitLab = "account.invalidHost.gitlab"
-    /// The platform or host changed: enter the token again.
+    /// The platform or host changed: save the settings, then enter the token again.
     case accountTokenNeeded = "account.tokenNeeded"
     /// This version cannot use an account of this platform. It is kept in the settings file.
     case accountUnknownPlatform = "account.unknownPlatform"

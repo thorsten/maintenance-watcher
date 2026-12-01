@@ -229,8 +229,12 @@ struct DisplayTextTests {
 
     @Test("the hint after a platform or host change is true for both")
     func tokenNeededText() {
-        #expect(english(.accountTokenNeeded) == "The platform or host changed: enter the token again.")
-        #expect(german(.accountTokenNeeded) == "Plattform oder Host wurden geändert: Token erneut eingeben.")
+        #expect(
+            english(.accountTokenNeeded)
+                == "The platform or host changed: save the settings, then enter the token again.")
+        #expect(
+            german(.accountTokenNeeded)
+                == "Plattform oder Host wurden geändert: Einstellungen sichern, dann Token erneut eingeben.")
     }
 
     @Test("the group header of a three-part path, with and without the host")

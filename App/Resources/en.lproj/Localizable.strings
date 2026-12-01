@@ -104,7 +104,7 @@
 "account.duplicate" = "This account exists already.";
 "account.invalidLogin" = "A login has letters, digits, hyphens and underscores only.";
 "account.invalidHost" = "This is not a host name.";
-"account.tokenNeeded" = "The platform or host changed: enter the token again.";
+"account.tokenNeeded" = "The platform or host changed: save the settings, then enter the token again.";
 "account.unknownPlatform" = "This version cannot use an account of this platform. It is kept in the settings file.";
 "scope.owners" = "Owners";
 "scope.owners.load" = "Load Owners";

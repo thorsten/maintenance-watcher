@@ -104,7 +104,7 @@
 "account.duplicate" = "Dieses Konto gibt es schon.";
 "account.invalidLogin" = "Ein Login besteht nur aus Buchstaben, Ziffern, Bindestrichen und Unterstrichen.";
 "account.invalidHost" = "Das ist kein Hostname.";
-"account.tokenNeeded" = "Plattform oder Host wurden geändert: Token erneut eingeben.";
+"account.tokenNeeded" = "Plattform oder Host wurden geändert: Einstellungen sichern, dann Token erneut eingeben.";
 "account.unknownPlatform" = "Diese Version kann ein Konto dieser Plattform nicht verwenden. Es bleibt in der Einstellungsdatei erhalten.";
 "scope.owners" = "Owner";
 "scope.owners.load" = "Owner laden";
