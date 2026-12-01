@@ -18,7 +18,7 @@ With one search per owner that asked for every field, a refresh of the owner's a
 2. **Details.** The core's origin rules run on those fields. Only pull requests that are dependency updates are fetched in full, by id, 25 per request.
 3. **Alerts.** The repositories of the updates are known after step one, so their alerts are read at the same time as the details.
 
-At most six requests of a kind run at the same time. A search page that fails on the way is tried once more with half the page size; a details request once more as it is. A pull request that is closed between the steps comes back as null and is left out.
+At most six requests of a kind run at the same time (since ADR 0020: six in all). A search page that fails on the way is tried once more with half the page size; a details request once more as it is. A pull request that is closed between the steps comes back as null and is left out.
 
 `OriginClassifier` got an entry point that takes author, head branch, labels and title, so that the adapter decides with the core's rules and not with its own.
 

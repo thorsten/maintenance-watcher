@@ -91,8 +91,9 @@ Mock mode keeps nothing: no settings file, keychain, cache or log is touched.
 The mock list has no replaced pull requests; these items need real data that follows [AGENT-CONVENTION.md](AGENT-CONVENTION.md), level 2.
 
 - [ ] An agent pull request whose status comment says `needs-attention` or `failed` shows the warning badge, and the menu bar glyph shows its attention state.
-- [ ] A bot pull request named in `supersedes` that is still open is not a row of its own; it appears under the expanded agent row, opens in the browser from there, and the counter does not include it.
-- [ ] A status comment written by another account than the pull request's author changes nothing.
+- [ ] A bot pull request named in `supersedes` of a `ready` agent pull request that is still open is not a row of its own; it appears under the expanded agent row, opens in the browser from there, and the counter does not include it.
+- [ ] A status comment written by another account than the pull request's author changes nothing. Neither does one on a pull request from a fork.
+- [ ] With `needs-attention` or `failed`, the pull requests named in `supersedes` stay rows of their own and count.
 - [ ] Run Diagnostics: "Agent status" says how many agent pull requests carry a status comment.
 
 ## Updates and release (only with a signed release)

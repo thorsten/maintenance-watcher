@@ -28,9 +28,9 @@ Also check the list itself: an active filter hides rows. The header then says "â
 
 An agent pull request shows the badge "Agent" but no summary, no warning and no folded pull requests. Run Diagnostics and read the line "Agent status".
 
-- "0 of 1 agent pull requests carry a status comment": no comment on the pull request fits [the agent convention](AGENT-CONVENTION.md). The usual causes: the comment was written by another account than the one that opened the pull request; it does not start with the marker; the JSON is invalid or has no `result`; it is not among the first 100 comments.
+- "0 of 1 agent pull requests carry a status comment": no comment on the pull request fits [the agent convention](AGENT-CONVENTION.md). The usual causes: the comment was written by another account than the one that opened the pull request; it does not start with the marker; the JSON is invalid or has no `result`; the pull request comes from a fork; it is not among the newest 100 comments.
 - "the comments of agent pull requests could not be read": the request failed. The next refresh tries again.
-- A pull request named in `supersedes` is still a row of its own: it is in another repository, or it is not from Dependabot or Renovate.
+- A pull request named in `supersedes` is still a row of its own: it is in another repository, it is not from Dependabot or Renovate, or the agent's result is not `ready`.
 
 ## The refresh is slow or less frequent
 

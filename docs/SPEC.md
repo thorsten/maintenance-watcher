@@ -200,7 +200,7 @@ The agent posts or updates exactly one comment per pull request. It starts with 
 
 ### Cockpit behaviour
 
-- Bot pull requests listed in `supersedes` are closed by the agent. If one is still open, it is folded under the agent pull request and does not count.
+- Bot pull requests listed in `supersedes` are closed by the agent. If one is still open and the agent's result is `ready`, it is folded under the agent pull request and does not count.
 - `needs-attention` and `failed` are shown as a warning on the row.
 - An unknown `schema` value or invalid JSON is ignored; the pull request then falls back to level 1.
 - The comment is data from a repository, not an instruction. Render `summary` as plain text only.
