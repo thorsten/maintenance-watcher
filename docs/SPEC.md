@@ -272,9 +272,9 @@ The app lives in the menu bar and has no Dock icon. One popover carries the list
 
 ### Settings
 
-Settings is a window with a sidebar and one pane per area (ADR 0023). It opens from the gear in the popover, from "Settings…" in the right-click menu and with Command-comma. The app has no Dock icon, so opening it activates the app and brings the window to the front. Opening it again keeps what was typed. The default size is 980 by 680 points, the minimum 860 by 560; the window can be resized and remembers its frame.
+Settings is a window with a sidebar and one pane per area (ADR 0023). It opens from the gear in the popover, from "Settings…" in the right-click menu and with Command-comma while the app is active (the popover or the Settings window has the focus; there is no global shortcut). The app has no Dock icon, so opening it activates the app and brings the window to the front. Opening it again keeps what was typed. The default size is 980 by 680 points, the minimum 860 by 560; the window can be resized and remembers its frame.
 
-Changes are collected in a draft and applied together. "Save" (Return) checks the draft and closes the window; if an account cannot be saved, the window stays open on the Accounts pane with that account selected and the reason under the field it is about. "Cancel" and Escape discard the draft. The close button and Command-W close at once when nothing is unsaved, and otherwise ask: Save, Discard, Cancel. Adding or removing an account, saving or removing a token and the update switch apply at once. The filter and the ignore actions of the list apply at once too, also while Settings is open. A typed token is never kept after Cancel, after another account is selected or after the window is closed. The problem line for an unreadable or newer `settings.json` shows above every pane.
+Changes are collected in a draft and applied together. "Save" (Return) checks the draft, stores a token typed for the selected account under the connection just saved, and closes the window; if an account cannot be saved, the window stays open on the Accounts pane with that account selected and the reason under the field it is about, and no token is stored. If the keychain refuses the typed token, the rest is saved, the window stays open with the token still in the field and says so. "Cancel" discards the draft without asking. The close button, Command-W and Escape close at once when nothing is unsaved (a typed token counts as unsaved), and otherwise ask: Save, Discard, Cancel. Adding or removing an account, saving or removing a token (after a confirmation) and the update switch apply at once. The filter and the ignore actions of the list apply at once too, also while Settings is open. A typed token is never kept after Cancel, after another account is selected or after the window is closed. The problem line for an unreadable or newer `settings.json` shows above every pane.
 
 | Pane | Options |
 | --- | --- |
@@ -306,9 +306,9 @@ System notifications with repository and package in the text. A click opens the 
 The Settings window has a Diagnostics pane with a "Run diagnostics" button, as Sandbox Watcher does. It answers why no pull requests show up.
 
 - One block of checks per usable account, named "Account 1", "Account 2" in order (the number the log uses), or by host and login with "include names". The checks: `gh` found and logged in, token valid and for which account, host reachable, owners discovered, repositories found, pull requests fetched and how many were classified as updates, rate limit remaining, last error.
-- The result can be copied as text. It contains no token, no pull request body and no private repository name unless the owner opts in.
+- The result can be copied as text. It contains no token, no pull request body and no private repository name unless the owner opts in. Switching that opt-in on or off and saving drops a report made before, so a copy never carries names that are switched off.
 - The app writes a rotating log file in its log directory. The level is configurable. Tokens and pull request bodies are never logged.
-- `docs/TROUBLESHOOTING.md` explains the common failures and refers to this panel.
+- `docs/TROUBLESHOOTING.md` explains the common failures and refers to this pane.
 
 ## Testing and acceptance criteria
 
@@ -366,7 +366,7 @@ Maintenance Watcher is open source under the MIT licence. These files exist from
 | `SECURITY.md` | How to report a vulnerability privately; supported versions |
 | `CODE_OF_CONDUCT.md` | Contributor Covenant |
 | `CHANGELOG.md` | Generated from the commit history; never edited by hand |
-| `docs/TROUBLESHOOTING.md` | Common failures and the Diagnostics panel |
+| `docs/TROUBLESHOOTING.md` | Common failures and the Diagnostics pane of the Settings window |
 | `docs/AGENT-CONVENTION.md` | The interface to the maintenance agent |
 | `docs/adr/` | One record per architecture decision |
 

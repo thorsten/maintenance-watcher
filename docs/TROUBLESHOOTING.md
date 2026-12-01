@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Start with the Diagnostics panel: open Settings (the gear in the popover, "Settings…" in the right-click menu, or Command-comma), select **Diagnostics** in the sidebar and choose **Run Diagnostics**. Each check says pass or fail and one line why. **Copy as Text** copies the result; it contains no token and no pull request text, and it names owners and repositories only when "Include owner and repository names" is switched on and applied with Save.
+Start with the Diagnostics pane of the Settings window: open Settings (the gear in the popover, "Settings…" in the right-click menu, or Command-comma while the app is active), select **Diagnostics** in the sidebar and choose **Run Diagnostics**. Each check says pass or fail and one line why. **Copy as Text** copies the result; it contains no token and no pull request text, and it names owners and repositories only when "Include owner and repository names" is switched on and applied with Save.
 
 Each account has its own block in Diagnostics, headed "Account 1", "Account 2" and so on. The number counts the accounts in use, in order, and is the same as `account=N` in the log. Switch on "Include owner and repository names" to see host and login instead.
 

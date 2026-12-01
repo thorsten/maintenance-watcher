@@ -65,15 +65,20 @@ Mock mode keeps nothing: no settings file, keychain, cache or log is touched.
 - [ ] The menus Type, CI and Origin each narrow the list and show how many values are on, for example "CI (2)". "Security only" leaves one row. Clear resets everything.
 - [ ] A filter that matches nothing shows "No update matches the filter."
 - [ ] A right click on a single-package row offers "Ignore Repository" and "Ignore Package …"; on a grouped row only "Ignore Repository". Choosing one removes the rows and lowers the counter.
-- [ ] The gear, "Settings…" in the right-click menu and Cmd+Comma each open the Settings window (not a panel in the popover), and the popover closes. The popover shows the list only.
-- [ ] Command-comma works with the app running and no Dock icon, also when the popover is closed and another app is in front.
+- [ ] The gear and "Settings…" in the right-click menu each open the Settings window (not a panel in the popover), and the popover closes. The popover shows the list only.
+- [ ] Command-comma is no global shortcut: it works only while the app is active. With the popover open and focused it is the gear's shortcut: the Settings window opens and the popover closes. With the Settings window in front and another pane selected, it keeps the window and its draft. With another app in front and the popover closed, it does nothing for this app.
 - [ ] Open Settings from another app (for example Finder in front): the window comes to the front and has the focus.
 - [ ] Open Settings, type something into the Agent pane's label, close nothing, and open Settings again by the gear: the same window comes to the front and the typed text is still there.
-- [ ] Cancel discards a change: change the label in the Agent pane, choose Cancel, open Settings again. The old label is back. Escape does the same. Escape also works while the cursor is in a multi-line field (Accounts > Scope > Extra repositories).
+- [ ] Cancel discards a change without asking: change the label in the Agent pane, choose Cancel, open Settings again. The old label is back.
+- [ ] Escape takes the way of the close button: with a change, it asks "Save the changes to the settings?" with Save, Discard and Cancel; without a change, it closes at once. It also works while the cursor is in a multi-line field (Accounts > Scope > Extra repositories). While the Add Account sheet or a confirmation is shown, Escape closes only that sheet.
 - [ ] Close with unsaved changes (change something, then use the close button, and Command-W in a second run): a sheet asks "Save the changes to the settings?" with Save, Discard and Cancel. Save saves and closes. Discard closes and the change is gone. Cancel keeps the window open with the change still there. Command-W also works with Caps Lock on.
 - [ ] Close without any change (close button, Command-W): no question.
 - [ ] Save with a duplicate account (same platform, host and login as another one, edited in the form): the window stays open on the Accounts pane, that account is selected, and the refusal shows under the field it is about. Fix it and Save works.
 - [ ] Type a token into the Accounts pane without saving it, choose Cancel, and open Settings again: the token field is empty. The same after selecting another account.
+- [ ] Paste a token into the Accounts pane and press Return: the token is stored ("A token is stored in the keychain."), and the window closes.
+- [ ] Paste a token into the Accounts pane and press Escape: the question "Save the changes to the settings?" appears.
+- [ ] Type a second line into a list editor (Accounts > Scope > Extra repositories, or Refresh > Hidden): the line break stays while typing. Each list editor shows about eight lines, also in a large window.
+- [ ] Try to drag the divider between the sidebar and the pane fully to the left: the sidebar stays.
 - [ ] The selected row of the sidebar is readable in light and dark.
 - [ ] Make the window as small as it goes (860 by 560) and as large as the screen, in English and in German: nothing is cut off, the Accounts form and the lists stay usable, the buttons Cancel and Save stay visible.
 - [ ] Move and resize the window, quit the app and start it again: the window opens with the same frame.
@@ -87,7 +92,7 @@ Mock mode keeps nothing: no settings file, keychain, cache or log is touched.
 - [ ] After changing a setting, `~/Library/Application Support/info.rinne.maintenance-watcher/settings.json` exists, has `"schema_version" : 2` and contains no token.
 - [ ] Add a key by hand to that file, change a setting in the Settings window and save, and check that the key is still there.
 - [ ] Write `{` into the file and start the app: one line says the file cannot be read, the app works on defaults, and the file is unchanged after changing a setting.
-- [ ] Settings window > Accounts: save a token. "A token is stored in the keychain." appears, the field is empty again, and Keychain Access shows an entry for the account. Remove Token deletes it.
+- [ ] Settings window > Accounts: save a token. "A token is stored in the keychain." appears, the field is empty again, and Keychain Access shows an entry for the account. Remove Token first asks "Remove the stored token of <account>?"; Cancel keeps the token, Remove Token deletes it.
 - [ ] With "Own token only" and no token stored, a refresh says "Not signed in …".
 - [ ] Settings window > Accounts > Connection > Test Connection shows "Connected as <your login>".
 - [ ] Settings window > Accounts > Scope > Load Owners lists your account and organisations. Switch one off, Save: its repositories are gone after the refresh.
