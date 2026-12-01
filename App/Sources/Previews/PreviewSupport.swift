@@ -26,9 +26,10 @@ struct PreviewCache: ListCaching {
 
 /// A token store that forgets: nothing is ever kept.
 struct NoTokenStore: TokenStoring {
-    func token(host: String) -> String? { nil }
-    func save(_ token: String, host: String) -> Bool { false }
-    func delete(host: String) -> Bool { true }
+    func token(for key: TokenKey) -> String? { nil }
+    func hasToken(for key: TokenKey) -> Bool { false }
+    func save(_ token: String, for key: TokenKey) -> Bool { false }
+    func delete(account: AccountID) -> Bool { true }
 }
 
 extension AppController {

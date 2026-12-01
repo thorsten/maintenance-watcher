@@ -162,12 +162,12 @@ struct AppControllerTests {
         controller.update { $0.refresh.intervalMinutes = 7 }
 
         #expect(controller.hasToken)
-        #expect(tokens.token(host: "github.com") == "placeholder-token-for-test")
+        #expect(tokens.token(for: TokenKey(controller.settings.primaryAccount)) == "placeholder-token-for-test")
         #expect(!(try String(contentsOf: store.fileURL, encoding: .utf8)).contains("placeholder-token-for-test"))
 
         controller.removeToken()
         #expect(!controller.hasToken)
-        #expect(tokens.token(host: "github.com") == nil)
+        #expect(tokens.token(for: TokenKey(controller.settings.primaryAccount)) == nil)
     }
 
     @Test("a token belongs to the host it was saved for")

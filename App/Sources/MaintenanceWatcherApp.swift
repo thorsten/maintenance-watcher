@@ -59,7 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             makeAdapter: { settings, resolver in
                 let host = settings.primaryAccount.host
                 return GitHubAdapter(
-                    host: host, tokenProvider: { try await resolver.token(host: host) },
+                    host: host, tokenProvider: { try await resolver.token() },
                     rules: settings.classificationRules, session: session
                 )
             },

@@ -79,11 +79,12 @@ struct DiagnosticsTests {
         lastError: AdapterError? = nil,
         strings: Strings = .english
     ) async -> DiagnosticsReport {
+        var account = AppSettings.Account.default
+        account.credentialSource = source
         let store = MemoryTokenStore()
-        if ownToken { store.save(secret, host: "github.com") }
+        if ownToken { store.save(secret, for: TokenKey(account)) }
         let runner = DiagnosticsRunner(
-            host: "github.com", credentialSource: source, cli: cli,
-            resolver: CredentialResolver(source: source, cli: cli, store: store),
+            resolver: CredentialResolver(account: account, cli: cli, store: store),
             adapter: adapter, scope: .default, ignoreList: ignoreList, includeNames: includeNames,
             settingsProblem: problem, lastError: lastError, strings: strings
         )

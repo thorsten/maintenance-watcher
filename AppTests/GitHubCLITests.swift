@@ -75,4 +75,51 @@ struct GitHubCLITests {
         #expect(await authError(GitHubCLI(locations: [path]), host: host))
         #expect(!FileManager.default.fileExists(atPath: marker))
     }
+
+    @Test("without a login gh is asked for the host's active account")
+    func withoutLogin() {
+        #expect(GitHubCLI.arguments(host: "github.com", login: "") == ["auth", "token", "--hostname", "github.com"])
+        #expect(GitHubCLI.arguments(host: "github.com", login: "  ") == ["auth", "token", "--hostname", "github.com"])
+    }
+
+    @Test("with a login gh is asked for that account")
+    func withLogin() {
+        #expect(
+            GitHubCLI.arguments(host: "github.com", login: "octo_corp")
+                == ["auth", "token", "--hostname", "github.com", "--user", "octo_corp"]
+        )
+    }
+
+    @Test(
+        "a login that could be read as an option is never passed on",
+        arguments: ["-u", "--hostname=x", "a b", "a;b", "_a", String(repeating: "a", count: 101)])
+    func invalidLogin(_ login: String) {
+        #expect(GitHubCLI.arguments(host: "github.com", login: login) == nil)
+        #expect(!GitHubCLI.isValidLogin(login))
+    }
+
+    @Test("logins of managed accounts are valid", arguments: ["octo-cat", "octo_corp", "0x"])
+    func validLogin(_ login: String) {
+        #expect(GitHubCLI.isValidLogin(login))
+    }
+
+    @Test("an invalid login is treated as not logged in")
+    func invalidLoginIsNotLoggedIn() async throws {
+        let marker = directory.appendingPathComponent("was-called").path
+        let path = try script("gh", "touch '\(marker)'; echo token")
+
+        await #expect(throws: AdapterError.auth) {
+            try await GitHubCLI(locations: [path]).token(host: "github.com", login: "-u")
+        }
+        #expect(!FileManager.default.fileExists(atPath: marker))
+    }
+
+    @Test("the login reaches gh after the host")
+    func passesLogin() async throws {
+        let path = try script("gh", #"echo "$*""#)
+
+        let output = try await GitHubCLI(locations: [path]).token(host: "github.com", login: "octo_corp")
+
+        #expect(output == "auth token --hostname github.com --user octo_corp")
+    }
 }

@@ -2,33 +2,94 @@ import Foundation
 import MaintenanceCore
 import Security
 
-/// Keeps the owner's own token. The only implementation that persists is the system keychain; the token
-/// never goes into `settings.json`, a log or an error.
+/// What a token belongs to. A token is handed out only for the platform and host it was saved for.
+struct TokenKey: Hashable, Sendable {
+    var account: AccountID
+    var platform: String
+    /// Compared without case.
+    var host: String
+
+    init(_ account: AppSettings.Account) {
+        self.account = account.id
+        platform = account.platform
+        host = account.host
+    }
+
+    static func == (lhs: TokenKey, rhs: TokenKey) -> Bool {
+        lhs.account == rhs.account && lhs.platform == rhs.platform && lhs.host.lowercased() == rhs.host.lowercased()
+    }
+
+    func hash(into hasher: inout Hasher) {
+        hasher.combine(account)
+        hasher.combine(platform)
+        hasher.combine(host.lowercased())
+    }
+}
+
+/// Keeps the owner's own tokens, one per account. The only implementation that persists is the system
+/// keychain; a token never goes into `settings.json`, a log or an error.
 protocol TokenStoring: Sendable {
-    func token(host: String) -> String?
-    func hasToken(host: String) -> Bool
-    @discardableResult func save(_ token: String, host: String) -> Bool
-    @discardableResult func delete(host: String) -> Bool
+    func token(for key: TokenKey) -> String?
+    func hasToken(for key: TokenKey) -> Bool
+    @discardableResult func save(_ token: String, for key: TokenKey) -> Bool
+    /// Removes every token of the account, whatever host it was saved for.
+    @discardableResult func delete(account: AccountID) -> Bool
 }
 
-extension TokenStoring {
-    func hasToken(host: String) -> Bool { token(host: host) != nil }
+/// How tokens are named in the keychain: `<id>|<platform>|<host lowercased>`, each part with `%` and `|`
+/// escaped, so that no account can name another account's entry. The single-account versions named the
+/// entry after the host only; such an entry contains no `|` and belongs to the account `primary`.
+enum TokenLayout {
+    private static let separator = "|"
+
+    /// The name of the key's entry.
+    static func attribute(for key: TokenKey) -> String {
+        [key.account.rawValue, key.platform, key.host.lowercased()].map(escaped).joined(separator: separator)
+    }
+
+    /// The name of the old entry the key may fall back to: only for the account `primary`, only for the
+    /// host the entry is named after. Nil when there is no such fallback.
+    static func legacyAttribute(for key: TokenKey) -> String? {
+        let host = key.host.lowercased()
+        guard key.account == .primary, !host.isEmpty, !host.contains(separator) else { return nil }
+        return host
+    }
+
+    /// True when the entry is one of the account's, whatever platform and host it was saved for.
+    static func belongs(_ attribute: String, to account: AccountID) -> Bool {
+        attribute.hasPrefix(escaped(account.rawValue) + separator)
+    }
+
+    /// True for an entry in the layout of the single-account versions.
+    static func isLegacy(_ attribute: String) -> Bool {
+        !attribute.contains(separator)
+    }
+
+    /// True when removing the account's tokens removes this entry: the account's own, and for `primary` also
+    /// every old entry, so that no later account can inherit one.
+    static func isRemoved(_ attribute: String, deleting account: AccountID) -> Bool {
+        belongs(attribute, to: account) || (account == .primary && isLegacy(attribute))
+    }
+
+    private static func escaped(_ part: String) -> String {
+        part.replacingOccurrences(of: "%", with: "%25").replacingOccurrences(of: separator, with: "%7C")
+    }
 }
 
-/// One generic password per host in the login keychain.
+/// One generic password per account in the login keychain, named by `TokenLayout`.
 struct KeychainTokenStore: TokenStoring {
     var service = "info.rinne.maintenance-watcher.token"
 
-    private func query(host: String) -> [String: Any] {
+    private func query(_ attribute: String) -> [String: Any] {
         [
             kSecClass as String: kSecClassGenericPassword,
             kSecAttrService as String: service,
-            kSecAttrAccount as String: host.lowercased(),
+            kSecAttrAccount as String: attribute,
         ]
     }
 
-    func token(host: String) -> String? {
-        var query = query(host: host)
+    private func read(_ attribute: String) -> String? {
+        var query = query(attribute)
         query[kSecReturnData as String] = true
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         var item: CFTypeRef?
@@ -38,51 +99,89 @@ struct KeychainTokenStore: TokenStoring {
         return token
     }
 
-    func hasToken(host: String) -> Bool {
-        var query = query(host: host)
+    private func exists(_ attribute: String) -> Bool {
+        var query = query(attribute)
         query[kSecMatchLimit as String] = kSecMatchLimitOne
         return SecItemCopyMatching(query as CFDictionary, nil) == errSecSuccess
     }
 
-    func save(_ token: String, host: String) -> Bool {
+    /// The names of every entry of the service. Only names are read, never a token.
+    private func attributes() -> [String] {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecReturnAttributes as String: true,
+            kSecMatchLimit as String: kSecMatchLimitAll,
+        ]
+        var items: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &items) == errSecSuccess,
+            let list = items as? [[String: Any]]
+        else { return [] }
+        return list.compactMap { $0[kSecAttrAccount as String] as? String }
+    }
+
+    /// Removes the matching entries; true when none is left.
+    private func remove(where matches: (String) -> Bool) -> Bool {
+        attributes().filter(matches).allSatisfy { attribute in
+            let status = SecItemDelete(query(attribute) as CFDictionary)
+            return status == errSecSuccess || status == errSecItemNotFound
+        }
+    }
+
+    func token(for key: TokenKey) -> String? {
+        if let token = read(TokenLayout.attribute(for: key)) { return token }
+        guard let legacy = TokenLayout.legacyAttribute(for: key), let token = read(legacy) else { return nil }
+        // Taken over into the current layout; the old entry stays until the token is removed.
+        save(token, for: key)
+        return token
+    }
+
+    func hasToken(for key: TokenKey) -> Bool {
+        exists(TokenLayout.attribute(for: key)) || TokenLayout.legacyAttribute(for: key).map(exists) == true
+    }
+
+    @discardableResult
+    func save(_ token: String, for key: TokenKey) -> Bool {
         let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let data = trimmed.data(using: .utf8) else { return false }
-        SecItemDelete(query(host: host) as CFDictionary)
-        var attributes = query(host: host)
+        _ = remove { TokenLayout.belongs($0, to: key.account) }
+        var attributes = query(TokenLayout.attribute(for: key))
         attributes[kSecValueData as String] = data
-        attributes[kSecAttrLabel as String] = "Maintenance Watcher token (\(host))"
+        attributes[kSecAttrLabel as String] = "Maintenance Watcher token (\(key.host.lowercased()))"
         return SecItemAdd(attributes as CFDictionary, nil) == errSecSuccess
     }
 
-    func delete(host: String) -> Bool {
-        let status = SecItemDelete(query(host: host) as CFDictionary)
-        return status == errSecSuccess || status == errSecItemNotFound
+    @discardableResult
+    func delete(account: AccountID) -> Bool {
+        remove { TokenLayout.isRemoved($0, deleting: account) }
     }
 }
 
-/// Finds the token for a request: the GitHub CLI first, then the own token; or only the own token.
+/// Finds the token for one account: the GitHub CLI first, then the own token; or only the own token.
 struct CredentialResolver: Sendable {
     enum Origin: Equatable {
         case githubCLI
         case ownToken
     }
 
-    var source: AppSettings.CredentialSource
+    var account: AppSettings.Account
     var cli: GitHubCLI
     var store: any TokenStoring
 
     /// The token and where it came from. Throws `AdapterError.auth` when no source has one.
-    func resolve(host: String) async throws -> (token: String, origin: Origin) {
-        if source == .automatic, let token = try? await cli.token(host: host) {
+    func resolve() async throws -> (token: String, origin: Origin) {
+        if account.credentialSource == .automatic,
+            let token = try? await cli.token(host: account.host, login: account.login)
+        {
             return (token, .githubCLI)
         }
-        if let token = store.token(host: host) {
+        if let token = store.token(for: TokenKey(account)) {
             return (token, .ownToken)
         }
         throw AdapterError.auth
     }
 
-    func token(host: String) async throws -> String {
-        try await resolve(host: host).token
+    func token() async throws -> String {
+        try await resolve().token
     }
 }

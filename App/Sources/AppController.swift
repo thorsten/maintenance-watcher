@@ -80,10 +80,10 @@ final class AppController {
         if let problem = loaded.problem {
             dependencies.logger.log(.settingsProblem(problem))
         }
-        let resolver = AppController.resolver(for: loaded.settings, dependencies: dependencies)
+        let resolver = AppController.resolver(for: loaded.settings.primaryAccount, dependencies: dependencies)
         model = makeModel(dependencies.makeAdapter(loaded.settings, resolver), loaded.settings)
         showsFilter = !loaded.settings.filters.isEmpty
-        hasToken = dependencies.tokenStore.hasToken(host: loaded.settings.primaryAccount.host)
+        hasToken = dependencies.tokenStore.hasToken(for: TokenKey(loaded.settings.primaryAccount))
         configureModel(adapterChanged: false)
         dependencies.applyTheme(settings.general.theme)
         dependencies.setLogLevel(settings.general.logLevel)
@@ -92,17 +92,19 @@ final class AppController {
 
     var strings: Strings { model.strings }
 
-    private static func resolver(for settings: AppSettings, dependencies: Dependencies) -> CredentialResolver {
-        CredentialResolver(
-            source: settings.primaryAccount.credentialSource,
-            cli: GitHubCLI(customPath: settings.primaryAccount.ghPath),
-            store: dependencies.tokenStore
-        )
+    /// The resolver of one account: its own `gh` path and login, its own token.
+    private static func resolver(
+        for account: AppSettings.Account, dependencies: Dependencies
+    ) -> CredentialResolver {
+        CredentialResolver(account: account, cli: GitHubCLI(customPath: account.ghPath), store: dependencies.tokenStore)
     }
 
+    /// TRANSITIONAL until the controller handles every account: the resolver of the first account.
     private var resolver: CredentialResolver {
-        AppController.resolver(for: settings, dependencies: dependencies)
+        AppController.resolver(for: settings.primaryAccount, dependencies: dependencies)
     }
+
+    private var tokenKey: TokenKey { TokenKey(settings.primaryAccount) }
 
     // MARK: Changing settings
 
@@ -137,7 +139,7 @@ final class AppController {
         if new.primaryAccount.connection != old.primaryAccount.connection {
             connection = nil
             owners = []
-            hasToken = dependencies.tokenStore.hasToken(host: new.primaryAccount.host)
+            hasToken = dependencies.tokenStore.hasToken(for: tokenKey)
         }
         return fetchChanged
     }
@@ -192,15 +194,15 @@ final class AppController {
 
     /// Stores the token in the keychain. It is not kept anywhere else.
     func saveToken(_ token: String) {
-        let saved = dependencies.tokenStore.save(token, host: settings.primaryAccount.host)
+        let saved = dependencies.tokenStore.save(token, for: tokenKey)
         tokenSaveFailed = !saved
-        hasToken = dependencies.tokenStore.hasToken(host: settings.primaryAccount.host)
+        hasToken = dependencies.tokenStore.hasToken(for: tokenKey)
         connection = nil
     }
 
     func removeToken() {
-        dependencies.tokenStore.delete(host: settings.primaryAccount.host)
-        hasToken = dependencies.tokenStore.hasToken(host: settings.primaryAccount.host)
+        dependencies.tokenStore.delete(account: settings.primaryAccount.id)
+        hasToken = dependencies.tokenStore.hasToken(for: tokenKey)
         tokenSaveFailed = false
         connection = nil
     }
@@ -246,9 +248,6 @@ final class AppController {
         defer { isRunningDiagnostics = false }
         dependencies.logger.log(.diagnosticsRun)
         let runner = DiagnosticsRunner(
-            host: settings.primaryAccount.host,
-            credentialSource: settings.primaryAccount.credentialSource,
-            cli: GitHubCLI(customPath: settings.primaryAccount.ghPath),
             resolver: resolver,
             adapter: model.adapter,
             scope: settings.primaryAccount.adapterScope,

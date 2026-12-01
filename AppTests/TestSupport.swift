@@ -101,3 +101,55 @@ final class RecordingLogger: EventLogging, @unchecked Sendable {
     var events: [LogEvent] { lock.withLock { recorded } }
     func log(_ event: LogEvent) { lock.withLock { recorded.append(event) } }
 }
+
+/// A token store in memory that follows the keychain's layout through `TokenLayout`. The real keychain is
+/// never touched by a test.
+final class MemoryTokenStore: TokenStoring, @unchecked Sendable {
+    private let lock = NSLock()
+    /// Token by account attribute, as the keychain would hold them.
+    private var items: [String: String] = [:]
+
+    var isEmpty: Bool { lock.withLock { items.isEmpty } }
+
+    /// Writes an entry in the layout of the single-account versions: named after the host only.
+    func seedLegacy(_ token: String, host: String) {
+        lock.withLock { items[host.lowercased()] = token }
+    }
+
+    /// The entry in the current layout, without the fallback to the old one.
+    func storedToken(for key: TokenKey) -> String? {
+        lock.withLock { items[TokenLayout.attribute(for: key)] }
+    }
+
+    func token(for key: TokenKey) -> String? {
+        if let token = storedToken(for: key) { return token }
+        guard let legacy = TokenLayout.legacyAttribute(for: key),
+            let token = lock.withLock({ items[legacy] })
+        else { return nil }
+        save(token, for: key)
+        return token
+    }
+
+    func hasToken(for key: TokenKey) -> Bool {
+        lock.withLock {
+            items[TokenLayout.attribute(for: key)] != nil
+                || TokenLayout.legacyAttribute(for: key).map { items[$0] != nil } == true
+        }
+    }
+
+    @discardableResult
+    func save(_ token: String, for key: TokenKey) -> Bool {
+        guard !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        lock.withLock {
+            items = items.filter { !TokenLayout.belongs($0.key, to: key.account) }
+            items[TokenLayout.attribute(for: key)] = token
+        }
+        return true
+    }
+
+    @discardableResult
+    func delete(account: AccountID) -> Bool {
+        lock.withLock { items = items.filter { !TokenLayout.isRemoved($0.key, deleting: account) } }
+        return true
+    }
+}

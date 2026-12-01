@@ -4,26 +4,6 @@ import Testing
 
 @testable import MaintenanceWatcher
 
-/// A token store in memory. The real keychain is never touched by a test.
-final class MemoryTokenStore: TokenStoring, @unchecked Sendable {
-    private let lock = NSLock()
-    private var tokens: [String: String] = [:]
-
-    func token(host: String) -> String? { lock.withLock { tokens[host.lowercased()] } }
-
-    @discardableResult
-    func save(_ token: String, host: String) -> Bool {
-        lock.withLock { tokens[host.lowercased()] = token }
-        return true
-    }
-
-    @discardableResult
-    func delete(host: String) -> Bool {
-        lock.withLock { tokens[host.lowercased()] = nil }
-        return true
-    }
-}
-
 @Suite("Credential sources")
 struct CredentialTests {
     private let directory: URL
@@ -35,24 +15,44 @@ struct CredentialTests {
 
     /// A stand-in for `gh` that prints a placeholder, or fails.
     private func cli(loggedIn: Bool) throws -> GitHubCLI {
-        let url = directory.appendingPathComponent(loggedIn ? "gh-in" : "gh-out")
-        try "#!/bin/sh\n\(loggedIn ? "echo placeholder-from-cli" : "exit 1")\n".write(
-            to: url, atomically: true, encoding: .utf8)
+        try cli(body: loggedIn ? "echo placeholder-from-cli" : "exit 1", name: loggedIn ? "gh-in" : "gh-out")
+    }
+
+    private func cli(body: String, name: String) throws -> GitHubCLI {
+        let url = directory.appendingPathComponent(name)
+        try "#!/bin/sh\n\(body)\n".write(to: url, atomically: true, encoding: .utf8)
         try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
         return GitHubCLI(locations: [url.path])
     }
 
+    private func account(
+        _ id: String = "primary", host: String = "github.com", login: String = "",
+        source: AppSettings.CredentialSource = .automatic
+    ) -> AppSettings.Account {
+        var account = AppSettings.Account(id: AccountID(id))
+        account.host = host
+        account.login = login
+        account.credentialSource = source
+        return account
+    }
+
+    private func key(_ id: String = "primary", host: String = "github.com") -> TokenKey {
+        TokenKey(account(id, host: host))
+    }
+
     private func store(_ token: String? = "placeholder-own-token") -> MemoryTokenStore {
         let store = MemoryTokenStore()
-        if let token { store.save(token, host: "github.com") }
+        if let token { store.save(token, for: key()) }
         return store
     }
 
+    // MARK: Resolver
+
     @Test("automatic: the GitHub CLI comes first")
     func cliFirst() async throws {
-        let resolver = CredentialResolver(source: .automatic, cli: try cli(loggedIn: true), store: store())
+        let resolver = CredentialResolver(account: account(), cli: try cli(loggedIn: true), store: store())
 
-        let resolved = try await resolver.resolve(host: "github.com")
+        let resolved = try await resolver.resolve()
 
         #expect(resolved.token == "placeholder-from-cli")
         #expect(resolved.origin == .githubCLI)
@@ -60,35 +60,142 @@ struct CredentialTests {
 
     @Test("automatic: the own token is used when the CLI has none")
     func fallsBackToOwnToken() async throws {
-        let resolver = CredentialResolver(source: .automatic, cli: try cli(loggedIn: false), store: store())
+        let resolver = CredentialResolver(account: account(), cli: try cli(loggedIn: false), store: store())
 
-        let resolved = try await resolver.resolve(host: "github.com")
+        let resolved = try await resolver.resolve()
 
         #expect(resolved.token == "placeholder-own-token")
         #expect(resolved.origin == .ownToken)
     }
 
-    @Test("own token only: the CLI is not asked")
-    func ownTokenOnly() async throws {
-        let resolver = CredentialResolver(source: .token, cli: try cli(loggedIn: true), store: store())
-
-        #expect(try await resolver.resolve(host: "github.com").origin == .ownToken)
-    }
-
     @Test("no source has a token: an auth error")
     func nothing() async throws {
-        let automatic = CredentialResolver(source: .automatic, cli: try cli(loggedIn: false), store: store(nil))
-        let ownOnly = CredentialResolver(source: .token, cli: try cli(loggedIn: true), store: store(nil))
+        let automatic = CredentialResolver(account: account(), cli: try cli(loggedIn: false), store: store(nil))
+        let ownOnly = CredentialResolver(
+            account: account(source: .token), cli: try cli(loggedIn: true), store: store(nil)
+        )
 
-        await #expect(throws: AdapterError.auth) { try await automatic.token(host: "github.com") }
-        await #expect(throws: AdapterError.auth) { try await ownOnly.token(host: "github.com") }
+        await #expect(throws: AdapterError.auth) { try await automatic.token() }
+        await #expect(throws: AdapterError.auth) { try await ownOnly.token() }
     }
 
-    @Test("a token belongs to one host")
-    func perHost() async throws {
-        let resolver = CredentialResolver(source: .token, cli: GitHubCLI(locations: []), store: store())
+    @Test("the resolver asks the CLI for the account's login")
+    func resolverUsesLogin() async throws {
+        let marker = directory.appendingPathComponent("was-called").path
+        let echoing = try cli(body: #"touch '\#(marker)'; echo "placeholder for: $*""#, name: "gh-echo")
 
-        #expect(try await resolver.token(host: "GitHub.com") == "placeholder-own-token")
-        await #expect(throws: AdapterError.auth) { try await resolver.token(host: "github.example.com") }
+        let ownOnly = CredentialResolver(account: account(source: .token), cli: echoing, store: store())
+        #expect(try await ownOnly.resolve().origin == .ownToken)
+        #expect(!FileManager.default.fileExists(atPath: marker))
+
+        let automatic = CredentialResolver(account: account(login: "octo_corp"), cli: echoing, store: store(nil))
+        #expect(try await automatic.token() == "placeholder for: auth token --hostname github.com --user octo_corp")
+    }
+
+    @Test("the resolver hands out the own token only for the account's host")
+    func resolverPerHost() async throws {
+        let tokens = store()
+        let saved = CredentialResolver(
+            account: account(host: "GitHub.com", source: .token), cli: GitHubCLI(locations: []), store: tokens
+        )
+        let other = CredentialResolver(
+            account: account(host: "github.example.com", source: .token), cli: GitHubCLI(locations: []),
+            store: tokens
+        )
+
+        #expect(try await saved.token() == "placeholder-own-token")
+        await #expect(throws: AdapterError.auth) { try await other.token() }
+    }
+
+    // MARK: Store
+
+    @Test("a token is handed out only for the host it was saved for")
+    func onlyForHost() {
+        let tokens = MemoryTokenStore()
+        tokens.save("placeholder-token-alpha", for: key("alpha"))
+
+        #expect(tokens.token(for: key("alpha", host: "evil.example.com")) == nil)
+        #expect(!tokens.hasToken(for: key("alpha", host: "evil.example.com")))
+        #expect(tokens.token(for: key("alpha", host: "GitHub.com")) == "placeholder-token-alpha")
+        #expect(tokens.hasToken(for: key("alpha", host: "GitHub.com")))
+    }
+
+    @Test("saving for a new host forgets the token of the old one")
+    func newHostForgetsOld() {
+        let tokens = MemoryTokenStore()
+        tokens.save("placeholder-token-one", for: key("alpha", host: "github.com"))
+        tokens.save("placeholder-token-two", for: key("alpha", host: "ghe.example.com"))
+
+        #expect(tokens.token(for: key("alpha", host: "github.com")) == nil)
+        #expect(tokens.token(for: key("alpha", host: "ghe.example.com")) == "placeholder-token-two")
+    }
+
+    @Test("two accounts on one host have their own tokens")
+    func twoAccountsOneHost() {
+        let tokens = MemoryTokenStore()
+        tokens.save("placeholder-token-alpha", for: key("alpha"))
+        tokens.save("placeholder-token-beta", for: key("beta"))
+
+        #expect(tokens.token(for: key("alpha")) == "placeholder-token-alpha")
+        #expect(tokens.token(for: key("beta")) == "placeholder-token-beta")
+
+        tokens.delete(account: AccountID("alpha"))
+
+        #expect(tokens.token(for: key("alpha")) == nil)
+        #expect(tokens.token(for: key("beta")) == "placeholder-token-beta")
+    }
+
+    @Test("an account id that looks like a layout cannot reach another account's token")
+    func separatorInId() {
+        let tokens = MemoryTokenStore()
+        var tricky = account("alpha|github")
+        tricky.platform = "github.com"
+        tokens.save("placeholder-token-alpha", for: key("alpha", host: "github.com|github.com"))
+
+        #expect(tokens.token(for: TokenKey(tricky)) == nil)
+        tokens.delete(account: AccountID("alpha|github"))
+        #expect(tokens.token(for: key("alpha", host: "github.com|github.com")) == "placeholder-token-alpha")
+    }
+
+    @Test("the primary account finds the old entry and takes it over")
+    func legacyTakeOver() {
+        let tokens = MemoryTokenStore()
+        tokens.seedLegacy("placeholder-legacy-token", host: "github.com")
+
+        #expect(tokens.hasToken(for: key()))
+        #expect(tokens.token(for: key()) == "placeholder-legacy-token")
+        #expect(tokens.storedToken(for: key()) == "placeholder-legacy-token")
+    }
+
+    @Test("only the primary account reads the old entry")
+    func legacyOnlyPrimary() {
+        let tokens = MemoryTokenStore()
+        tokens.seedLegacy("placeholder-legacy-token", host: "github.com")
+
+        #expect(tokens.token(for: key("second")) == nil)
+        #expect(!tokens.hasToken(for: key("second")))
+    }
+
+    @Test("the old entry is not used for another host")
+    func legacyOnlyItsHost() {
+        let tokens = MemoryTokenStore()
+        tokens.seedLegacy("placeholder-legacy-token", host: "github.com")
+
+        #expect(tokens.token(for: key(host: "ghe.example.com")) == nil)
+        #expect(!tokens.hasToken(for: key(host: "ghe.example.com")))
+    }
+
+    @Test("removing the primary account's token removes the old entry too")
+    func legacyRemoved() {
+        let tokens = MemoryTokenStore()
+        tokens.seedLegacy("placeholder-legacy-token", host: "github.com")
+        _ = tokens.token(for: key())
+
+        tokens.delete(account: .primary)
+
+        #expect(tokens.token(for: key()) == nil)
+        #expect(!tokens.hasToken(for: key()))
+        #expect(tokens.token(for: key("second")) == nil)
+        #expect(tokens.isEmpty)
     }
 }

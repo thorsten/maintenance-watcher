@@ -40,9 +40,7 @@ struct DiagnosticsReport: Equatable {
 
 /// Runs the checks. It reads; it changes nothing.
 struct DiagnosticsRunner {
-    var host: String
-    var credentialSource: AppSettings.CredentialSource
-    var cli: GitHubCLI
+    /// Knows the account, its `gh` and its own token.
     var resolver: CredentialResolver
     var adapter: any PlatformAdapter
     var scope: Scope
@@ -54,10 +52,14 @@ struct DiagnosticsRunner {
     var updates: Bool?
     var strings: Strings
 
+    private var host: String { resolver.account.host }
+    private var credentialSource: AppSettings.CredentialSource { resolver.account.credentialSource }
+    private var cli: GitHubCLI { resolver.cli }
+
     func run() async -> DiagnosticsReport {
         var checks: [DiagnosticCheck] = [await cliCheck()]
 
-        let origin = try? await resolver.resolve(host: host).origin
+        let origin = try? await resolver.resolve().origin
         var account: AccountInfo?
         var authError: AdapterError?
         if origin != nil {
@@ -103,7 +105,7 @@ struct DiagnosticsRunner {
         guard cli.executableURL != nil else {
             return DiagnosticCheck(title: title, result: .fail, detail: strings(.diagCliMissing))
         }
-        let loggedIn = (try? await cli.token(host: host)) != nil
+        let loggedIn = (try? await cli.token(host: host, login: resolver.account.login)) != nil
         return DiagnosticCheck(
             title: title, result: loggedIn ? .pass : .fail,
             detail: strings(loggedIn ? .diagCliOk : .diagCliLoggedOut)
