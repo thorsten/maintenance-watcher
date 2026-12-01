@@ -35,6 +35,52 @@ private struct ThrowingAdapter: PlatformAdapter {
     func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] { throw CancellationError() }
 }
 
+/// Lets a test wait until adapters are suspended and release them again, without any sleeping.
+private actor Gate {
+    private var entered = 0
+    private var isOpen = false
+    private var waiting: [CheckedContinuation<Void, Never>] = []
+    private var watchers: [(count: Int, continuation: CheckedContinuation<Void, Never>)] = []
+
+    func pass() async {
+        entered += 1
+        let ready = watchers.filter { $0.count <= entered }
+        watchers.removeAll { $0.count <= entered }
+        for watcher in ready { watcher.continuation.resume() }
+        if isOpen { return }
+        await withCheckedContinuation { waiting.append($0) }
+    }
+
+    func open() {
+        isOpen = true
+        for continuation in waiting { continuation.resume() }
+        waiting = []
+    }
+
+    func waitUntilEntered(_ count: Int) async {
+        if entered >= count { return }
+        await withCheckedContinuation { watchers.append((count, $0)) }
+    }
+}
+
+/// Suspends in `listUpdatePullRequests` until its task is cancelled, then answers with a list as if it had
+/// finished: a cancelled attempt that is not told apart from a good one by the adapter.
+private struct SuspendingAdapter: PlatformAdapter {
+    let platform: Platform = .gitHub
+    let gate: Gate
+    let pullRequests: [UpdatePullRequest]
+
+    func checkAuth() async throws -> AccountInfo { AccountInfo(login: "octocat") }
+    func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
+        await withTaskCancellationHandler {
+            await gate.pass()
+        } onCancel: {
+            Task { await gate.open() }
+        }
+        return pullRequests
+    }
+}
+
 @Suite("Refresh over several accounts")
 struct AccountRefreshTests {
     private let first = AccountID("a")
@@ -153,6 +199,26 @@ struct AccountRefreshTests {
         let result = await run([source(first, LimitedAdapter(error: .network, status: status))])
         #expect(result[first]?.rateLimit == status)
         #expect(result[first]?.error == .network)
+    }
+
+    @Test("a cancelled pass leaves every account as it was")
+    func cancelledPassKeepsEveryState() async {
+        let gate = Gate()
+        let fresh = [Fixtures.pullRequest(number: 9)]
+        let previous = [
+            first: AccountState(pullRequests: [Fixtures.pullRequest(number: 1)], fetchedAt: old),
+            second: AccountState(fetchedAt: old, error: .rateLimited(resetAt: nil)),
+        ]
+        let sources = [
+            source(first, SuspendingAdapter(gate: gate, pullRequests: fresh)),
+            source(second, SuspendingAdapter(gate: gate, pullRequests: fresh)),
+        ]
+        let now = now
+        let task = Task { await AccountRefresh.run(sources, previous: previous, now: { now }) }
+        await gate.waitUntilEntered(2)
+        task.cancel()
+        let result = await task.value
+        #expect(result == previous)
     }
 
     @Test("no sources give no states")

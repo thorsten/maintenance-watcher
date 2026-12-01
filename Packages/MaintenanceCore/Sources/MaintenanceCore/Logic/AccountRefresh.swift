@@ -54,7 +54,8 @@ public struct AccountState: Hashable, Codable, Sendable {
     }
 }
 
-/// Refreshes every account at the same time. A failed account keeps its last list and time.
+/// Refreshes every account at the same time. A failed account keeps its last list and time. When the
+/// surrounding task is cancelled, an account that was attempted keeps its state as it was.
 public enum AccountRefresh {
     public static func run(
         _ sources: [AccountSource],
@@ -98,6 +99,8 @@ public enum AccountRefresh {
         } catch {
             state.error = .unexpected("Unexpected error.")
         }
+        // A cancelled attempt is neither a success nor a failure: the account stays as it was.
+        if Task.isCancelled { return before }
         state.rateLimit = await (source.adapter as? any RateLimitReporting)?.rateLimitStatus()
         return state
     }

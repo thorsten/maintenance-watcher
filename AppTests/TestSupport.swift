@@ -182,6 +182,8 @@ actor SwitchableAdapter: PlatformAdapter, RateLimitReporting {
     private var result: Result<[UpdatePullRequest], AdapterError>
     private var rateLimit: RateLimitStatus?
     private var holds = false
+    /// How many times `listUpdatePullRequests` was called.
+    private(set) var calls = 0
     private var held: [CheckedContinuation<Void, Never>] = []
     private var waitingForHold: [CheckedContinuation<Void, Never>] = []
 
@@ -214,6 +216,7 @@ actor SwitchableAdapter: PlatformAdapter, RateLimitReporting {
     }
 
     func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
+        calls += 1
         if holds {
             await withCheckedContinuation { continuation in
                 held.append(continuation)

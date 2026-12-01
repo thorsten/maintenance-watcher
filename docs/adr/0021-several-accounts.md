@@ -67,8 +67,7 @@ The owner has more than one GitHub account and uses GitHub Enterprise Server nex
 ## Consequences
 
 - The real keychain code is not covered by tests, as the project rule says. Only the manual checklist covers it, including the migration of the old entry.
-- A refresh that is cancelled marks every account with "unexpected error" until the next pass. The scheduler restarts a refresh on wake, so this can happen after sleep.
-- A refresh requested while one is running is ignored. An account that was edited or added then waits for the next scheduled pass.
+- A pass belongs to the model and is not cancelled with its caller: the scheduler restarts its loop on wake, which cancels the caller only. A refresh asked for during a pass runs once after it, so an account that was edited or added meanwhile is asked too. A pass that is cancelled anyway changes no account: lists, times and errors, a rate limit included, stay as they were.
 - Nothing was run against a second real account. Tests use the mock adapter and fixtures.
 - `L10n.swift` carries an inline `swiftlint:disable file_length`, because the text keys grew.
 - An old app cannot read a version 2 settings file: it reports a newer version and writes nothing (ADR 0015). A downgrade means restoring `settings.backup-v1.json`.

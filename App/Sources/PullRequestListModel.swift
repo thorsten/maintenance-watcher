@@ -73,6 +73,10 @@ final class PullRequestListModel {
 
     /// The lists of all accounts merged, before the ignore list and the filter.
     private var pullRequests: [UpdatePullRequest] = []
+    /// The running refresh, held here so that it outlives the task that asked for it.
+    private var pass: Task<Void, Never>?
+    /// Set when a refresh was asked for during a pass: the pass runs once more.
+    private var followUp = false
     private let cache: any ListCaching
     let links: any LinkOpening
     private let ledgerStore: any LedgerStoring
@@ -133,12 +137,31 @@ final class PullRequestListModel {
         return needsAttention ? .attention : .normal
     }
 
-    /// Fetches the lists of all accounts. A failed account keeps its last list and is named in `failures`
-    /// (F11). A result is kept only for an account that is still configured as it was when the pass began.
+    /// Fetches the lists of all accounts and returns when no pass is running any more. The pass belongs to
+    /// the model: cancelling the caller does not cancel it. A refresh asked for while a pass runs makes it run
+    /// once more after that pass, so an account that was edited meanwhile is asked too.
     func refresh() async {
-        guard !isRefreshing else { return }
+        if let pass {
+            followUp = true
+            await pass.value
+            return
+        }
         isRefreshing = true
-        defer { isRefreshing = false }
+        let task = Task { [self] in
+            repeat {
+                followUp = false
+                await runPass()
+            } while followUp
+            isRefreshing = false
+            pass = nil
+        }
+        pass = task
+        await task.value
+    }
+
+    /// One pass over all accounts. A failed account keeps its last list and is named in `failures` (F11). A
+    /// result is kept only for an account that is still configured as it was when the pass began.
+    private func runPass() async {
         let started = now()
         logger.log(.refreshStarted)
 
