@@ -183,6 +183,10 @@ final class AppController {
                 dependencies.settingsStore?.save(settings)
             }
         }
+        if new.general.diagnosticsIncludeNames != old.general.diagnosticsIncludeNames {
+            // The report was written with the other choice; copying it must not hand out names now switched off.
+            report = nil
+        }
         forgetConnections(changedFrom: old)
         return fetchChanged
     }

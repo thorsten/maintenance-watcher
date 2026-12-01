@@ -47,4 +47,25 @@ extension AppControllerTests {
         #expect(controller.report?.accounts.map(\.title) == ["github.com (one)", "ghe.example.com (two)"])
         #expect(controller.tokenCanWrite == true)
     }
+
+    @Test("switching the names in the report on or off on Save drops the report; another change keeps it")
+    func namesSwitchDropsReport() async {
+        var stored = AppSettings()
+        stored.accounts = [AppSettings.Account(id: AccountID("first"), host: "github.com", login: "one")]
+        store.save(stored)
+        let controller = makeController()
+        await controller.model.refresh()
+        await controller.runDiagnostics()
+        #expect(controller.report != nil)
+
+        controller.beginSettings()
+        controller.settingsDraft?.refresh.intervalMinutes = 30
+        #expect(controller.saveSettings().saved)
+        #expect(controller.report != nil)
+
+        controller.beginSettings()
+        controller.settingsDraft?.general.diagnosticsIncludeNames = true
+        #expect(controller.saveSettings().saved)
+        #expect(controller.report == nil)
+    }
 }
