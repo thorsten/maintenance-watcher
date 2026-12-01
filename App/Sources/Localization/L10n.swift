@@ -234,7 +234,7 @@ enum L10n: String, CaseIterable, Sendable {
     case accountInvalidHost = "account.invalidHost"
     /// Enter the host name only, for example gitlab.example.com. A port or a path is not supported.
     case accountInvalidHostGitLab = "account.invalidHost.gitlab"
-    /// The host changed: enter the token again.
+    /// The platform or host changed: enter the token again.
     case accountTokenNeeded = "account.tokenNeeded"
     /// This version cannot use this account.
     case accountUnknownPlatform = "account.unknownPlatform"
@@ -246,6 +246,8 @@ enum L10n: String, CaseIterable, Sendable {
     case scopeOwnersHint = "scope.owners.hint"
     /// Extra repositories (owner/name, one per line)
     case scopeExtra = "scope.extra"
+    /// Extra projects (full path such as group/subgroup/project, one per line)
+    case scopeExtraGitLab = "scope.extra.gitlab"
     /// Ignored repositories (owner/name, one per line)
     case scopeIgnoredRepositories = "scope.ignoredRepositories"
     /// Ignored packages (one per line)

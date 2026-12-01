@@ -91,7 +91,7 @@ struct AccountsSection: View {
     private var adding: some View {
         VStack(alignment: .leading, spacing: 4) {
             Picker(selection: $platform) {
-                ForEach([Platform.gitHub, .gitLab], id: \.self) { platform in
+                ForEach(AppSettings.Account.platforms, id: \.self) { platform in
                     Text(verbatim: platform.displayName(strings)).tag(platform)
                 }
             } label: {

@@ -24,10 +24,10 @@ extension AppController {
     /// and takes its token from the keychain only. The caller starts the refresh that fetches it.
     @discardableResult
     func addAccount(platform: Platform, host: String, login: String) -> AccountChange {
-        guard platform == .gitHub || platform == .gitLab else { return .invalidHost }
+        guard AppSettings.Account.platforms.contains(platform) else { return .invalidHost }
         var account = AppSettings.Account(
             id: dependencies.makeAccountID(),
-            platform: platform == .gitLab ? "gitlab" : "github",
+            platform: AppSettings.Account.storedName(of: platform),
             host: AppSettings.Account.normalizedHost(host),
             login: login.trimmingCharacters(in: .whitespaces)
         )

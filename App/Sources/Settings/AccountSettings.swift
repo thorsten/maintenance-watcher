@@ -17,15 +17,31 @@ extension AppSettings {
 
         static let `default` = Account(id: .primary)
 
+        /// The platforms this version can use, in the order the pickers show them.
+        static let platforms: [Platform] = [.gitHub, .gitLab]
+
+        /// The name a platform is stored under in `settings.json`: `github`, `gitlab`. The pickers tag their
+        /// entries with it.
+        static func storedName(of platform: Platform) -> String {
+            platform.rawValue.lowercased()
+        }
+
         /// A host as the settings hold it: trimmed and in lower case. The host goes into every pull request's
         /// id, so two spellings of one host would list one pull request twice.
         static func normalizedHost(_ host: String) -> String {
             host.trimmingCharacters(in: .whitespaces).lowercased()
         }
 
-        /// The account with its host as the settings hold it.
+        /// A platform as the settings hold it: a platform this version knows under its stored name, so the pickers
+        /// find it whatever case the file used; any other platform as written.
+        static func normalizedPlatform(_ platform: String) -> String {
+            platforms.first { storedName(of: $0) == platform.lowercased() }.map(storedName(of:)) ?? platform
+        }
+
+        /// The account with its platform and host as the settings hold them.
         var normalized: Self {
             var account = self
+            account.platform = Self.normalizedPlatform(platform)
             account.host = Self.normalizedHost(host)
             return account
         }
@@ -55,11 +71,7 @@ extension AppSettings {
 extension AppSettings.Account {
     /// The platform when this version knows it; nil keeps the entry in the file but unused.
     var knownPlatform: Platform? {
-        switch platform.lowercased() {
-        case "github": .gitHub
-        case "gitlab": .gitLab
-        default: nil
-        }
+        Self.platforms.first { Self.storedName(of: $0) == platform.lowercased() }
     }
 
     /// True when `gh` may supply the token: GitHub only. A GitLab account never starts a process.
@@ -147,7 +159,7 @@ extension AppSettings.Account {
             )
         }
         self.init(id: id, connection: container)
-        platform = container.value(.platform, or: platform)
+        platform = Self.normalizedPlatform(container.value(.platform, or: platform))
         login = container.value(.login, or: login).trimmingCharacters(in: .whitespaces)
         scope = container.value(.scope, or: scope)
     }

@@ -13,8 +13,9 @@ extension SettingsScreen {
     private var accountControls: some View {
         Section(strings(.settingsAccount)) {
             Picker(selection: selected.platform) {
-                Text(verbatim: Platform.gitHub.displayName(strings)).tag("github")
-                Text(verbatim: Platform.gitLab.displayName(strings)).tag("gitlab")
+                ForEach(AppSettings.Account.platforms, id: \.self) { platform in
+                    Text(verbatim: platform.displayName(strings)).tag(AppSettings.Account.storedName(of: platform))
+                }
             } label: {
                 Text(verbatim: strings(.accountPlatform))
             }
@@ -122,7 +123,7 @@ extension SettingsScreen {
                 }
             }
             hint(strings(.scopeOwnersHint))
-            lines(strings(.scopeExtra), selected.scope.extraRepositories)
+            lines(strings(selected.wrappedValue.extraRepositoriesKey), selected.scope.extraRepositories)
             lines(strings(.scopeIgnoredRepositories), $draft.scope.ignoredRepositories)
             lines(strings(.scopeIgnoredPackages), $draft.scope.ignoredPackages)
             Toggle(isOn: selected.scope.includeForks) {

@@ -98,12 +98,13 @@
 "account.duplicate" = "Dieses Konto gibt es schon.";
 "account.invalidLogin" = "Ein Login besteht nur aus Buchstaben, Ziffern, Bindestrichen und Unterstrichen.";
 "account.invalidHost" = "Das ist kein Hostname.";
-"account.tokenNeeded" = "Der Host wurde geändert: Token neu eingeben.";
+"account.tokenNeeded" = "Plattform oder Host wurden geändert: Token erneut eingeben.";
 "account.unknownPlatform" = "Diese Version kann dieses Konto nicht verwenden.";
 "scope.owners" = "Owner";
 "scope.owners.load" = "Owner laden";
 "scope.owners.hint" = "Owner abschalten, um seine Repositories auszulassen.";
 "scope.extra" = "Zusätzliche Repositories (owner/name, eines pro Zeile)";
+"scope.extra.gitlab" = "Zusätzliche Projekte (voller Pfad wie gruppe/untergruppe/projekt, einer pro Zeile)";
 "scope.ignoredRepositories" = "Ignorierte Repositories (owner/name, eines pro Zeile)";
 "scope.ignoredPackages" = "Ignorierte Pakete (eines pro Zeile)";
 "scope.forks" = "Forks einbeziehen";

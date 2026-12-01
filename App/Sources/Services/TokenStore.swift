@@ -5,6 +5,7 @@ import Security
 /// What a token belongs to. A token is handed out only for the platform and host it was saved for.
 struct TokenKey: Hashable, Sendable {
     var account: AccountID
+    /// Compared without case: an account stored by hand as `GitHub` is the same as `github`.
     var platform: String
     /// Compared without case.
     var host: String
@@ -16,12 +17,13 @@ struct TokenKey: Hashable, Sendable {
     }
 
     static func == (lhs: TokenKey, rhs: TokenKey) -> Bool {
-        lhs.account == rhs.account && lhs.platform == rhs.platform && lhs.host.lowercased() == rhs.host.lowercased()
+        lhs.account == rhs.account && lhs.platform.lowercased() == rhs.platform.lowercased()
+            && lhs.host.lowercased() == rhs.host.lowercased()
     }
 
     func hash(into hasher: inout Hasher) {
         hasher.combine(account)
-        hasher.combine(platform)
+        hasher.combine(platform.lowercased())
         hasher.combine(host.lowercased())
     }
 }
@@ -45,6 +47,18 @@ enum TokenLayout {
     /// The name of the key's entry.
     static func attribute(for key: TokenKey) -> String {
         [key.account.rawValue, key.platform, key.host.lowercased()].map(escaped).joined(separator: separator)
+    }
+
+    /// True when `attribute` is the key's entry with its platform written in another case. Settings written by
+    /// hand could hold `GitHub`; the settings now keep the platform in lower case, and the token saved under the
+    /// old spelling is still the account's. Account and host must match as they are in `attribute(for:)`.
+    static func isOtherSpelling(_ attribute: String, of key: TokenKey) -> Bool {
+        let own = self.attribute(for: key)
+        guard attribute != own else { return false }
+        let theirs = attribute.components(separatedBy: separator)
+        let ours = own.components(separatedBy: separator)
+        return theirs.count == 3 && ours.count == 3 && theirs[0] == ours[0] && theirs[2] == ours[2]
+            && theirs[1].lowercased() == ours[1].lowercased()
     }
 
     /// The name of the old entry the key may fall back to: only for the account `primary` on GitHub (the
@@ -133,6 +147,13 @@ struct KeychainTokenStore: TokenStoring {
 
     func token(for key: TokenKey) -> String? {
         if let token = read(TokenLayout.attribute(for: key)) { return token }
+        if let spelling = attributes().first(where: { TokenLayout.isOtherSpelling($0, of: key) }),
+            let token = read(spelling)
+        {
+            // Taken over under the current spelling; the other entries of the account are retired.
+            add(token, for: key, retiring: { TokenLayout.belongs($0, to: key.account) })
+            return token
+        }
         guard let legacy = TokenLayout.legacyAttribute(for: key), let token = read(legacy) else { return nil }
         // Taken over into the current layout; the old entry stays until a token is saved or removed.
         add(token, for: key, retiring: { TokenLayout.belongs($0, to: key.account) })
@@ -140,7 +161,8 @@ struct KeychainTokenStore: TokenStoring {
     }
 
     func hasToken(for key: TokenKey) -> Bool {
-        exists(TokenLayout.attribute(for: key)) || TokenLayout.legacyAttribute(for: key).map(exists) == true
+        exists(TokenLayout.attribute(for: key)) || attributes().contains { TokenLayout.isOtherSpelling($0, of: key) }
+            || TokenLayout.legacyAttribute(for: key).map(exists) == true
     }
 
     @discardableResult

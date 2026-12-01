@@ -213,6 +213,26 @@ struct DisplayTextTests {
             failure.line(name: "github.com", strings: english, now: now, timeZone: zone).contains("gh auth login"))
     }
 
+    @Test("a GitLab account asks for full project paths; a GitHub account for owner/name")
+    func extraRepositoriesLabel() {
+        let gitHub = AppSettings.Account.default
+        let gitLab = AppSettings.Account(id: AccountID("lab"), platform: "gitlab", host: "gitlab.example.com")
+
+        #expect(english(gitHub.extraRepositoriesKey) == "Extra repositories (owner/name, one per line)")
+        #expect(
+            english(gitLab.extraRepositoriesKey)
+                == "Extra projects (full path such as group/subgroup/project, one per line)")
+        #expect(
+            german(gitLab.extraRepositoriesKey)
+                == "Zusätzliche Projekte (voller Pfad wie gruppe/untergruppe/projekt, einer pro Zeile)")
+    }
+
+    @Test("the hint after a platform or host change is true for both")
+    func tokenNeededText() {
+        #expect(english(.accountTokenNeeded) == "The platform or host changed: enter the token again.")
+        #expect(german(.accountTokenNeeded) == "Plattform oder Host wurden geändert: Token erneut eingeben.")
+    }
+
     @Test("the group header of a three-part path, with and without the host")
     func groupTitle() throws {
         let cli = try #require(

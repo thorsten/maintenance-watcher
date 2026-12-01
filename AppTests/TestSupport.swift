@@ -126,6 +126,10 @@ final class MemoryTokenStore: TokenStoring, @unchecked Sendable {
 
     func token(for key: TokenKey) -> String? {
         if let token = storedToken(for: key) { return token }
+        if let token = lock.withLock({ items.first { TokenLayout.isOtherSpelling($0.key, of: key) }?.value }) {
+            add(token, for: key, retiring: { TokenLayout.belongs($0, to: key.account) })
+            return token
+        }
         guard let legacy = TokenLayout.legacyAttribute(for: key),
             let token = lock.withLock({ items[legacy] })
         else { return nil }
@@ -136,6 +140,7 @@ final class MemoryTokenStore: TokenStoring, @unchecked Sendable {
     func hasToken(for key: TokenKey) -> Bool {
         lock.withLock {
             items[TokenLayout.attribute(for: key)] != nil
+                || items.keys.contains { TokenLayout.isOtherSpelling($0, of: key) }
                 || TokenLayout.legacyAttribute(for: key).map { items[$0] != nil } == true
         }
     }

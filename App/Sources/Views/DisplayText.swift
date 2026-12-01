@@ -36,6 +36,11 @@ extension AppController.AccountChange {
     }
 }
 
+extension AppSettings.Account {
+    /// The label of the extra repositories: `owner/name` on GitHub, a full project path on GitLab.
+    var extraRepositoriesKey: L10n { knownPlatform == .gitLab ? .scopeExtraGitLab : .scopeExtra }
+}
+
 extension Platform {
     /// The grey example in an empty host field.
     func hostPrompt(_ strings: Strings) -> String {
