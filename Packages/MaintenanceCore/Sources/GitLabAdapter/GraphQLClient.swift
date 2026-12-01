@@ -166,15 +166,22 @@ actor GraphQLClient {
     }
 
     /// The time a rate-limited answer asks us to wait for: `Retry-After` in seconds, else `RateLimit-Reset`
-    /// as a Unix time, else a minute.
+    /// as a Unix time, else a minute. Values that are not finite, negative or already past count as absent,
+    /// and no wait is longer than an hour: a header must not block the account for good.
     private func resetTime(of http: HTTPURLResponse) -> Date {
-        if let seconds = http.value(forHTTPHeaderField: "Retry-After").flatMap(TimeInterval.init) {
-            return now().addingTimeInterval(seconds)
+        let current = now()
+        let longest = current.addingTimeInterval(GraphQLClient.longestBackoff)
+        if let seconds = http.value(forHTTPHeaderField: "Retry-After").flatMap(TimeInterval.init),
+            seconds.isFinite, seconds >= 0
+        {
+            return min(current.addingTimeInterval(seconds), longest)
         }
-        if let epoch = http.value(forHTTPHeaderField: "RateLimit-Reset").flatMap(TimeInterval.init) {
-            return Date(timeIntervalSince1970: epoch)
+        if let epoch = http.value(forHTTPHeaderField: "RateLimit-Reset").flatMap(TimeInterval.init),
+            epoch.isFinite, epoch > current.timeIntervalSince1970
+        {
+            return min(Date(timeIntervalSince1970: epoch), longest)
         }
-        return now().addingTimeInterval(GraphQLClient.defaultBackoff)
+        return current.addingTimeInterval(GraphQLClient.defaultBackoff)
     }
 
     private static func failure(for errors: [GraphQLError]) -> AdapterError {
@@ -193,6 +200,7 @@ actor GraphQLClient {
     }
 
     private static let defaultBackoff: TimeInterval = 60
+    private static let longestBackoff: TimeInterval = 3600
 
     /// Server messages are shown in one line of the UI.
     private static func shortened(_ message: String) -> String {

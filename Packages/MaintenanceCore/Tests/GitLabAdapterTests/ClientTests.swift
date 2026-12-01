@@ -13,7 +13,11 @@ struct ClientTests {
     private static let success = Stub.Answer.http(body: Data(#"{"data":{"name":"x"}}"#.utf8))
 
     private func failure(_ answer: Stub.Answer, clock: TestClock = TestClock(recordingTime)) async -> AdapterError? {
-        let client = makeClient(Stub([answer]), clock: clock)
+        await failure(Stub([answer]), clock: clock)
+    }
+
+    private func failure(_ stub: Stub, clock: TestClock = TestClock(recordingTime)) async -> AdapterError? {
+        let client = makeClient(stub, clock: clock)
         return await adapterError { try await client.run("query Q { a }", as: Probe.self) }
     }
 
@@ -27,6 +31,7 @@ struct ClientTests {
         #expect(GraphQLClient.endpoint(forHost: "gitlab.example.com:8443") == nil)
         #expect(GraphQLClient.endpoint(forHost: "gitlab.example.com/gitlab") == nil)
         #expect(GraphQLClient.endpoint(forHost: "") == nil)
+        #expect(GraphQLClient.endpoint(forHost: "g\u{EF}tlab.example.com") == nil)
     }
 
     @Test("a request is a POST with the bearer token, JSON headers and the query and variables as body")
@@ -93,6 +98,26 @@ struct ClientTests {
         #expect(await failure(neither) == .rateLimited(resetAt: recordingTime.addingTimeInterval(60)))
     }
 
+    @Test("a nonsensical wait falls back to a minute; a very long one is capped at an hour")
+    func implausibleWaits() async {
+        func limited(_ headers: [String: String]) async -> AdapterError? {
+            await failure(.http(status: 429, headers: headers, body: Data()))
+        }
+        let minute = AdapterError.rateLimited(resetAt: recordingTime.addingTimeInterval(60))
+        let hour = AdapterError.rateLimited(resetAt: recordingTime.addingTimeInterval(3600))
+        let past = "\(Int(recordingTime.timeIntervalSince1970) - 100)"
+
+        for value in ["inf", "-inf", "nan", "-5"] {
+            #expect(await limited(["Retry-After": value]) == minute, "Retry-After: \(value)")
+        }
+        #expect(await limited(["Retry-After": "99999999"]) == hour)
+        #expect(await limited(["RateLimit-Reset": past]) == minute)
+        #expect(await limited(["RateLimit-Reset": "inf"]) == minute)
+        #expect(await limited(["RateLimit-Reset": "nan"]) == minute)
+        #expect(await limited(["RateLimit-Reset": "99999999999"]) == hour)
+        #expect(await limited(["Retry-After": "nan", "RateLimit-Reset": "99999999999"]) == hour)
+    }
+
     @Test("after a 429 nothing is sent until the time has come")
     func backsOff() async {
         let clock = TestClock(recordingTime)
@@ -141,13 +166,43 @@ struct ClientTests {
 
     // MARK: Redirects
 
-    @Test("a redirect is never followed, to another host or to the same one")
-    func noRedirects() throws {
+    @Test("a redirect policy follows nothing, to another host or to the same one")
+    func noRedirectPolicy() throws {
         let elsewhere = URLRequest(url: try #require(URL(string: "https://evil.example.org/api/graphql")))
         let sameHost = URLRequest(url: try #require(URL(string: "https://gitlab.example.com/other")))
 
         #expect(RedirectRefusal.followUp(for: elsewhere) == nil)
         #expect(RedirectRefusal.followUp(for: sameHost) == nil)
+    }
+
+    @Test("the delegate answers a redirect with no request at all")
+    func delegateRefusesRedirect() throws {
+        let url = try #require(URL(string: "https://gitlab.example.com/api/graphql"))
+        let target = URLRequest(url: try #require(URL(string: "https://evil.example.org/x")))
+        let response = try #require(
+            HTTPURLResponse(url: url, statusCode: 302, httpVersion: "HTTP/1.1", headerFields: nil))
+        let session = URLSession(configuration: .ephemeral)
+        let task = session.dataTask(with: url)
+        let captured = Captured()
+
+        RedirectRefusal().urlSession(
+            session, task: task, willPerformHTTPRedirection: response, newRequest: target,
+            completionHandler: { captured.record($0) })
+
+        #expect(captured.calls == 1)
+        #expect(captured.last == nil)
+    }
+
+    @Test(
+        "a redirect is not followed: no second request leaves, and the 302 is the result",
+        arguments: ["https://evil.example.org/api/graphql", "https://gitlab.example.com/other"]
+    )
+    func redirectNotFollowed(_ location: String) async {
+        let stub = Stub([.redirect(location: location), Self.success])
+
+        #expect(await failure(stub) == .unexpected("GitLab answered with HTTP status 302."))
+        #expect(stub.requests.count == 1)
+        #expect(stub.requests.allSatisfy { $0.url.host == "gitlab.example.com" })
     }
 
     // MARK: GraphQL errors
@@ -242,4 +297,14 @@ struct ClientTests {
         let body = try? JSONSerialization.data(withJSONObject: ["errors": [["message": message]]])
         return .http(body: body ?? Data())
     }
+}
+
+/// What a redirect completion handler was called with.
+private final class Captured: @unchecked Sendable {
+    private let lock = NSLock()
+    private var requests: [URLRequest?] = []
+
+    func record(_ request: URLRequest?) { lock.withLock { requests.append(request) } }
+    var calls: Int { lock.withLock { requests.count } }
+    var last: URLRequest? { lock.withLock { requests.last ?? nil } }
 }

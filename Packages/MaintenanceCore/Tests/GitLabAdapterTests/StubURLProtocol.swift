@@ -11,6 +11,8 @@ final class Stub: @unchecked Sendable {
         case failure(URLError.Code)
         /// A response that is not an `HTTPURLResponse`.
         case notHTTP
+        /// The server redirects the request to `location`.
+        case redirect(status: Int = 302, location: String)
     }
 
     struct Request {
@@ -137,6 +139,23 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
         // The request counts as in flight until its answer is on the way.
         stub.finished()
         switch answer {
+        case .redirect(let status, let location):
+            guard let target = URL(string: location),
+                let response = HTTPURLResponse(
+                    url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["Location": location])
+            else { return }
+            // Like a real server: the follow-up request carries the headers of the original one.
+            var followUp = URLRequest(url: target)
+            followUp.httpMethod = request.httpMethod
+            followUp.allHTTPHeaderFields = request.allHTTPHeaderFields
+            // swift-corelibs-foundation stops with a fatal error when a protocol reports a redirect, so on
+            // Linux the 302 is only delivered; the delegate itself is covered by a direct call in the tests.
+            #if !canImport(FoundationNetworking)
+                client?.urlProtocol(self, wasRedirectedTo: followUp, redirectResponse: response)
+            #endif
+            // When the client declines the redirect, the 302 answer itself is the result.
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocolDidFinishLoading(self)
         case .notHTTP:
             let response = URLResponse(url: url, mimeType: nil, expectedContentLength: 0, textEncodingName: nil)
             client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
