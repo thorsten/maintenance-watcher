@@ -16,6 +16,21 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     private static let minimumSize = NSSize(width: 860, height: 560)
     private static let frameName = "SettingsWindow"
 
+    /// The button chosen in the unsaved-changes sheet.
+    enum UnsavedAnswer: Sendable { case save, discard, cancel }
+
+    /// Whether the app may quit after the sheet's answer: Discard quits, Save only when it saved, Cancel never.
+    nonisolated static func quitReply(for answer: UnsavedAnswer, saved: Bool) -> Bool {
+        switch answer {
+        case .save: saved
+        case .discard: true
+        case .cancel: false
+        }
+    }
+
+    /// Replies waiting for the sheet to end; one sheet answers every quit asked while it is open.
+    private var quitReplies: [@MainActor (Bool) -> Void] = []
+
     init(controller: AppController) {
         self.controller = controller
         super.init()
@@ -71,13 +86,15 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     /// "Save": a refused draft keeps the window open on the refused account, and so does a typed token the
     /// keychain refused (the rest of the draft is applied then). A saved one closes it. Either applied draft
     /// refreshes when the change affects what is fetched.
-    private func save() {
+    @discardableResult
+    private func save() -> Bool {
         let result = controller.saveSettings()
         if result.needsRefresh {
             Task { await controller.model.refresh() }
         }
-        guard result.saved else { return }
+        guard result.saved else { return false }
         window?.close()
+        return true
     }
 
     /// "Cancel" and "Discard": drop the draft and close without asking. Escape goes through `windowShouldClose`.
@@ -97,7 +114,21 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         }
     }
 
-    /// "Save" (the default), "Discard" or "Cancel", as a sheet on the window.
+    /// Quitting with unsaved settings: shows the window and the question, then tells `reply` whether the app may
+    /// quit. While a question is already open (from closing or from an earlier quit) no second one is shown; the
+    /// reply waits for the answer to that one.
+    func confirmBeforeQuitting(_ reply: @escaping @MainActor (Bool) -> Void) {
+        quitReplies.append(reply)
+        if window?.isVisible != true {
+            show()
+        } else {
+            NSApp.activate()
+            window?.makeKeyAndOrderFront(nil)
+        }
+        if let window { askBeforeClosing(window) }
+    }
+
+    /// "Save" (the default), "Discard" or "Cancel", as a sheet on the window. A sheet that is open stays the only one.
     private func askBeforeClosing(_ window: NSWindow) {
         guard window.attachedSheet == nil else { return }
         let strings = controller.strings
@@ -107,14 +138,26 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         alert.addButton(withTitle: strings(.actionSave))
         let discard = alert.addButton(withTitle: strings(.actionDiscard))
         discard.hasDestructiveAction = true
-        let cancel = alert.addButton(withTitle: strings(.actionCancel))
-        cancel.keyEquivalent = "\u{1b}"
+        let cancelButton = alert.addButton(withTitle: strings(.actionCancel))
+        cancelButton.keyEquivalent = "\u{1b}"
         alert.beginSheetModal(for: window) { [weak self] response in
+            guard let self else { return }
+            let answer: UnsavedAnswer
+            var saved = false
             switch response {
-            case .alertFirstButtonReturn: self?.save()
-            case .alertSecondButtonReturn: self?.cancel()
-            default: break
+            case .alertFirstButtonReturn:
+                answer = .save
+                saved = save()
+            case .alertSecondButtonReturn:
+                answer = .discard
+                cancel()
+            default:
+                answer = .cancel
             }
+            let replies = quitReplies
+            quitReplies = []
+            let mayQuit = Self.quitReply(for: answer, saved: saved)
+            for reply in replies { reply(mayQuit) }
         }
     }
 }

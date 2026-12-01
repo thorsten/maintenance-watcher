@@ -132,6 +132,55 @@ extension AppControllerTests {
         #expect(!controller.hasToken(for: second))
     }
 
+    @Test("saving a typed token asks for a refresh: the account can be read now")
+    func savingATypedTokenAsksForARefresh() {
+        let controller = makeSettingsController()
+        controller.beginSettings()
+        controller.draftToken = "placeholder-token-for-test"
+
+        let result = controller.saveSettings()
+
+        #expect(result.saved)
+        #expect(result.needsRefresh)
+        #expect(controller.hasToken(for: .primary))
+    }
+
+    @Test("a refused token keeps the refresh decision of the draft")
+    func refusedTokenKeepsTheRefreshDecisionOfTheDraft() {
+        let controller = makeSettingsController()
+        tokens.refusesSaves = true
+        controller.beginSettings()
+        controller.draftToken = "placeholder-token-for-test"
+
+        let result = controller.saveSettings()
+
+        #expect(!result.saved)
+        #expect(!result.needsRefresh)
+        #expect(controller.tokenSaveFailed)
+    }
+
+    @Test("discarding or beginning a draft clears the token failure")
+    func discardClearsTheTokenFailure() {
+        let controller = makeSettingsController()
+        tokens.refusesSaves = true
+        controller.beginSettings()
+        controller.draftToken = "placeholder-token-for-test"
+        _ = controller.saveSettings()
+        #expect(controller.tokenSaveFailed)
+
+        controller.discardSettings()
+        #expect(!controller.tokenSaveFailed)
+
+        controller.beginSettings()
+        controller.draftToken = "placeholder-token-for-test"
+        _ = controller.saveSettings()
+        #expect(controller.tokenSaveFailed)
+        // A draft is open after the refused save; discard and begin again.
+        controller.discardSettings()
+        controller.beginSettings()
+        #expect(!controller.tokenSaveFailed)
+    }
+
     @Test("a typed token is dropped by selecting, discarding and leaving the pane; Save stores it, nothing else")
     func typedTokenDoesNotSurvive() {
         let controller = makeSettingsController()

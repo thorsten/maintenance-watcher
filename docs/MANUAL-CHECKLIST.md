@@ -73,6 +73,8 @@ Mock mode keeps nothing: no settings file, keychain, cache or log is touched.
 - [ ] Escape takes the way of the close button: with a change, it asks "Save the changes to the settings?" with Save, Discard and Cancel; without a change, it closes at once. It also works while the cursor is in a multi-line field (Accounts > Scope > Extra repositories). While the Add Account sheet or a confirmation is shown, Escape closes only that sheet.
 - [ ] Close with unsaved changes (change something, then use the close button, and Command-W in a second run): a sheet asks "Save the changes to the settings?" with Save, Discard and Cancel. Save saves and closes. Discard closes and the change is gone. Cancel keeps the window open with the change still there. Command-W also works with Caps Lock on.
 - [ ] Close without any change (close button, Command-W): no question.
+- [ ] Change a setting, choose Quit: the question appears; Cancel keeps the app running; Discard quits.
+- [ ] Type a token for an account without one, Save: the list of that account appears without a manual refresh.
 - [ ] Save with a duplicate account (same platform, host and login as another one, edited in the form): the window stays open on the Accounts pane, that account is selected, and the refusal shows under the field it is about. Fix it and Save works.
 - [ ] Type a token into the Accounts pane without saving it, choose Cancel, and open Settings again: the token field is empty. The same after selecting another account.
 - [ ] Paste a token into the Accounts pane and press Return: the token is stored ("A token is stored in the keychain."), and the window closes.

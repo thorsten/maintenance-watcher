@@ -62,6 +62,7 @@ Since M4, Settings was a panel inside the popover: eight groups in one scrolling
 2. Save closes the window. There is no separate Apply.
 3. Closing with unsaved changes asks, also by Escape; Cancel discards without asking. (After the review: Escape used to discard without asking, while the old panel applied the changes on Escape. Asking loses nothing either way.)
 4. The sizes above, found by looking at the form.
+5. Quitting with unsaved changes asks like closing does (Save, Discard, Cancel); Cancel, or a Save that is refused, keeps the app running. A stored token refreshes the list, since the account can be read now.
 
 ## Consequences
 

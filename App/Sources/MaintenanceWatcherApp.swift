@@ -49,9 +49,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         self.scheduler = scheduler
     }
 
+    /// Quitting with unsaved settings asks like closing the window does. Sparkle quits through here as well.
+    func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
+        guard let controller, let settingsWindow, controller.settingsCloseBehaviour == .ask else {
+            return .terminateNow
+        }
+        settingsWindow.confirmBeforeQuitting { mayQuit in
+            NSApp.reply(toApplicationShouldTerminate: mayQuit)
+        }
+        return .terminateLater
+    }
+
     func applicationWillTerminate(_ notification: Notification) {
         scheduler?.stop()
-        // Quitting with the settings window open drops its draft without asking.
+        // Nothing unsaved is left here: `applicationShouldTerminate` asked.
         controller?.discardSettings()
     }
 

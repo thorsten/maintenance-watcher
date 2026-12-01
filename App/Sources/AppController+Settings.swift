@@ -38,16 +38,19 @@ extension AppController {
     func beginSettings() {
         if settingsDraft == nil {
             settingsDraft = settings
+            clearTokenFailure()
         }
     }
 
     /// Applies the draft, then stores a typed token for the selected account under the connection just saved.
-    /// `saved` says whether the window may close; `needsRefresh` whether the caller should refresh.
+    /// `saved` says whether the window may close; `needsRefresh` whether the caller should refresh: the applied
+    /// draft needs it, or a token was stored.
     ///
     /// - An account cannot be saved: nothing is applied and no token stored. The draft stays, the accounts pane
     ///   and that account are selected, `accountRefusal` holds the reason.
     /// - The token store refuses the token: the draft is applied, a fresh draft from the saved settings is open,
-    ///   the token stays in the field and `tokenSaveFailed` is set. Not saved, so the window stays open.
+    ///   the token stays in the field and `tokenSaveFailed` is set. Not saved, so the window stays open;
+    ///   `needsRefresh` is what the draft alone asks for.
     /// - Otherwise the draft is gone and the typed token and the refusal are cleared.
     func saveSettings() -> (saved: Bool, needsRefresh: Bool) {
         guard let draft = settingsDraft else { return (false, false) }
@@ -55,13 +58,15 @@ extension AppController {
             settingsPane = .accounts
             return (false, false)
         }
-        let needsRefresh = apply(draft)
+        var needsRefresh = apply(draft)
         if hasTypedToken {
             saveToken(draftToken, for: selectedAccount)
             if tokenSaveFailed {
                 settingsDraft = settings
                 return (false, needsRefresh)
             }
+            // The account can be read now.
+            needsRefresh = true
         }
         draftToken = ""
         settingsDraft = nil
@@ -73,6 +78,7 @@ extension AppController {
         settingsDraft = nil
         draftToken = ""
         accountRefusal = nil
+        clearTokenFailure()
     }
 
     /// Changes the selected account in the draft; does nothing without a draft.

@@ -28,7 +28,7 @@ extension AppControllerTests {
         let result = controller.saveSettings()
 
         #expect(result.saved)
-        #expect(!result.needsRefresh)
+        #expect(result.needsRefresh)
         #expect(controller.settingsDraft == nil)
         #expect(controller.draftToken.isEmpty)
         #expect(!controller.tokenSaveFailed)

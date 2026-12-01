@@ -258,6 +258,11 @@ final class AppController {
         connection[account] = nil
     }
 
+    /// Forgets that the keychain refused a token.
+    func clearTokenFailure() {
+        tokenSaveFailed = false
+    }
+
     func removeToken(for account: AccountID) {
         dependencies.tokenStore.delete(account: account)
         updateTokens()

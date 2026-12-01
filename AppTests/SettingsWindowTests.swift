@@ -54,4 +54,18 @@ struct SettingsWindowTests {
     func escapeWithModifierKeeps(_ modifiers: NSEvent.ModifierFlags) {
         #expect(!SettingsWindowShortcut.closes(modifiers: modifiers, characters: "\u{1b}"))
     }
+
+    @Test(
+        "quitting: Save quits only when it saved, Discard quits, Cancel stays",
+        arguments: [
+            (SettingsWindowController.UnsavedAnswer.save, true, true),
+            (.save, false, false),
+            (.discard, true, true),
+            (.discard, false, true),
+            (.cancel, true, false),
+            (.cancel, false, false),
+        ])
+    func quitReply(answer: SettingsWindowController.UnsavedAnswer, saved: Bool, expected: Bool) {
+        #expect(SettingsWindowController.quitReply(for: answer, saved: saved) == expected)
+    }
 }
