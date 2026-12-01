@@ -2,6 +2,56 @@
 
 Generated from the commit history by `scripts/changelog.sh`. Do not edit by hand.
 
+## v0.7.0 (2026-12-01)
+
+### Features
+
+- **app:** open Settings in its own window (a8c2d32)
+- **app:** add the settings views for a window (81b593b)
+- **gitlab:** count the projects whose merge requests were read (1b29171)
+- **app:** explain a GitLab account in Diagnostics (e91291b)
+- **app:** add and edit GitLab accounts in Settings (08fa49a)
+- **app:** use GitLab accounts with a token from the keychain (308f689)
+- **gitlab:** read update merge requests of member projects (dd9f014)
+- **gitlab:** add queries, response types and mapping (b0215d5)
+- **gitlab:** add the adapter target and its GraphQL client (422e221)
+- **app:** run the diagnostics for every account (9022bf6)
+- **app:** add and remove accounts in Settings (e892426)
+- **app:** show which account failed and tell equal repositories apart (5ad6c5b)
+- **app:** refresh and show several accounts (bb12cb7)
+- **app:** cache the list of each account (d83b544)
+- **app:** keep credentials per account (bfc6d62)
+- **app:** keep a list of accounts in the settings (3a39c18)
+- **core:** schedule the refresh over several accounts (8382178)
+- **core:** merge the lists of several accounts (786d58d)
+- **core:** refresh several accounts in one pass (265520e)
+
+### Fixes
+
+- **app:** let only the key Settings window take Escape and Command-W (859e714)
+- **app:** pin the settings sidebar and heighten the list editors (1ca44bc)
+- **app:** drop the diagnostics report when the names switch changes (7c14265)
+- **app:** ask before removing a stored token (fc7c6fb)
+- **app:** say when to enter the token again after a host change (cae0abd)
+- **app:** store a typed token when Settings is saved (8c426db)
+- **app:** send Escape in Settings through the close question (af0ef05)
+- **app:** make empty settings fields visible (b59ae8b)
+- **app:** show an account refusal under the field it is about (235c4e4)
+- **app:** keep the old keychain entry until the new one is stored (ffadd96)
+- **app:** keep the platform in lower case and word the form for GitLab (89a6334)
+- **app:** word GitLab errors and diagnostics for a token account (d85061f)
+- **gitlab:** send GitLab requests without cookies (87ad209)
+- **app:** leave GitHub-only lines out of a GitLab account's diagnostics (fa912d8)
+- **gitlab:** pseudonymise fixtures and require iids for notes (5d13d32)
+- **gitlab:** test redirects end to end and bound rate-limit waits (268554b)
+- **app:** read the old keychain entry for GitHub only (78524a9)
+- **app:** open a link only on the pull request's own host (59b2db4)
+- **app:** store account hosts in lower case (c09ed35)
+- **app:** keep a typed token with the account it was typed for (710e913)
+- **app:** drop an account's list on identity change, also in cache (c928340)
+- **app:** retire the old keychain entry when a token is saved (4b0b6d0)
+- **test:** build the request stub on Linux (f36f915)
+
 ## v0.6.0 (2026-12-01)
 
 ### Features
