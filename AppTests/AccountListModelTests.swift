@@ -19,16 +19,16 @@ final class TestClock: @unchecked Sendable {
 @MainActor
 @Suite("Pull request list model: several accounts")
 struct AccountListModelTests {
-    private let mockList = MockData.pullRequests(now: testNow)
-    private let clock = TestClock()
-    private let second = AccountID("b")
+    let mockList = MockData.pullRequests(now: testNow)
+    let clock = TestClock()
+    let second = AccountID("b")
 
     /// Two pull requests that count, on the enterprise host.
-    private var enterprise: [UpdatePullRequest] {
+    var enterprise: [UpdatePullRequest] {
         mockList.filter { [412, 405].contains($0.number) }.map { $0.moved(to: "ghe.example.com") }
     }
 
-    private func makeModel(
+    func makeModel(
         _ accounts: [ConfiguredAccount],
         cache: any ListCaching = NoListCache(),
         links: any LinkOpening = NoLinkOpener(),
@@ -41,7 +41,7 @@ struct AccountListModelTests {
         )
     }
 
-    private func rows(on host: String, of model: PullRequestListModel) -> [UpdatePullRequest] {
+    func rows(on host: String, of model: PullRequestListModel) -> [UpdatePullRequest] {
         model.visibleRows.filter { $0.repository.host == host }
     }
 

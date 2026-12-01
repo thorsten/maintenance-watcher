@@ -111,7 +111,7 @@ final class AppController {
     ) -> ConfiguredAccount {
         let adapter = dependencies.makeAdapter(account, settings, resolver(for: account, dependencies: dependencies))
         return ConfiguredAccount(
-            id: account.id, host: account.host, displayName: account.displayName,
+            id: account.id, host: account.host, displayName: account.displayName, identity: account.identity,
             source: AccountSource(id: account.id, adapter: adapter, scope: account.adapterScope)
         )
     }

@@ -18,6 +18,8 @@ struct ConfiguredAccount: Sendable {
     var host: String
     /// `host`, with the login in brackets when it is set.
     var displayName: String
+    /// Platform, host and login without case: while it stays the same, the account's list stays.
+    var identity: String
     var source: AccountSource
 }
 
@@ -116,6 +118,7 @@ final class PullRequestListModel {
     ) {
         let account = ConfiguredAccount(
             id: .primary, host: host, displayName: host,
+            identity: AppSettings.Account(id: .primary, host: host).identity,
             source: AccountSource(id: .primary, adapter: adapter, scope: scope)
         )
         self.init(
@@ -151,8 +154,9 @@ final class PullRequestListModel {
         }
         let merged = show(previous: previous)
         logProblems(of: asked)
-        guard succeeded else { return }
+        // Errors are not stored, so a failed pass writes the kept lists with their original times.
         cache.save(states)
+        guard succeeded else { return }
         let overview = present()
         logger.log(
             .refreshFinished(
@@ -163,19 +167,25 @@ final class PullRequestListModel {
     }
 
     /// Other accounts, adapters or scopes, after the settings changed. The state of an account that is gone,
-    /// or whose host changed, is dropped at once; every other list stays until the next refresh.
+    /// or whose identity (platform, host, login) changed, is dropped at once, also from the cache; every other
+    /// list stays until the next refresh.
     func reconfigure(accounts: [ConfiguredAccount]) {
-        let hosts = Dictionary(self.accounts.map { ($0.id, $0.host) }, uniquingKeysWith: { first, _ in first })
-        let kept = Set(accounts.filter { hosts[$0.id] == $0.host }.map(\.id))
+        let identities = Dictionary(
+            self.accounts.map { ($0.id, $0.identity) }, uniquingKeysWith: { first, _ in first })
+        let kept = Set(accounts.filter { identities[$0.id] == $0.identity }.map(\.id))
         self.accounts = accounts
-        states = states.filter { kept.contains($0.key) }
+        let remaining = states.filter { kept.contains($0.key) }
+        if remaining.count != states.count {
+            states = remaining
+            cache.save(states)
+        }
         show()
     }
 
-    /// True when `account` is still configured with the same id, host and scope.
+    /// True when `account` is still configured with the same id, identity and scope.
     private func isUnchanged(_ account: ConfiguredAccount) -> Bool {
         accounts.contains {
-            $0.id == account.id && $0.host == account.host && $0.source.scope == account.source.scope
+            $0.id == account.id && $0.identity == account.identity && $0.source.scope == account.source.scope
         }
     }
 

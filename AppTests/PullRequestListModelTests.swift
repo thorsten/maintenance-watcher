@@ -118,18 +118,23 @@ struct PullRequestListModelTests {
 
     // MARK: Cache
 
-    @Test("a successful refresh is saved; a failed one leaves the cache alone")
+    @Test("a failed pass still writes the kept lists to the cache")
     func savesToCache() async {
         let cache = MemoryCache()
-        let model = makeModel(ScriptedAdapter(results: [.success(mockList), .failure(.network)]), cache: cache)
+        let clock = TestClock()
+        let model = PullRequestListModel(
+            adapter: ScriptedAdapter(results: [.success(mockList), .failure(.network)]), isMock: true, cache: cache,
+            now: { [clock] in clock.now })
 
         await model.refresh()
         #expect(cache.current[.primary]?.pullRequests == mockList)
         #expect(cache.current[.primary]?.fetchedAt == testNow)
 
+        clock.advance(by: 300)
         await model.refresh()
-        #expect(cache.saveCount == 1)
+        #expect(cache.saveCount == 2)
         #expect(cache.current[.primary]?.pullRequests == mockList)
+        #expect(cache.current[.primary]?.fetchedAt == testNow)
     }
 
     @Test("after a restart the cached list is shown at once, with its age")

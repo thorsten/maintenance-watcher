@@ -214,10 +214,13 @@ actor SwitchableAdapter: PlatformAdapter, RateLimitReporting {
     func rateLimitStatus() async -> RateLimitStatus? { rateLimit }
 }
 
-/// One configured account with the default scope; its display name is its host.
-func account(_ id: String, host: String = "github.com", adapter: any PlatformAdapter) -> ConfiguredAccount {
-    ConfiguredAccount(
-        id: AccountID(id), host: host, displayName: host,
+/// One configured account on GitHub with the default scope, named as the settings would name it.
+func account(
+    _ id: String, host: String = "github.com", login: String = "", adapter: any PlatformAdapter
+) -> ConfiguredAccount {
+    let settings = AppSettings.Account(id: AccountID(id), host: host, login: login)
+    return ConfiguredAccount(
+        id: AccountID(id), host: host, displayName: settings.displayName, identity: settings.identity,
         source: AccountSource(id: AccountID(id), adapter: adapter, scope: .default)
     )
 }
