@@ -4,7 +4,7 @@ import Testing
 
 @testable import MaintenanceWatcher
 
-// The token typed in Settings and the reason "Done" refused an edit belong to the selected account.
+// The token typed in Settings and the reason "Save" refused an edit belong to the selected account.
 extension AppControllerTests {
     private var work: AccountID { AccountID("work") }
 
@@ -80,7 +80,7 @@ extension AppControllerTests {
         #expect(controller.model.states[work] != nil)
         #expect(controller.hasToken(for: work))
 
-        // As the Settings screen does: the draft is edited, then "Done" checks it and applies it.
+        // As the settings window does: the draft is edited, then "Save" checks it and applies it.
         var draft = controller.settings
         draft.accounts[1].platform = AppSettings.Account.storedName(of: .gitLab)
         #expect(controller.needsTokenAgain(draft.accounts[1]))

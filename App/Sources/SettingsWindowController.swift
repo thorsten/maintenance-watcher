@@ -25,13 +25,12 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     /// while it is open only brings it to the front; the draft is kept.
     func show() {
         controller.beginSettings()
-        let window = window ?? makeWindow()
-        if self.window == nil {
-            self.window = window
+        if window == nil {
+            window = makeWindow()
             showTitle()
         }
         NSApp.activate()
-        window.makeKeyAndOrderFront(nil)
+        window?.makeKeyAndOrderFront(nil)
     }
 
     private func makeWindow() -> NSWindow {

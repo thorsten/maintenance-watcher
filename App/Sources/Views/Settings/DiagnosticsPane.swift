@@ -77,6 +77,10 @@ struct DiagnosticsPane: View {
         prepare: { await $0.runDiagnostics() })
 }
 
+#Preview("Diagnostics, German") {
+    SettingsPreview(language: .de, pane: .diagnostics, prepare: { await $0.runDiagnostics() })
+}
+
 #Preview("Diagnostics, not run") {
     SettingsPreview(pane: .diagnostics)
 }

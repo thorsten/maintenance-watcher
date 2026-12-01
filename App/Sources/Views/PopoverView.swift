@@ -2,20 +2,15 @@ import AppKit
 import MaintenanceCore
 import SwiftUI
 
-/// The whole product in one popover: the list, and Settings as a panel inside it.
+/// The whole product in one popover: the list. Settings has its own window.
 struct PopoverView: View {
     let controller: AppController
     /// Closes the popover (Esc).
     var close: () -> Void = {}
 
     var body: some View {
-        Group {
-            switch controller.screen {
-            case .list: ListScreen(controller: controller, close: close)
-            case .settings: SettingsScreen(controller: controller)
-            }
-        }
-        .frame(width: PopoverLayout.width)
+        ListScreen(controller: controller, close: close)
+            .frame(width: PopoverLayout.width)
     }
 }
 
@@ -326,22 +321,10 @@ private struct RepositorySection: View {
     PreviewHost(accounts: PreviewData.withGitLab())
 }
 
-#Preview("GitLab account") {
-    PreviewHost(accounts: PreviewData.withGitLab(), screen: .settings, selected: 1)
-}
-
 #Preview("All accounts failed") {
     PreviewHost(accounts: PreviewData.twoAccounts(first: .failing(.auth), second: .failing(.network)))
 }
 
 #Preview("No usable account") {
     PreviewHost(accounts: [])
-}
-
-#Preview("Settings") {
-    PreviewHost(adapter: MockAdapter(), screen: .settings)
-}
-
-#Preview("Settings, German") {
-    PreviewHost(adapter: MockAdapter(), language: .de, screen: .settings)
 }

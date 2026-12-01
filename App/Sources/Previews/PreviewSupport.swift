@@ -156,7 +156,6 @@ struct PreviewHost: View {
         cached: Bool = false,
         language: AppSettings.Language = .en,
         filter: ListFilter = .none,
-        screen: AppController.Screen = .list,
         expandsAgentRows: Bool = false
     ) {
         self.expandsAgentRows = expandsAgentRows
@@ -165,10 +164,6 @@ struct PreviewHost: View {
         settings.filters = filter
         let cache: any ListCaching = cached ? PreviewCache() : NoListCache()
         let controller = AppController.inMemory(adapter: adapter, settings: settings, cache: cache)
-        controller.screen = screen
-        if screen == .settings {
-            controller.beginSettings()
-        }
         controller.showsFilter = !filter.isEmpty
         _controller = State(initialValue: controller)
     }
@@ -178,9 +173,7 @@ struct PreviewHost: View {
     init(
         accounts: [PreviewAccount],
         kept: [Int: [UpdatePullRequest]] = [:],
-        language: AppSettings.Language = .en,
-        screen: AppController.Screen = .list,
-        selected: Int = 0
+        language: AppSettings.Language = .en
     ) {
         expandsAgentRows = false
         var settings = AppSettings()
@@ -192,11 +185,6 @@ struct PreviewHost: View {
             })
         let controller = AppController.inMemory(
             accounts: accounts, settings: settings, cache: PreviewCache(states: states))
-        controller.screen = screen
-        if screen == .settings {
-            controller.beginSettings()
-        }
-        controller.selectedAccount = AppController.previewID(selected)
         _controller = State(initialValue: controller)
     }
 

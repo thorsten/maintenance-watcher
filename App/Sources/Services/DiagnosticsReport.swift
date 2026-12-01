@@ -1,7 +1,7 @@
 import Foundation
 import MaintenanceCore
 
-/// One line of the Diagnostics panel: what was checked, whether it passed, and one line of explanation.
+/// One line of the Diagnostics pane: what was checked, whether it passed, and one line of explanation.
 struct DiagnosticCheck: Equatable, Identifiable, Sendable {
     enum Result: Equatable, Sendable {
         case pass, fail

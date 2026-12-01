@@ -7,11 +7,6 @@ import Observation
 @MainActor
 @Observable
 final class AppController {
-    enum Screen: Equatable {
-        case list
-        case settings
-    }
-
     enum ConnectionResult: Equatable {
         case connected(String)
         case failed(String)
@@ -39,7 +34,6 @@ final class AppController {
     private(set) var settingsProblem: SettingsStore.Problem?
     let model: PullRequestListModel
 
-    var screen = Screen.list
     /// Usable height of the display the popover opens on; the popover's height follows it.
     var screenHeight: CGFloat?
     var showsFilter = false
@@ -57,7 +51,7 @@ final class AppController {
     /// The token typed in Settings for the selected account. It goes to the token store only, never into
     /// the settings.
     var draftToken = ""
-    /// Why "Done" refused the edits of the selected account.
+    /// Why "Save" refused the edits of the selected account.
     var accountRefusal: AccountChange?
     /// The settings being edited; nil while Settings is closed. Applied as a whole by `saveSettings()`.
     var settingsDraft: AppSettings?

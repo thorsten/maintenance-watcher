@@ -253,3 +253,22 @@ enum NameLines {
             .filter { !$0.isEmpty }
     }
 }
+
+extension DiagnosticCheck.Result {
+    /// A shape per result; never colour alone.
+    var symbolName: String {
+        switch self {
+        case .pass: "checkmark.circle"
+        case .fail: "xmark.octagon"
+        case .info: "info.circle"
+        }
+    }
+
+    var key: L10n {
+        switch self {
+        case .pass: .diagPass
+        case .fail: .diagFail
+        case .info: .diagInfo
+        }
+    }
+}

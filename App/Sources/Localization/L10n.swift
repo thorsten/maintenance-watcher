@@ -34,8 +34,6 @@ enum L10n: String, CaseIterable, Sendable {
     case actionSettings = "action.settings"
     /// Filter
     case actionFilter = "action.filter"
-    /// Done
-    case actionDone = "action.done"
     /// Save
     case actionSave = "action.save"
     /// Cancel
@@ -154,24 +152,14 @@ enum L10n: String, CaseIterable, Sendable {
     case filterSecurityOnly = "filter.securityOnly"
     /// Clear
     case filterClear = "filter.clear"
-    /// All
-    case filterAll = "filter.all"
-    /// Settings
-    case settingsTitle = "settings.title"
     /// Maintenance Watcher Settings (the title of the settings window)
     case settingsWindowTitle = "settings.window.title"
     /// Save the changes to the settings?
     case settingsUnsavedTitle = "settings.unsaved.title"
     /// If you do not save, your changes are lost.
     case settingsUnsavedText = "settings.unsaved.text"
-    /// Account
-    case settingsAccount = "settings.account"
     /// Scope
     case settingsScope = "settings.scope"
-    /// Refresh
-    case settingsRefresh = "settings.refresh"
-    /// Notifications
-    case settingsNotifications = "settings.notifications"
     /// Agent
     case settingsAgent = "settings.agent"
     /// General

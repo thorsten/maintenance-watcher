@@ -14,7 +14,6 @@
 "action.quitApp" = "Quit Maintenance Watcher";
 "action.settings" = "Settings…";
 "action.filter" = "Filter";
-"action.done" = "Done";
 "action.save" = "Save";
 "action.cancel" = "Cancel";
 "action.discard" = "Discard";
@@ -64,15 +63,10 @@
 "filter.origin" = "Origin";
 "filter.securityOnly" = "Security only";
 "filter.clear" = "Clear";
-"filter.all" = "All";
-"settings.title" = "Settings";
 "settings.window.title" = "Maintenance Watcher Settings";
 "settings.unsaved.title" = "Save the changes to the settings?";
 "settings.unsaved.text" = "If you do not save, your changes are lost.";
-"settings.account" = "Account";
 "settings.scope" = "Scope";
-"settings.refresh" = "Refresh";
-"settings.notifications" = "Notifications";
 "settings.agent" = "Agent";
 "settings.general" = "General";
 "settings.diagnostics" = "Diagnostics";

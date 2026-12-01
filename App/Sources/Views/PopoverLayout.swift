@@ -10,7 +10,7 @@ enum PopoverLayout {
     private static let screenShare: CGFloat = 0.75
     private static let minimumScrollHeight: CGFloat = 400
 
-    /// The greatest height of the scrolling part (the list, or the settings): the popover may take three
+    /// The greatest height of the scrolling part (the list): the popover may take three
     /// quarters of the screen's usable height, and never less than about ten rows. Content that needs
     /// less stays smaller; content that needs more scrolls.
     static func scrollHeight(screenHeight: CGFloat?) -> CGFloat {
