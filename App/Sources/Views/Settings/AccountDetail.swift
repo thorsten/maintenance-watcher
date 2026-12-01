@@ -88,9 +88,7 @@ struct AccountDetail: View {
                 } label: {
                     Text(verbatim: strings(.accountTokenSave))
                 }
-                .disabled(
-                    controller.draftToken.trimmingCharacters(in: .whitespaces).isEmpty
-                        || controller.hostEdited(account))
+                .disabled(!controller.canSaveDraftToken)
             }
         } hints: {
             if controller.needsTokenAgain(account) {
@@ -154,7 +152,7 @@ struct AccountDetail: View {
             } hints: {
                 SettingsHint(strings(.scopeOwnersHint))
             }
-            ForEach(ownerNames, id: \.self) { owner in
+            ForEach(controller.ownerNames, id: \.self) { owner in
                 Toggle(isOn: ownerBinding(owner)) {
                     Text(verbatim: owner)
                 }
@@ -169,25 +167,10 @@ struct AccountDetail: View {
         }
     }
 
-    /// The discovered owners, plus those that are switched off and were not discovered this time.
-    private var ownerNames: [String] {
-        var names = controller.owners[controller.selectedAccount] ?? []
-        for owner in account.scope.excludedOwners
-        where !names.contains(where: { $0.lowercased() == owner.lowercased() }) {
-            names.append(owner)
-        }
-        return names
-    }
-
     private func ownerBinding(_ owner: String) -> Binding<Bool> {
         Binding(
-            get: { !account.scope.excludedOwners.contains { $0.lowercased() == owner.lowercased() } },
-            set: { included in
-                selected.wrappedValue.scope.excludedOwners.removeAll { $0.lowercased() == owner.lowercased() }
-                if !included {
-                    selected.wrappedValue.scope.excludedOwners.append(owner)
-                }
-            }
+            get: { controller.isOwnerIncluded(owner) },
+            set: { controller.setOwner(owner, included: $0) }
         )
     }
 }

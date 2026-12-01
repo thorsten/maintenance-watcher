@@ -16,7 +16,7 @@ struct AccountsPane: View {
     }
 
     private var strings: Strings { controller.strings }
-    private var accounts: [AppSettings.Account] { (controller.settingsDraft ?? controller.settings).accounts }
+    private var accounts: [AppSettings.Account] { controller.editedSettings.accounts }
     private var selectedAccount: AppSettings.Account? { accounts.first { $0.id == controller.selectedAccount } }
 
     private var selection: Binding<AccountID?> {

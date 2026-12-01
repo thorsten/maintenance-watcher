@@ -11,7 +11,7 @@ struct RefreshPane: View {
         Form {
             SettingsGroup(strings(.settingsGroupSchedule)) {
                 Picker(selection: draft.refresh.intervalMinutes) {
-                    ForEach(intervals, id: \.self) { minutes in
+                    ForEach(controller.refreshIntervals, id: \.self) { minutes in
                         Text(verbatim: strings(.refreshMinutes, minutes)).tag(minutes)
                     }
                 } label: {
@@ -28,11 +28,6 @@ struct RefreshPane: View {
             }
         }
         .formStyle(.grouped)
-    }
-
-    /// The offered intervals, plus whatever the file holds.
-    private var intervals: [Int] {
-        Array(Set([1, 2, 5, 10, 15, 30, 60] + [draft.wrappedValue.refresh.intervalMinutes])).sorted()
     }
 }
 

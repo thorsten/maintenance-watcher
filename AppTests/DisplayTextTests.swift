@@ -288,4 +288,13 @@ struct DisplayTextTests {
         #expect(AppController.AccountChange.duplicate.field == .hostAndLogin)
         #expect(AppController.AccountChange.added(AccountID("x")).field == nil)
     }
+
+    @Test("a list of names is edited as one name per line; blank lines and spaces around a name are dropped")
+    func nameLines() {
+        #expect(NameLines.text(of: ["acme/infra", "acme/web"]) == "acme/infra\nacme/web")
+        #expect(NameLines.text(of: []) == "")
+        #expect(NameLines.names(in: "  acme/infra \n\n\tacme/web\t\r\n   \n") == ["acme/infra", "acme/web"])
+        #expect(NameLines.names(in: "") == [])
+        #expect(NameLines.names(in: NameLines.text(of: ["vite", "symfony/*"])) == ["vite", "symfony/*"])
+    }
 }

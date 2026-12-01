@@ -191,12 +191,15 @@ final class AppController {
         return fetchChanged
     }
 
-    /// Changes one thing and applies it.
+    /// Changes one thing and applies it. An open draft takes the change too: its own edits stay, it reports no
+    /// unsaved change that nobody made, and a later Save does not write the old value back.
     @discardableResult
     func update(_ change: (inout AppSettings) -> Void) -> Bool {
         var new = settings
         change(&new)
-        return apply(new)
+        let needsRefresh = apply(new)
+        editDraft(change)
+        return needsRefresh
     }
 
     /// Hands the usable accounts to the model. An account that did not change keeps its adapter, unless the
@@ -279,16 +282,6 @@ final class AppController {
         defer { isLoadingOwners = false }
         if let found = try? await discovering.discoverOwners() {
             owners[account] = found
-        }
-    }
-
-    func setOwner(_ owner: String, included: Bool, for account: AccountID) {
-        update { settings in
-            guard let index = settings.accounts.firstIndex(where: { $0.id == account }) else { return }
-            settings.accounts[index].scope.excludedOwners.removeAll { $0.lowercased() == owner.lowercased() }
-            if !included {
-                settings.accounts[index].scope.excludedOwners.append(owner)
-            }
         }
     }
 

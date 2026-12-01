@@ -34,7 +34,6 @@ extension AppController {
         if !account.usesCLI { account.credentialSource = .token }
         if let refusal = refusal(of: account, among: settings.accounts) { return refusal }
         update { $0.accounts.append(account) }
-        keepDraftInStep()
         selectedAccount = account.id
         return .added(account.id)
     }
@@ -46,7 +45,6 @@ extension AppController {
         dependencies.tokenStore.delete(account: id)
         // Applying selects the first remaining account when this one was selected.
         update { $0.accounts.removeAll { $0.id == id } }
-        keepDraftInStep()
         return true
     }
 
@@ -60,7 +58,12 @@ extension AppController {
         change(&account)
         account = account.normalized
         if let refusal = refusal(of: account, among: settings.accounts) { return refusal }
-        update { $0.accounts[index] = account }
+        // The edit itself, not the edited account, so that an open draft keeps its own edits of this account.
+        update { settings in
+            if let edited = settings.accounts.firstIndex(where: { $0.id == id }) {
+                change(&settings.accounts[edited])
+            }
+        }
         return nil
     }
 
@@ -91,11 +94,6 @@ extension AppController {
             if let change = refusal(of: account, among: draft.accounts) { return (account.id, change) }
         }
         return nil
-    }
-
-    /// The accounts of the settings, with the edits that `draft` holds for those that are still there.
-    func accounts(keepingEditsOf draft: [AppSettings.Account]) -> [AppSettings.Account] {
-        settings.accounts.map { account in draft.first { $0.id == account.id } ?? account }
     }
 
     /// True when the platform or host of the edited account differs from the saved one: a token saved now would

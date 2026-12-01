@@ -216,19 +216,4 @@ extension AppControllerTests {
         #expect(refused?.id == work)
         #expect(refused?.change == .duplicate)
     }
-
-    @Test("after an account is added or removed, the draft keeps its edits of the others")
-    func draftKeepsEdits() {
-        storeTwoAccounts()
-        let controller = makeController()
-        var draft = controller.settings
-        draft.accounts[0].scope.includeForks = true
-
-        controller.removeAccount(work)
-        controller.addAccount(host: "ghe2.example.com", login: "")
-
-        let accounts = controller.accounts(keepingEditsOf: draft.accounts)
-        #expect(accounts.map(\.id) == [.primary, added])
-        #expect(accounts[0].scope.includeForks)
-    }
 }

@@ -23,10 +23,7 @@ struct DiagnosticsPane: View {
                     } label: {
                         Text(verbatim: strings(controller.isRunningDiagnostics ? .diagRunning : .diagRun))
                     }
-                    // The checks use the applied settings, not the draft.
-                    .disabled(
-                        controller.isRunningDiagnostics
-                            || includeNames.wrappedValue != controller.settings.general.diagnosticsIncludeNames)
+                    .disabled(!controller.canRunDiagnostics)
                     if controller.isRunningDiagnostics {
                         ProgressView().controlSize(.small)
                     }

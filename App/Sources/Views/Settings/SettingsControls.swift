@@ -7,22 +7,12 @@ import SwiftUI
 extension AppController {
     /// The draft, for the panes; the saved settings while none is open. An edit without a draft is dropped.
     var draftBinding: Binding<AppSettings> {
-        Binding(
-            get: { self.settingsDraft ?? self.settings },
-            set: { edited in
-                if self.settingsDraft != nil { self.settingsDraft = edited }
-            }
-        )
+        Binding(get: { self.editedSettings }, set: { edited in self.editDraft { $0 = edited } })
     }
 
     /// The draft of the selected account.
     var selectedAccountBinding: Binding<AppSettings.Account> {
-        Binding(
-            get: {
-                (self.settingsDraft ?? self.settings).accounts.first { $0.id == self.selectedAccount } ?? .default
-            },
-            set: { edited in self.editSelectedAccount { $0 = edited } }
-        )
+        Binding(get: { self.editedAccount }, set: { edited in self.editSelectedAccount { $0 = edited } })
     }
 }
 
@@ -121,14 +111,7 @@ struct SettingsListEditor: View {
     @Binding var values: [String]
 
     private var text: Binding<String> {
-        Binding(
-            get: { values.joined(separator: "\n") },
-            set: { text in
-                values = text.split(whereSeparator: \.isNewline)
-                    .map { $0.trimmingCharacters(in: .whitespaces) }
-                    .filter { !$0.isEmpty }
-            }
-        )
+        Binding(get: { NameLines.text(of: values) }, set: { values = NameLines.names(in: $0) })
     }
 
     var body: some View {

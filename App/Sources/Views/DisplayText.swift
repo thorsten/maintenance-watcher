@@ -239,3 +239,17 @@ extension AdapterError {
         }
     }
 }
+
+/// A list of names, edited as one name per line.
+enum NameLines {
+    static func text(of names: [String]) -> String {
+        names.joined(separator: "\n")
+    }
+
+    /// The names in `text`: one per line, without the spaces around them; blank lines are dropped.
+    static func names(in text: String) -> [String] {
+        text.split(whereSeparator: \.isNewline)
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+    }
+}

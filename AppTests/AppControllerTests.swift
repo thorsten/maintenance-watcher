@@ -205,18 +205,6 @@ struct AppControllerTests {
         #expect(controller.connection[.primary] == .failed(AdapterError.auth.message(controller.strings)))
     }
 
-    @Test("owners can be switched off one by one")
-    func owners() {
-        let controller = makeController()
-
-        controller.setOwner("Acme", included: false, for: .primary)
-        controller.setOwner("acme", included: false, for: .primary)
-        controller.setOwner("widgets-inc", included: false, for: .primary)
-        controller.setOwner("ACME", included: true, for: .primary)
-
-        #expect(controller.settings.accounts[0].scope.excludedOwners == ["widgets-inc"])
-    }
-
     @Test("launch at login follows the system; a refusal is shown and the switch goes back")
     func launchAtLogin() {
         let controller = makeController()
