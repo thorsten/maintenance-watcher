@@ -110,8 +110,8 @@ struct DiagnosticsTests {
             runners: [runner], general: GeneralChecks(settingsProblem: problem, updates: nil, strings: strings))
     }
 
-    func line(_ report: DiagnosticsReport, _ title: String) -> String? {
-        report.text(.english).split(separator: "\n").map(String.init).first { $0.contains("] \(title):") }
+    func line(_ report: DiagnosticsReport, _ title: String, _ strings: Strings = .english) -> String? {
+        report.text(strings).split(separator: "\n").map(String.init).first { $0.contains("] \(title):") }
     }
 
     @Test("everything in order: every check passes and says what it found")
@@ -297,7 +297,7 @@ struct DiagnosticsTests {
 
         let report = await run(adapter: adapter, cli: try cli(loggedIn: true), strings: german)
 
-        #expect(report.text(german).contains("[ok] Token: gültig, aus der GitHub CLI"))
+        #expect(line(report, "Token", german) == "[ok] Token: gültig, aus der GitHub CLI")
         #expect(report.text(german).contains("[ok] Rate Limit: 4900 von 5000 übrig"))
     }
 }
