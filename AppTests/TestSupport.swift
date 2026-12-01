@@ -116,6 +116,11 @@ final class MemoryTokenStore: TokenStoring, @unchecked Sendable {
         lock.withLock { items[host.lowercased()] = token }
     }
 
+    /// True while the entry in the layout of the single-account versions exists.
+    func hasLegacy(host: String) -> Bool {
+        lock.withLock { items[host.lowercased()] != nil }
+    }
+
     /// The entry in the current layout, without the fallback to the old one.
     func storedToken(for key: TokenKey) -> String? {
         lock.withLock { items[TokenLayout.attribute(for: key)] }
@@ -126,7 +131,7 @@ final class MemoryTokenStore: TokenStoring, @unchecked Sendable {
         guard let legacy = TokenLayout.legacyAttribute(for: key),
             let token = lock.withLock({ items[legacy] })
         else { return nil }
-        save(token, for: key)
+        add(token, for: key, retiring: { TokenLayout.belongs($0, to: key.account) })
         return token
     }
 
@@ -139,9 +144,14 @@ final class MemoryTokenStore: TokenStoring, @unchecked Sendable {
 
     @discardableResult
     func save(_ token: String, for key: TokenKey) -> Bool {
+        add(token, for: key, retiring: { TokenLayout.isRemoved($0, deleting: key.account) })
+    }
+
+    @discardableResult
+    private func add(_ token: String, for key: TokenKey, retiring: (String) -> Bool) -> Bool {
         guard !token.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
         lock.withLock {
-            items = items.filter { !TokenLayout.belongs($0.key, to: key.account) }
+            items = items.filter { !retiring($0.key) }
             items[TokenLayout.attribute(for: key)] = token
         }
         return true

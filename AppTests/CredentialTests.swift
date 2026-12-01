@@ -185,6 +185,30 @@ struct CredentialTests {
         #expect(!tokens.hasToken(for: key(host: "ghe.example.com")))
     }
 
+    @Test("saving a token for the primary account retires the old entry")
+    func saveRetiresLegacy() {
+        let tokens = MemoryTokenStore()
+        tokens.seedLegacy("placeholder-legacy-token", host: "github.com")
+        _ = tokens.token(for: key())
+
+        tokens.save("placeholder-token-ghe", for: key(host: "ghe.example.com"))
+
+        #expect(tokens.token(for: key()) == nil)
+        #expect(!tokens.hasToken(for: key()))
+        #expect(!tokens.hasLegacy(host: "github.com"))
+    }
+
+    @Test("taking over the old entry leaves it in place")
+    func takeOverKeepsLegacy() {
+        let tokens = MemoryTokenStore()
+        tokens.seedLegacy("placeholder-legacy-token", host: "github.com")
+
+        _ = tokens.token(for: key())
+
+        #expect(tokens.hasLegacy(host: "github.com"))
+        #expect(tokens.storedToken(for: key()) == "placeholder-legacy-token")
+    }
+
     @Test("removing the primary account's token removes the old entry too")
     func legacyRemoved() {
         let tokens = MemoryTokenStore()

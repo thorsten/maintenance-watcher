@@ -131,8 +131,8 @@ struct KeychainTokenStore: TokenStoring {
     func token(for key: TokenKey) -> String? {
         if let token = read(TokenLayout.attribute(for: key)) { return token }
         guard let legacy = TokenLayout.legacyAttribute(for: key), let token = read(legacy) else { return nil }
-        // Taken over into the current layout; the old entry stays until the token is removed.
-        save(token, for: key)
+        // Taken over into the current layout; the old entry stays until a token is saved or removed.
+        add(token, for: key, retiring: { TokenLayout.belongs($0, to: key.account) })
         return token
     }
 
@@ -141,10 +141,18 @@ struct KeychainTokenStore: TokenStoring {
     }
 
     @discardableResult
+    /// Replaces every token of the account; for `primary` also the old entry, so that a token the owner
+    /// replaced never comes back through the fallback.
     func save(_ token: String, for key: TokenKey) -> Bool {
+        add(token, for: key, retiring: { TokenLayout.isRemoved($0, deleting: key.account) })
+    }
+
+    /// Removes the entries `retiring` names, then adds the token under the key's entry.
+    @discardableResult
+    private func add(_ token: String, for key: TokenKey, retiring: (String) -> Bool) -> Bool {
         let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let data = trimmed.data(using: .utf8) else { return false }
-        _ = remove { TokenLayout.belongs($0, to: key.account) }
+        _ = remove(where: retiring)
         var attributes = query(TokenLayout.attribute(for: key))
         attributes[kSecValueData as String] = data
         attributes[kSecAttrLabel as String] = "Maintenance Watcher token (\(key.host.lowercased()))"
