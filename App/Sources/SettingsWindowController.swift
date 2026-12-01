@@ -6,7 +6,7 @@ import SwiftUI
 ///
 /// The app has no Dock icon and no window of its own, so the window is brought to the front explicitly. What it
 /// shows and whether it may close are the controller's; the window only carries out Save, Cancel and the close
-/// question.
+/// question. The close button, Command-W and Escape all ask through `windowShouldClose`.
 @MainActor
 final class SettingsWindowController: NSObject, NSWindowDelegate {
     private let controller: AppController
@@ -119,21 +119,38 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 }
 
 /// Closes with Command-W whether or not the app's menu has a Close item: a menu bar app shows no menu of its own.
+/// Escape takes the same way, so it asks when something is unsaved. While a sheet or a confirmation is shown, that
+/// sheet is the key window and gets the keys; Escape that ends the composition of an input method is left alone.
 private final class SettingsWindow: NSWindow {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        if SettingsWindowShortcut.closes(modifiers: event.modifierFlags, characters: event.charactersIgnoringModifiers)
+        if attachedSheet == nil, !isComposingText,
+            SettingsWindowShortcut.closes(modifiers: event.modifierFlags, characters: event.charactersIgnoringModifiers)
         {
             performClose(nil)
             return true
         }
         return super.performKeyEquivalent(with: event)
     }
+
+    /// Escape that no view handled reaches the window as `cancelOperation`.
+    override func cancelOperation(_ sender: Any?) {
+        guard attachedSheet == nil else { return }
+        performClose(nil)
+    }
+
+    private var isComposingText: Bool {
+        (firstResponder as? any NSTextInputClient)?.hasMarkedText() == true
+    }
 }
 
 enum SettingsWindowShortcut {
-    /// Command-W, also with Caps Lock on; not with Shift, Option or Control.
+    /// Command-W, also with Caps Lock on; not with Shift, Option or Control. Escape alone, also with Caps Lock on.
     static func closes(modifiers: NSEvent.ModifierFlags, characters: String?) -> Bool {
         let pressed = modifiers.intersection(.deviceIndependentFlagsMask).subtracting(.capsLock)
-        return pressed == .command && characters?.lowercased() == "w"
+        switch characters?.lowercased() {
+        case "w": return pressed == .command
+        case "\u{1b}": return pressed.isEmpty
+        default: return false
+        }
     }
 }

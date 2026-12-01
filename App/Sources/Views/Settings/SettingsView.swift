@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// The settings window's content: the areas in a sidebar, the selected area next to it, and "Cancel" and "Save"
-/// below. Changes are collected in the controller's draft; the window decides what "Save" and "Cancel" do.
+/// below. Changes are collected in the controller's draft; the window decides what "Save" and "Cancel" do. Escape
+/// is not "Cancel": the window sends it through its close question.
 struct SettingsView: View {
     let controller: AppController
     let onSave: () -> Void
@@ -70,7 +71,6 @@ struct SettingsView: View {
             } label: {
                 Text(verbatim: strings(.actionCancel))
             }
-            .keyboardShortcut(.cancelAction)
             Button {
                 onSave()
             } label: {

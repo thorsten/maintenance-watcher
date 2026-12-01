@@ -32,4 +32,26 @@ struct SettingsWindowTests {
     func noCharacters() {
         #expect(!SettingsWindowShortcut.closes(modifiers: .command, characters: nil))
     }
+
+    @Test(
+        "Escape asks the window to close, with or without Caps Lock",
+        arguments: [
+            NSEvent.ModifierFlags(),
+            .capsLock,
+        ])
+    func escapeCloses(_ modifiers: NSEvent.ModifierFlags) {
+        #expect(SettingsWindowShortcut.closes(modifiers: modifiers, characters: "\u{1b}"))
+    }
+
+    @Test(
+        "Escape with a modifier does not close it",
+        arguments: [
+            NSEvent.ModifierFlags.command,
+            .shift,
+            .option,
+            .control,
+        ])
+    func escapeWithModifierKeeps(_ modifiers: NSEvent.ModifierFlags) {
+        #expect(!SettingsWindowShortcut.closes(modifiers: modifiers, characters: "\u{1b}"))
+    }
 }
