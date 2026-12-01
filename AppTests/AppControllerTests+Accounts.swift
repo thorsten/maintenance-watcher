@@ -30,7 +30,7 @@ extension AppControllerTests {
     @Test("an account with an unknown platform is not used")
     func unknownPlatform() {
         var stored = AppSettings()
-        stored.accounts = [.default, AppSettings.Account(id: work, platform: "gitlab", host: "gitlab.example.com")]
+        stored.accounts = [.default, AppSettings.Account(id: work, platform: "azure", host: "dev.example.com")]
         store.save(stored)
 
         let controller = makeController()

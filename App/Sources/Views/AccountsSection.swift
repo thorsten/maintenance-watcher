@@ -183,7 +183,7 @@ private enum AccountsPreviewData {
     ]
     static let unknownPlatform = [
         AppSettings.Account.default,
-        AppSettings.Account(id: AccountID("gitlab"), platform: "gitlab", host: "gitlab.example.com"),
+        AppSettings.Account(id: AccountID("azure"), platform: "azure", host: "dev.example.com"),
     ]
 }
 

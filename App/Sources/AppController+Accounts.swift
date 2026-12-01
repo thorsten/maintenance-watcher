@@ -17,11 +17,21 @@ extension AppController {
     /// Adds a GitHub account on `host`, selects it, and saves it. The caller starts the refresh that fetches it.
     @discardableResult
     func addAccount(host: String, login: String) -> AccountChange {
-        let account = AppSettings.Account(
+        addAccount(platform: .gitHub, host: host, login: login)
+    }
+
+    /// Adds an account of `platform` on `host`, selects it, and saves it. A GitLab account has no default host
+    /// and takes its token from the keychain only. The caller starts the refresh that fetches it.
+    @discardableResult
+    func addAccount(platform: Platform, host: String, login: String) -> AccountChange {
+        guard platform == .gitHub || platform == .gitLab else { return .invalidHost }
+        var account = AppSettings.Account(
             id: dependencies.makeAccountID(),
+            platform: platform == .gitLab ? "gitlab" : "github",
             host: AppSettings.Account.normalizedHost(host),
             login: login.trimmingCharacters(in: .whitespaces)
         )
+        if !account.usesCLI { account.credentialSource = .token }
         if let refusal = refusal(of: account, among: settings.accounts) { return refusal }
         update { $0.accounts.append(account) }
         selectedAccount = account.id
@@ -105,9 +115,19 @@ extension AppController {
     /// Why `account` cannot be saved among `accounts`; nil when it can. An account is not its own duplicate.
     private func refusal(of account: AppSettings.Account, among accounts: [AppSettings.Account]) -> AccountChange? {
         guard GitHubCLI.isValidHost(account.host) else { return .invalidHost }
-        guard account.login.isEmpty || GitHubCLI.isValidLogin(account.login) else { return .invalidLogin }
+        guard account.login.isEmpty || Self.isValidLogin(account.login, of: account) else { return .invalidLogin }
         var others = AppSettings()
         others.accounts = accounts.filter { $0.id != account.id }
         return others.canAdd(account) ? nil : .duplicate
+    }
+
+    /// A GitHub login becomes an argument of `gh` and is checked as such. A GitLab login is only a label that
+    /// tells accounts on one host apart; it may also contain a dot.
+    private static func isValidLogin(_ login: String, of account: AppSettings.Account) -> Bool {
+        guard account.knownPlatform == .gitLab else { return GitHubCLI.isValidLogin(login) }
+        guard let first = login.first, login.count <= 100, first.isASCII, first.isLetter || first.isNumber else {
+            return false
+        }
+        return login.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-_.".contains($0)) }
     }
 }

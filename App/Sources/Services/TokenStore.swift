@@ -181,7 +181,7 @@ struct CredentialResolver: Sendable {
 
     /// The token and where it came from. Throws `AdapterError.auth` when no source has one.
     func resolve() async throws -> (token: String, origin: Origin) {
-        if account.credentialSource == .automatic,
+        if account.usesCLI, account.credentialSource == .automatic,
             let token = try? await cli.token(host: account.host, login: account.login)
         {
             return (token, .githubCLI)

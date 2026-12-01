@@ -57,9 +57,13 @@ extension AppSettings.Account {
     var knownPlatform: Platform? {
         switch platform.lowercased() {
         case "github": .gitHub
+        case "gitlab": .gitLab
         default: nil
         }
     }
+
+    /// True when `gh` may supply the token: GitHub only. A GitLab account never starts a process.
+    var usesCLI: Bool { knownPlatform == .gitHub }
 
     /// `host`, with the login in brackets when it is set: "github.com (work)".
     var displayName: String {
@@ -78,14 +82,21 @@ extension AppSettings.Account {
         return account
     }
 
-    /// The scope a refresh of this account uses. Entries that are not `owner/name` are left out.
+    /// The scope a refresh of this account uses. Entries that are not a repository path of the platform are left
+    /// out: `owner/name` on GitHub, two or more parts on GitLab.
     var adapterScope: Scope {
         let host = self.host
         let extras = scope.extraRepositories.compactMap { entry -> RepositoryRef? in
-            let parts = entry.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
-            guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty,
-                let url = URL(string: "https://\(host)/\(parts[0])/\(parts[1])")
-            else { return nil }
+            let parts: [String]
+            switch knownPlatform {
+            case .gitLab:
+                guard let path = Self.gitLabParts(of: entry) else { return nil }
+                parts = [path.dropLast().joined(separator: "/"), path[path.count - 1]]
+            default:
+                parts = entry.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+                guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else { return nil }
+            }
+            guard let url = URL(string: "https://\(host)/\(parts[0])/\(parts[1])") else { return nil }
             return RepositoryRef(host: host, owner: parts[0], name: parts[1], webURL: url)
         }
         return Scope(
@@ -94,6 +105,21 @@ extension AppSettings.Account {
             includeForks: scope.includeForks,
             includeArchived: scope.includeArchived
         )
+    }
+
+    /// The parts of a GitLab project path, or nil when it is not a valid path of two or more parts: ASCII letters,
+    /// digits, `-`, `_` and `.`, joined by `/`, no empty part, no part `.` or `..`, at most 255 characters. The
+    /// adapter checks the same rule again.
+    static func gitLabParts(of path: String) -> [String]? {
+        guard path.count <= 255 else { return nil }
+        let parts = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
+        let valid =
+            parts.count >= 2
+            && parts.allSatisfy { part in
+                !part.isEmpty && part != "." && part != ".."
+                    && part.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-_.".contains($0)) }
+            }
+        return valid ? parts : nil
     }
 }
 

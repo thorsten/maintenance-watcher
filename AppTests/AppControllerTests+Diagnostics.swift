@@ -10,7 +10,7 @@ extension AppControllerTests {
         var stored = AppSettings()
         stored.general.language = .en
         stored.accounts = [
-            AppSettings.Account(id: AccountID("gitlab"), platform: "gitlab", host: "gitlab.example.com"),
+            AppSettings.Account(id: AccountID("azure"), platform: "azure", host: "dev.example.com"),
             AppSettings.Account(id: AccountID("first"), host: "github.com", login: "one"),
             AppSettings.Account(id: AccountID("second"), host: "ghe.example.com", login: "two"),
         ]

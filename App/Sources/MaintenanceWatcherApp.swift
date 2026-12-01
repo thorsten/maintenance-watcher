@@ -1,5 +1,4 @@
 import AppKit
-import GitHubAdapter
 import MaintenanceCore
 import SwiftUI
 
@@ -57,10 +56,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             loginItem: SystemLoginItem(),
             logger: logger ?? NoLogger(),
             makeAdapter: { account, settings, resolver in
-                GitHubAdapter(
-                    host: account.host, tokenProvider: { try await resolver.token() },
-                    rules: settings.classificationRules, session: session
-                )
+                AdapterFactory.adapter(for: account, settings: settings, resolver: resolver, session: session)
             },
             applyTheme: { theme in
                 switch theme {

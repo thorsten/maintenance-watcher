@@ -82,7 +82,7 @@ struct DiagnosticsRunner: Sendable {
 
     private func cliCheck() async -> DiagnosticCheck {
         let title = strings(.diagCli)
-        if credentialSource == .token {
+        if credentialSource == .token || !resolver.account.usesCLI {
             return DiagnosticCheck(title: title, result: .info, detail: strings(.diagCliUnused))
         }
         guard cli.executableURL != nil else {

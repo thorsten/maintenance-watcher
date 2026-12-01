@@ -79,6 +79,25 @@ struct CredentialTests {
         await #expect(throws: AdapterError.auth) { try await ownOnly.token() }
     }
 
+    @Test("a GitLab account uses the keychain token and never asks the CLI")
+    func gitLabNeverAsksCLI() async throws {
+        let marker = directory.appendingPathComponent("gitlab-called").path
+        let echoing = try cli(body: #"touch '\#(marker)'; echo "placeholder-from-cli""#, name: "gh-gitlab")
+        var lab = account("lab", host: "gitlab.example.com")
+        lab.platform = "gitlab"
+        let tokens = MemoryTokenStore()
+        tokens.save("placeholder-gitlab-token", for: TokenKey(lab))
+
+        let resolved = try await CredentialResolver(account: lab, cli: echoing, store: tokens).resolve()
+        await #expect(throws: AdapterError.auth) {
+            try await CredentialResolver(account: lab, cli: echoing, store: MemoryTokenStore()).token()
+        }
+
+        #expect(resolved.token == "placeholder-gitlab-token")
+        #expect(resolved.origin == .ownToken)
+        #expect(!FileManager.default.fileExists(atPath: marker))
+    }
+
     @Test("the resolver asks the CLI for the account's login")
     func resolverUsesLogin() async throws {
         let marker = directory.appendingPathComponent("was-called").path

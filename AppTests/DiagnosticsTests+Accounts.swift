@@ -40,6 +40,26 @@ extension DiagnosticsTests {
         #expect(line(report, "Host") == "[pass] Host: github.com is reachable")
     }
 
+    @Test("a GitLab account never runs the GitHub CLI, whatever its credential source says")
+    func gitLabNeverRunsCLI() async throws {
+        let marker = directory.appendingPathComponent("gh-was-run").path
+        let url = directory.appendingPathComponent("gh-marker")
+        try "#!/bin/sh\ntouch '\(marker)'\necho \(secret)\n".write(to: url, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: url.path)
+        var settingsAccount = AppSettings.Account(id: AccountID("lab"), platform: "gitlab", host: "gitlab.example.com")
+        settingsAccount.credentialSource = .automatic
+        let store = MemoryTokenStore()
+        store.save(secret, for: TokenKey(settingsAccount))
+        let runner = runner(
+            settingsAccount, adapter: ExplainingAdapter(list: .success(list), details: details),
+            cli: GitHubCLI(locations: [url.path]), store: store)
+
+        let checks = await runner.run()
+
+        #expect(!FileManager.default.fileExists(atPath: marker))
+        #expect(checks.first { $0.title == "GitHub CLI" }?.result == .info)
+    }
+
     @Test("each account gets its own block, in the order of the accounts")
     func blocks() async throws {
         let report = try await twoAccounts(includeNames: false)
