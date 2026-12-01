@@ -169,3 +169,4 @@ The mock list has no replaced pull requests; these items need real data that fol
 | Date | Commit | macOS | By | Result |
 | --- | --- | --- | --- | --- |
 | 2026-11-30 | `700e8b5` (v0.0.1) | 27.2.1 | Thorsten Rinne | Pass |
+| 2026-12-01 | `fddc343` (v0.7.0) | 27.2.1 | Thorsten Rinne | Pass |
