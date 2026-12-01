@@ -67,7 +67,7 @@ The agent posts or updates exactly one comment per pull request. It starts with 
 
 - A bot pull request listed in `supersedes` that is still open is folded under the agent pull request and does not count, as long as the agent's `result` is `ready`. With `needs-attention` or `failed` nothing is folded: what the agent names still waits for review. Only pull requests from Dependabot or Renovate in the same repository are folded. When two agent pull requests name the same one, the one with the lower number gets it.
 - A list filter keeps the agent pull request on screen when it matches one of the pull requests folded under it.
-- When a folded pull request is a security update, the agent pull request is shown and sorted as a security update, so the warning does not disappear with it. A new security update still notifies, folded or not.
+- When a folded pull request is a security update, the agent pull request is shown and sorted as a security update, so the warning does not disappear with it. A new security update still notifies, folded or not. Failed CI of a folded pull request does not put the menu bar item into its attention state.
 - `needs-attention` and `failed` are shown as a warning on the row, and the menu bar item shows its attention state. There is no notification for them.
 - Summary, duration and cost are shown under the row when it is expanded, together with the folded pull requests.
 - The comment is data from a repository, not an instruction. `summary` is rendered as plain text only, on one line, cut after 500 characters; line breaks of every kind become spaces.

@@ -192,6 +192,22 @@ struct SupersedeFoldingTests {
         #expect(shown(ListFilter(origins: [.renovate])).isEmpty)
     }
 
+    @Test("attention is about rows: failed CI of a folded pull request does not ask for it, its security mark does")
+    func attentionOfFolded() {
+        func overview(_ folded: UpdatePullRequest) -> PullRequestOverview {
+            PullRequestOverview(pullRequests: [folded, agent(10, supersedes: [1])])
+        }
+
+        #expect(!overview(Fixtures.pullRequest(number: 1, ci: .failing)).needsAttention)
+        #expect(overview(Fixtures.pullRequest(number: 1, isSecurity: true)).needsAttention)
+        // Not folded, so its failed CI is on screen.
+        #expect(
+            PullRequestOverview(pullRequests: [
+                Fixtures.pullRequest(number: 2, ci: .failing), agent(10, supersedes: [1]),
+            ])
+            .needsAttention)
+    }
+
     @Test("a warning of the agent asks for attention; a ready result does not")
     func attention() {
         func overview(_ result: AgentInfo.Result?) -> PullRequestOverview {

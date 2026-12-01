@@ -31,11 +31,14 @@ public struct PullRequestOverview: Hashable, Sendable {
         counter = ReviewCounter.count(folding.pullRequests)
         totalCount = folding.pullRequests.count
         superseded = folding.superseded
+        needsAttention = folding.pullRequests.contains {
+            $0.isSecurity || $0.ci == .failing || $0.agent?.isWarning == true
+        }
         unfiltered = PullRequestOrder.sorted(visible)
     }
 
-    /// Every visible pull request, whatever the filter says, replaced ones included. Notifications and
-    /// the attention state use it, so a replaced security update still notifies and still asks for attention.
+    /// Every visible pull request, whatever the filter says, replaced ones included. Notifications use it,
+    /// so a replaced security update still notifies.
     public let unfiltered: [UpdatePullRequest]
 
     /// How many pull requests the filter lets through.
@@ -43,11 +46,10 @@ public struct PullRequestOverview: Hashable, Sendable {
 
     public static let empty = PullRequestOverview(pullRequests: [])
 
-    /// True when a security update, a pull request with failed CI or an agent pull request with a warning
-    /// is in the list. The menu bar item shows its attention state then.
-    public var needsAttention: Bool {
-        unfiltered.contains { $0.isSecurity || $0.ci == .failing || $0.agent?.isWarning == true }
-    }
+    /// True when a row, whatever the filter says, is a security update, has failed CI or carries a warning
+    /// of the agent. The menu bar item shows its attention state then. It is about rows, so the reason is
+    /// always on screen: a folded pull request counts only through the security mark its agent row inherits.
+    public let needsAttention: Bool
 
     /// The pull requests on screen, in list order.
     public var pullRequests: [UpdatePullRequest] { groups.flatMap(\.pullRequests) }
