@@ -99,6 +99,33 @@ Needs a second account: another login on github.com, or a GitHub Enterprise Serv
 - [ ] Add an account, and check that its first list raises no notification.
 - [ ] Start once with a version 1 `settings.json` (the old `account` key, schema 1) and an own token saved by the earlier version. The backup `settings.backup-v1.json` exists, the file now has `accounts` and schema 2, and the token still works without being entered again.
 
+## GitLab (live mode)
+
+Run by the owner on his instances, on Community Edition and on Enterprise Edition where he has both. Nothing was run against a real GitLab instance, and no person has looked at the GitLab previews, so this section is the acceptance of the GitLab adapter. Use a token with the scope `read_api` only. Write no host name or token into a document.
+
+- [ ] Create a personal access token with the scope `read_api` and nothing else.
+- [ ] Settings > Accounts > Add, choose GitLab, enter the host name only. A host with a port or a path is refused with a text that says so. Save the token. The form shows no credential source and no `gh` path.
+- [ ] Test Connection shows "Connected as <your user name>".
+- [ ] After Done and a refresh, compare the list with the instance, merge request by merge request:
+  - [ ] A Renovate merge request is listed with package, versions, update type and origin.
+  - [ ] A draft is listed and not counted.
+  - [ ] A merge request with a failed pipeline shows failing CI.
+  - [ ] A merge request with a conflict shows the conflict.
+  - [ ] A merge request you approved shows approved and is not counted.
+  - [ ] On an instance with approval rules, a merge request that lacks approvals shows review required.
+  - [ ] A project reached through a group is listed.
+  - [ ] A project reached directly, as a project member, is listed.
+  - [ ] A project in a subgroup is listed under its full path (`group/subgroup/project`).
+- [ ] The counter equals the open, non-draft update merge requests you have not approved, plus those of the other accounts.
+- [ ] A click on a row opens the merge request in the browser, on the account's host.
+- [ ] Ignore a three-part project (right click > Ignore Repository). Its rows go and the counter falls. Settings > Scope lists it with its full path; removing it brings the rows back.
+- [ ] Settings > Scope > Load Owners lists your user name and the top-level groups. Switch one off, Done: its projects are gone after the refresh. An extra repository of that group (full path) is still listed.
+- [ ] Run Diagnostics: no GitHub CLI row; the token line says the token comes from the keychain; the security line, the budget line and the permission line use GitLab wording; the counts of projects, merge requests and requests make sense. The copied text contains no token and, without the opt-in, no host, group or project name.
+- [ ] Remove the account. Its rows go at once, and Keychain Access no longer shows its entry.
+- [ ] Add it again with a wrong token. After a refresh the popover shows the account's error line, and Diagnostics says the token was rejected. No token appears in the log.
+- [ ] Switch the network off and refresh. The account's line says the host cannot be reached, its last list stays, and no notification appears. Switch the network on again; the line goes.
+- [ ] If an instance has a certificate the Mac does not trust, the error is a network error and the app does not offer to skip the check.
+
 ## Agent status (only with an agent that writes status comments)
 
 The mock list has no replaced pull requests; these items need real data that follows [AGENT-CONVENTION.md](AGENT-CONVENTION.md), level 2.

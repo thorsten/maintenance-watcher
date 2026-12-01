@@ -27,3 +27,4 @@ Each record has: Status, Context, Decision, Consequences.
 | [0019](0019-site-theme-switch.md) | The site has a switch between light and dark, and stores that choice |
 | [0020](0020-agent-status-comment.md) | Agent status comment: whose comment counts, folding, warnings (M6) |
 | [0021](0021-several-accounts.md) | Several accounts: ids, settings and cache schema 2, keychain, merge, schedule (M7, delivery 1) |
+| [0022](0022-gitlab-adapter.md) | GitLab adapter: own target and client, membership discovery, mapping, rule changes (M7, delivery 2) |

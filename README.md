@@ -11,7 +11,7 @@ Project site: <https://thorsten.github.io/maintenance-watcher/>
 ## What it does
 
 - **One number** in the menu bar: update pull requests that need your review. It disappears when there is nothing to do.
-- **One list**: all open update pull requests from Dependabot, Renovate and the maintenance agent, grouped by repository, with package, version change, update type, CI status, age and origin. Filter it, hide repositories or packages, and click a row to open the pull request on GitHub.
+- **One list**: all open update pull requests (and GitLab merge requests, also on self-hosted instances) from Dependabot, Renovate and the maintenance agent, grouped by repository, with package, version change, update type, CI status, age and origin. Filter it, hide repositories or packages, and click a row to open the pull request or merge request on its platform.
 - **The agent's verdict**: when your maintenance agent leaves a status comment, the row shows its warning, summary and cost, and bot pull requests it replaced but left open are folded under it. See [the agent convention](docs/AGENT-CONVENTION.md).
 - **One notification** when a security update arrives, CI turns red on an update pull request, or the agent has prepared one. Each event notifies once.
 
@@ -19,7 +19,7 @@ English and German, light and dark. The full specification is in [docs/SPEC.md](
 
 ## Read-only and privacy
 
-Maintenance Watcher never writes to a hosting platform: no approving, merging, closing or commenting. Review and merge happen on GitHub, in your browser. The adapter contract has no write methods, the app sends GraphQL queries and nothing else, and a check in CI fails when a write call appears in the code.
+Maintenance Watcher never writes to a hosting platform: no approving, merging, closing or commenting. Review and merge happen on the hosting platform, in your browser. The adapter contract has no write methods, the app sends GraphQL queries and nothing else, and a check in CI fails when a write call appears in the code.
 
 The app talks to the configured hosting platform, and to GitHub for update checks and downloads, and to nothing else. No telemetry, no account, no server component. Each account has its own token, read from the GitHub CLI or the macOS keychain, and it is never written to a settings file or a log. The cache holds pull request metadata only. Update checks can be switched off.
 
@@ -38,8 +38,9 @@ The app updates itself and verifies every update's signature before installing i
 
 1. The app has no Dock icon. Look for the package glyph in the menu bar. A left click opens the list, a right click offers Refresh, Settings, Check for Updates… and Quit.
 2. Sign in. The app uses the GitHub CLI when it is installed and logged in (`brew install gh`, then `gh auth login`). Otherwise open Settings (the gear) and save a token under Accounts; a fine-grained token needs read-only access to Metadata, Pull requests, Commit statuses, Checks and Dependabot alerts. It is stored in the keychain.
-3. To watch more than one account (a second login, or GitHub Enterprise Server next to github.com), add each under Settings > Accounts. All accounts give one list and one counter. An account that fails keeps its last list and shows its own error line.
-4. The first refresh takes about ten seconds for 200 open pull requests. After that the list is there at once on every start, also offline.
+3. For GitLab, also self-hosted, choose GitLab when you add an account under Settings > Accounts, enter the host name only (for example `gitlab.example.com`; no port, no path; HTTPS on port 443) and save a personal access token with the scope `read_api`. The app reads the projects you are a member of, in groups, subgroups and directly. GitLab 18.0 or later is needed. The token is stored in the keychain.
+4. To watch more than one account (a second login, or GitHub Enterprise Server next to github.com), add each under Settings > Accounts. All accounts give one list and one counter. An account that fails keeps its last list and shows its own error line.
+5. The first refresh takes about ten seconds for 200 open pull requests. After that the list is there at once on every start, also offline.
 
 If nothing shows up, open Settings > Diagnostics and choose Run Diagnostics. [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) explains each line.
 

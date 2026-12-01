@@ -19,7 +19,7 @@ Maintenance Watcher is a read-only menu bar app that shows every open dependency
 
 - No approving, merging, closing, commenting or rebasing from the app. The app never writes to a hosting platform.
 - No triggering of agent runs in v1.
-- No GitLab or Azure DevOps in v1. The architecture must allow both later.
+- No GitLab or Azure DevOps in v1. The architecture must allow both later. GitLab came with M7, delivery 2 (ADR 0022); Azure DevOps is delivery 3.
 - No team features, no server component, no telemetry.
 - No general pull request inbox. Only dependency updates are shown.
 
@@ -114,7 +114,8 @@ Maintenance Watcher is a native Swift app for macOS. It keeps the split that [Sa
 | Path | Responsibility |
 | --- | --- |
 | `Packages/MaintenanceCore` | Swift package, target `MaintenanceCore`: domain model, `PlatformAdapter` protocol, classification and parsing, sorting, counter logic, change detection for notifications, mock adapter. Foundation only; no AppKit, no SwiftUI. |
-| `Packages/MaintenanceCore`, target `GitHubAdapter` | GitHub adapter (v1). GitLab and Azure DevOps get sibling targets later. |
+| `Packages/MaintenanceCore`, target `GitHubAdapter` | GitHub adapter (v1). |
+| `Packages/MaintenanceCore`, target `GitLabAdapter` | GitLab adapter (M7, delivery 2), with its own GraphQL client. Azure DevOps gets a sibling target later. |
 | `App` | Xcode app target: menu bar item and counter, popover, settings, keychain and `gh` lookup, scheduler, notifications, updater. Uses the package and holds no business logic. |
 | `Packages/MaintenanceCore/Tests` | Unit tests and recorded API responses as fixtures. |
 | `site` | Website and the update feed. |
@@ -159,6 +160,19 @@ The adapter uses the GitHub GraphQL API with one search query per owner, so a re
 The mock adapter returns a fixed, varied list (all origins, update types and CI states). A launch argument `--mock` starts the app with it, and it backs every SwiftUI preview.
 
 **Security updates:** the adapter reads the open Dependabot alerts of each repository and marks the pull request that an alert links to as a security update. This needs read access to Dependabot alerts. Without that permission the adapter falls back to the `security` label, and Diagnostics reports the missing permission. Verify the exact API fields before use. Renovate is not in use on the owner's repositories today; its detection stays in the core and is tested with fixtures only.
+
+## GitLab adapter
+
+Added in M7, delivery 2 (ADR 0022). The target `GitLabAdapter` has its own GraphQL client and reads one endpoint, `POST https://<host>/api/graphql`, with the token as a bearer header. Only `https` on port 443 without a path prefix is supported. The lowest version is GitLab 18.0 Community Edition; every field was checked in GitLab's source at tag `v18.0.0-ee` outside `ee/`, and the queries are recorded in [GITLAB-QUERIES.md](GITLAB-QUERIES.md).
+
+- **Discovery:** the projects the account is a member of (`projects(membership: true)`): through a group, a subgroup or the project itself, and the account's personal projects. An owner is the first part of a project's full path. Owners can be switched off individually. An extra repository is read even when its group is off. Archived projects and forks are dropped unless the scope includes them.
+- **Merge requests:** all open merge requests of those projects, read in pages and filtered in the app. `OriginClassifier` drops what is no dependency update before details and notes are read. The cost grows with the number of member projects and their open merge requests; Diagnostics shows both and the request count.
+- **Complexity:** GitLab limits the complexity of a query. The adapter asks for two projects of 50 merge requests per request and 50 merge requests per notes request. When GitLab refuses a query as too complex, it reads once more, one project per request with half the page size, and Diagnostics says so.
+- **Mapping:** the number is the merge request's `iid`; the owner is the namespace path (`group/subgroup`) and the name the project's path. The author is the user name. CI comes from the head pipeline: success is passing, failed is failing, the waiting and running states (including manual and scheduled) are pending, everything else is none. Review, in this order: approved by the account's user, then changes requested by the account's user as reviewer, then review required when `approved` is false (only where approval rules exist), else none. Conflicts come from `conflicts`; while GitLab has not checked, the state is unknown. The security flag comes from the label `security` and `[security]` in a Renovate title; there are no linked alerts. Dependabot commit messages are not read.
+- **Notes:** the agent's status comment is read only for agent merge requests whose source and target project are the same.
+- **Errors:** 401 and 403 are `auth`; 429 is `rateLimited`, with the reset from `Retry-After` or `RateLimit-Reset` when plausible and at most one hour; no connection, a timeout and a TLS failure are `network`; anything else is `unexpected`, without a token and without a response body. The client follows no redirect.
+- **No budget and no token rights:** GitLab reports neither in GraphQL. The adapter is no `RateLimitReporting`, and the hint "token can also write" does not appear.
+- **Nested groups:** a repository's full name is its full path, with two or more parts. Wherever a full name is split, it is split at the last slash. Extra repositories of a GitLab account are full project paths.
 
 ## Agent convention
 
@@ -220,6 +234,8 @@ Sources, tried in this order:
 Each account has its own credentials. An own token is stored per account and handed out only for the platform and host it was saved for, so it never reaches another host or another account. The details are in ADR 0021.
 
 Recommended permissions for an own token: read-only access to metadata, pull requests, commit statuses and checks, and Dependabot alerts. Settings shows this list next to the input field.
+
+A GitLab account uses an own token only: a personal access token with the scope `read_api`. It is stored like any own token and never goes to another host. `gh` is never started for it.
 
 ### Rules
 
@@ -408,7 +424,7 @@ Each milestone ends with a working, tested state and a tagged release. Do them i
 7. **M6, agent status.** Level 2 of the agent convention: status comment, supersede folding, warnings.
 8. **M7, more hosting platforms.** Three deliveries, each with its own release:
     1. **Several accounts, GitHub only.** Built (ADR 0021).
-    2. GitLab adapter, including self-hosted instances.
+    2. **GitLab adapter, including self-hosted instances.** Built (ADR 0022); accepted when the owner has run the section "GitLab" of the manual checklist.
     3. Azure DevOps adapter.
 
 ## Decisions

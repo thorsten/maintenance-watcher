@@ -22,6 +22,24 @@ The app only reads. Nothing here can change a pull request.
 
 Also check the list itself: an active filter hides rows. The header then says "… of … shown"; Clear in the filter bar resets it. Forks and archived repositories are left out unless switched on in Settings > Scope.
 
+## A GitLab account
+
+The app reads GitLab with a personal access token that has the scope `read_api`, over HTTPS on port 443, from GitLab 18.0 on. For a GitLab account Diagnostics shows no GitHub CLI row, and `gh` is never started.
+
+| What you see | What it means | What to do |
+| --- | --- | --- |
+| Token: the hosting platform rejected the token | The token has expired, was revoked, or lacks the scope `read_api`. GitLab answers 401 or 403, and the app reports both as an authentication error. | Create a new personal access token with the scope `read_api` and save it in Settings > Accounts. |
+| Host: cannot be reached, and the host is an internal one | The certificate of the instance is not trusted by this Mac. The app never weakens the certificate check. | Put the certificate authority into the system keychain and trust it for SSL. |
+| "Enter the host name only …" | The host has a port or a path, for example `gitlab.example.com:8443` or `example.com/gitlab`. Only HTTPS on port 443 without a path prefix is supported. | Use an instance at the root of its host name. The form does not cut the entry for you. |
+| `Field '…' doesn't exist on type …` in the last error | The instance is older than GitLab 18.0, so a field the app asks for is missing. | Update the instance to 18.0 or later. |
+| A project is missing from the list | The account is no member of it. The app reads member projects only, not projects it can merely see. It also leaves out archived projects and forks unless Settings > Scope includes them. | Make the account a member, or add the project under extra repositories with its full path (`group/subgroup/project`). |
+| Merge requests of an owner are missing | The owner is the top-level group in the project's path. It may be switched off in Settings > Scope. An extra repository is read even then. | Switch the owner on. |
+| Diagnostics: "GitLab reports no request budget." | GitLab tells no budget in GraphQL, so none is shown. The app slows down only after GitLab answers with 429. | Nothing. This is not an error. |
+| Partial errors: "GitLab refused a query as too complex; smaller requests were used." | The instance has a lower complexity limit than expected. The app switched to one project per request. The refresh is slower but complete. | Nothing, unless the refresh fails with the same text. Then report it. |
+| An account with many projects refreshes slowly | The cost grows with the member projects and their open merge requests. Diagnostics shows both numbers and the request count. | Switch off owners or move projects out of the account's membership. |
+| "Review required" never shows | GitLab reports it only where approval rules exist. Without rules a merge request is "none" until you approve it. | Nothing. The counter still counts it. |
+| A Dependabot merge request is not listed | Dependabot for GitLab is not supported. | Give those merge requests the label `dependencies`. |
+
 ## One account fails
 
 The popover shows one line for each failed account: its name, the error and the age of its list ("list from 5 min ago", or "no list yet"). The list of that account stays; the other accounts are fresh. The menu bar glyph shows the error state while any account fails. When the account works again, the line goes. Pull requests that were already known do not notify again; a real change during the outage, such as a new security update or a CI run that failed, notifies as usual.
