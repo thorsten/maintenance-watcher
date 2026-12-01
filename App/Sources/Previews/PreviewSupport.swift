@@ -191,7 +191,8 @@ struct PreviewHost: View {
 }
 
 /// The mock list of a GitLab account, with the diagnostics the GitLab adapter reports: owners from the project
-/// paths, counts, no linked alerts, no token rights, and no `RateLimitReporting`.
+/// paths, counts with the projects read (one of them without updates), no linked alerts, no token rights, and no
+/// `RateLimitReporting`.
 struct GitLabDiagnosticsPreviewAdapter: PlatformAdapter, DiagnosticsReporting {
     let platform: Platform = .gitLab
     private let mock: MockAdapter
@@ -209,6 +210,7 @@ struct GitLabDiagnosticsPreviewAdapter: PlatformAdapter, DiagnosticsReporting {
         var details = RefreshDiagnostics()
         details.owners = Array(Set(list.map { $0.repository.fullName.split(separator: "/")[0].description })).sorted()
         details.requestCount = 4
+        details.repositoriesRead = Set(list.map(\.repository.fullName)).count + 1
         details.fetchedPullRequests = list.count + 2
         details.updatePullRequests = list.count
         details.skippedPullRequests = 2

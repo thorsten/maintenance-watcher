@@ -127,7 +127,8 @@ final class AppController {
         let adapter = dependencies.makeAdapter(account, settings, resolver(for: account, dependencies: dependencies))
         return ConfiguredAccount(
             id: account.id, host: account.host, displayName: account.displayName, identity: account.identity,
-            source: AccountSource(id: account.id, adapter: adapter, scope: account.adapterScope)
+            source: AccountSource(id: account.id, adapter: adapter, scope: account.adapterScope),
+            usesCLI: account.usesCLI
         )
     }
 
@@ -278,7 +279,7 @@ final class AppController {
         do {
             connection[account] = .connected(try await adapter.checkAuth().login)
         } catch let error as AdapterError {
-            connection[account] = .failed(error.message(strings))
+            connection[account] = .failed(error.message(strings, usesCLI: settingsAccount(account)?.usesCLI ?? true))
         } catch {
             connection[account] = .failed(AdapterError.network.message(strings))
         }

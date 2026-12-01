@@ -45,6 +45,7 @@
 "ci.pending" = "CI läuft";
 "ci.none" = "Keine CI";
 "error.auth" = "Nicht angemeldet. Im Terminal `gh auth login` ausführen oder in den Einstellungen einen Token hinterlegen, dann aktualisieren.";
+"error.auth.token" = "Kein gültiges Token. Speichere ein Token unter Einstellungen > Konten und aktualisiere dann.";
 "account.failureListFrom" = "%@: %@ – Liste von %@";
 "account.failureNoList" = "%@: %@ – noch keine Liste";
 "error.rateLimited" = "Rate Limit erreicht. Die nächste Aktualisierung wartet auf den Reset.";
@@ -163,6 +164,8 @@
 "diag.pullRequests" = "Pull Requests";
 "diag.pullRequests.count" = "%d offen, %d als Updates erkannt, %d übersprungen";
 "diag.pullRequests.hidden" = "%d der Updates sind durch die Ignore-Liste ausgeblendet";
+"diag.requests" = "Anfragen";
+"diag.requests.count" = "%d für %d Projekte";
 "diag.rateLimit" = "Rate Limit";
 "diag.rateLimit.count" = "%d von %d übrig";
 "diag.alerts" = "Security-Alerts";

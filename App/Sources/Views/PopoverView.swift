@@ -47,11 +47,7 @@ private struct ListScreen: View {
                 Divider()
             } else if !model.failures.isEmpty {
                 ForEach(model.failures, id: \.account) { failure in
-                    noteLine(
-                        failure.line(
-                            name: model.displayName(of: failure.account) ?? failure.account.rawValue,
-                            strings: strings, now: Date()),
-                        symbolName: "exclamationmark.triangle")
+                    noteLine(model.failureLine(failure), symbolName: "exclamationmark.triangle")
                 }
                 Divider()
             } else if model.isScheduleStretched {

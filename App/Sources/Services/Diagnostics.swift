@@ -140,9 +140,13 @@ struct DiagnosticsRunner: Sendable {
         var checks: [DiagnosticCheck] = []
         if let details {
             let names = includeNames && !details.owners.isEmpty ? ": " + details.owners.joined(separator: ", ") : ""
+            // GitHub always has the account's own owner, so none is a failure. On a platform without that report an
+            // account that is a member of no project searches no owner, and that is no error.
+            let ownerResult: DiagnosticCheck.Result =
+                !details.owners.isEmpty ? .pass : resolver.account.reportsAlertsAndRights ? .fail : .info
             checks.append(
                 DiagnosticCheck(
-                    title: strings(.diagOwners), result: details.owners.isEmpty ? .fail : .pass,
+                    title: strings(.diagOwners), result: ownerResult,
                     detail: strings(.diagOwnersCount, details.owners.count) + names
                 )
             )
@@ -167,7 +171,17 @@ struct DiagnosticsRunner: Sendable {
             detail += "; " + strings(.diagPullRequestsHidden, hidden)
         }
         checks.append(DiagnosticCheck(title: strings(.diagPullRequests), result: .pass, detail: detail))
+        if let requests = requestCheck(details) { checks.append(requests) }
         return checks
+    }
+
+    /// The requests of the refresh and the repositories they read, so a heavy account is visible. Only an
+    /// adapter that counts the repositories it read gets the line; it carries no name.
+    private func requestCheck(_ details: RefreshDiagnostics?) -> DiagnosticCheck? {
+        guard let details, let read = details.repositoriesRead else { return nil }
+        return DiagnosticCheck(
+            title: strings(.diagRequests), result: .info,
+            detail: strings(.diagRequestsCount, details.requestCount, read))
     }
 
     private func rateLimitCheck() async -> DiagnosticCheck {
@@ -243,7 +257,7 @@ struct DiagnosticsRunner: Sendable {
         if case .unexpected = error, !includeNames {
             detail = LogEvent.name(of: error)
         } else {
-            detail = error.message(strings)
+            detail = error.message(strings, usesCLI: resolver.account.usesCLI)
         }
         return DiagnosticCheck(title: strings(.diagLastError), result: .fail, detail: detail)
     }

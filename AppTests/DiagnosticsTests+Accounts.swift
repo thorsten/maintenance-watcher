@@ -61,23 +61,26 @@ extension DiagnosticsTests {
     }
 
     /// A GitLab account with a token in the keychain, checked through `GitLabStubAdapter`.
-    private func gitLabReport(
-        names: Bool, language: AppSettings.Language = .en, partial: [String] = [], token: Bool = true
+    func gitLabReport(
+        names: Bool, language: AppSettings.Language = .en, partial: [String] = [], token: Bool = true,
+        owners: [String] = ["platform-secret-group"], repositoriesRead: Int? = nil, lastError: AdapterError? = nil
     ) async throws -> DiagnosticsReport {
         var settingsAccount = AppSettings.Account(id: AccountID("lab"), platform: "gitlab", host: "gitlab.example.com")
         settingsAccount.credentialSource = .token
         let store = MemoryTokenStore()
         if token { store.save(secret, for: TokenKey(settingsAccount)) }
         var details = RefreshDiagnostics()
-        details.owners = ["platform-secret-group"]
+        details.owners = owners
         details.requestCount = 3
+        details.repositoriesRead = repositoriesRead
         details.fetchedPullRequests = 12
         details.skippedPullRequests = 1
         details.partialErrors = partial
         let strings = Strings(language: language)
         let runner = runner(
             settingsAccount, adapter: GitLabStubAdapter(list: list, details: details), cli: try cli(loggedIn: nil),
-            store: store, title: names ? "gitlab.example.com" : "Account 1", includeNames: names, strings: strings)
+            store: store, title: names ? "gitlab.example.com" : "Account 1", includeNames: names,
+            lastError: lastError, strings: strings)
         return await DiagnosticsRunner.report(
             runners: [runner], general: GeneralChecks(settingsProblem: nil, updates: nil, strings: strings))
     }

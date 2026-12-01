@@ -77,4 +77,29 @@ extension AppControllerTests {
         #expect(controller.model.states[.primary] != nil)
         #expect(!controller.hasToken(for: AccountID("work")))
     }
+
+    @Test("a GitLab account that is refused is told to save a token, in the popover and the connection test")
+    func gitLabAuthText() async throws {
+        factory.adapter = MockAdapter.failing(.auth)
+        let controller = makeController()
+        guard case .added(let lab) = controller.addAccount(platform: .gitLab, host: "gitlab.example.com", login: "")
+        else {
+            Issue.record("The GitLab account was not added")
+            return
+        }
+        await controller.model.refresh()
+        let tokenText = controller.strings(.errorAuthToken)
+        let cliText = controller.strings(.errorAuth)
+
+        let lines = controller.model.failures.map { controller.model.failureLine($0) }
+        #expect(lines.count == 2)
+        #expect(lines.first { $0.hasPrefix("gitlab.example.com:") }?.contains(tokenText) == true)
+        #expect(lines.first { $0.hasPrefix("github.com:") }?.contains(cliText) == true)
+        #expect(!lines.contains { $0.hasPrefix("gitlab.example.com:") && $0.contains("gh auth login") })
+
+        await controller.testConnection(for: lab)
+        #expect(controller.connection[lab] == .failed(tokenText))
+        await controller.testConnection(for: .primary)
+        #expect(controller.connection[.primary] == .failed(cliText))
+    }
 }

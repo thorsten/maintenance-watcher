@@ -116,6 +116,8 @@ enum L10n: String, CaseIterable, Sendable {
     case ciNone = "ci.none"
     /// Not signed in. Run `gh auth login` in a terminal or add a token in Settings, then refresh.
     case errorAuth = "error.auth"
+    /// No valid token. Save a token in Settings > Accounts, then refresh.
+    case errorAuthToken = "error.auth.token"
     /// %@: %@ – list from %@
     case accountFailureListFrom = "account.failureListFrom"
     /// %@: %@ – no list yet
@@ -364,6 +366,10 @@ enum L10n: String, CaseIterable, Sendable {
     case diagPullRequestsCount = "diag.pullRequests.count"
     /// %d of the updates are hidden by the ignore list
     case diagPullRequestsHidden = "diag.pullRequests.hidden"
+    /// Requests
+    case diagRequests = "diag.requests"
+    /// %d for %d projects
+    case diagRequestsCount = "diag.requests.count"
     /// Rate limit
     case diagRateLimit = "diag.rateLimit"
     /// %d of %d left

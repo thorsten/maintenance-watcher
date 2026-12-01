@@ -21,6 +21,8 @@ struct ConfiguredAccount: Sendable {
     /// Platform, host and login without case: while it stays the same, the account's list stays.
     var identity: String
     var source: AccountSource
+    /// False when the account cannot use `gh`; a refused token is then worded for the keychain.
+    var usesCLI = true
 }
 
 /// The state behind the menu bar item and the popover.

@@ -102,9 +102,12 @@ enum RefreshAge {
 
 extension AccountsOverview.Failure {
     /// "github.example.com (work): not reachable – list from 09:14", or "… – no list yet". A list from
-    /// today shows its clock time, an older one how long ago it is.
-    func line(name: String, strings: Strings, now: Date = Date(), timeZone: TimeZone = .current) -> String {
-        let message = error.message(strings)
+    /// today shows its clock time, an older one how long ago it is. `usesCLI` words a refused token for the
+    /// account (see `AdapterError.message`).
+    func line(
+        name: String, usesCLI: Bool = true, strings: Strings, now: Date = Date(), timeZone: TimeZone = .current
+    ) -> String {
+        let message = error.message(strings, usesCLI: usesCLI)
         guard let listFrom else { return strings(.accountFailureNoList, name, message) }
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = timeZone
@@ -177,10 +180,11 @@ extension CIStatus {
 }
 
 extension AdapterError {
-    /// One clear line for the popover. Never contains a token.
-    func message(_ strings: Strings) -> String {
+    /// One clear line for the popover. Never contains a token. An account that cannot use `gh` (`usesCLI` false)
+    /// is told to save a token instead of being sent to `gh auth login`.
+    func message(_ strings: Strings, usesCLI: Bool = true) -> String {
         switch self {
-        case .auth: strings(.errorAuth)
+        case .auth: strings(usesCLI ? .errorAuth : .errorAuthToken)
         case .rateLimited: strings(.errorRateLimited)
         case .network: strings(.errorNetwork)
         case .unexpected(let detail): detail

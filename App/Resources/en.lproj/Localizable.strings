@@ -45,6 +45,7 @@
 "ci.pending" = "CI pending";
 "ci.none" = "No CI";
 "error.auth" = "Not signed in. Run `gh auth login` in a terminal or add a token in Settings, then refresh.";
+"error.auth.token" = "No valid token. Save a token in Settings > Accounts, then refresh.";
 "account.failureListFrom" = "%@: %@ – list from %@";
 "account.failureNoList" = "%@: %@ – no list yet";
 "error.rateLimited" = "Rate limit reached. The next refresh waits for the reset.";
@@ -163,6 +164,8 @@
 "diag.pullRequests" = "Pull requests";
 "diag.pullRequests.count" = "%d open, %d classified as updates, %d skipped";
 "diag.pullRequests.hidden" = "%d of the updates are hidden by the ignore list";
+"diag.requests" = "Requests";
+"diag.requests.count" = "%d for %d projects";
 "diag.rateLimit" = "Rate limit";
 "diag.rateLimit.count" = "%d of %d left";
 "diag.alerts" = "Security alerts";

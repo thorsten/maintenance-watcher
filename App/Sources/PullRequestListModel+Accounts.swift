@@ -8,6 +8,14 @@ extension PullRequestListModel {
         accounts.first { $0.id == account }?.displayName
     }
 
+    /// The popover's line for an account whose last refresh failed, named and worded for that account.
+    func failureLine(_ failure: AccountsOverview.Failure, now: Date = Date()) -> String {
+        let account = accounts.first { $0.id == failure.account }
+        return failure.line(
+            name: account?.displayName ?? failure.account.rawValue, usesCLI: account?.usesCLI ?? true,
+            strings: strings, now: now)
+    }
+
     // MARK: Schedule
 
     /// The states of the configured accounts, in account order; an account without one counts as new.

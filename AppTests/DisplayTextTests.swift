@@ -186,6 +186,33 @@ struct DisplayTextTests {
         #expect(AdapterError.unexpected("GitHub answered with HTTP status 418.").message(german).contains("418"))
     }
 
+    @Test("an account without the GitHub CLI is told to save a token, not to run gh")
+    func tokenAuthMessage() {
+        #expect(
+            AdapterError.auth.message(english, usesCLI: false)
+                == "No valid token. Save a token in Settings > Accounts, then refresh.")
+        #expect(
+            AdapterError.auth.message(german, usesCLI: false)
+                == "Kein gültiges Token. Speichere ein Token unter Einstellungen > Konten und aktualisiere dann.")
+        #expect(AdapterError.auth.message(english, usesCLI: true) == AdapterError.auth.message(english))
+        #expect(AdapterError.auth.message(english).contains("gh auth login"))
+        #expect(AdapterError.network.message(english, usesCLI: false) == "The hosting platform cannot be reached.")
+    }
+
+    @Test("the failure line of a GitLab account asks for a token")
+    func gitLabFailureLine() throws {
+        let zone = try #require(TimeZone(identifier: "UTC"))
+        let now = Date(timeIntervalSince1970: 1_796_000_000)
+        let failure = AccountsOverview.Failure(account: AccountID("lab"), error: .auth, listFrom: nil)
+
+        #expect(
+            failure.line(name: "gitlab.example.com", usesCLI: false, strings: english, now: now, timeZone: zone)
+                == "gitlab.example.com: No valid token. Save a token in Settings > Accounts, then refresh. "
+                + "– no list yet")
+        #expect(
+            failure.line(name: "github.com", strings: english, now: now, timeZone: zone).contains("gh auth login"))
+    }
+
     @Test("the group header of a three-part path, with and without the host")
     func groupTitle() throws {
         let cli = try #require(
