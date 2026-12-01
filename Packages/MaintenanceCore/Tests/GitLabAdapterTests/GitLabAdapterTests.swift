@@ -102,6 +102,8 @@ struct GitLabAdapterTests {
 
         #expect(listed(updates) == ["alice/dotfiles!1"])
         #expect(await adapter.refreshDiagnostics()?.partialErrors == ["group/sub/project could not be read."])
+        // Only the projects GitLab answered for count as read.
+        #expect(await adapter.refreshDiagnostics()?.repositoriesRead == 1)
     }
 
     @Test("archived projects and forks are left out unless the scope includes them")
@@ -228,6 +230,7 @@ struct GitLabAdapterTests {
         let diagnostics = try #require(await adapter.refreshDiagnostics())
         #expect(diagnostics.owners == ["alice", "other", "platform", "zeta"])
         #expect(diagnostics.requestCount == 7)
+        #expect(diagnostics.repositoriesRead == 5)
         #expect(diagnostics.fetchedPullRequests == 5)
         #expect(diagnostics.updatePullRequests == 4)
         #expect(diagnostics.skippedPullRequests == 1)
@@ -243,8 +246,10 @@ struct GitLabAdapterTests {
     func noProjects() async throws {
         let stub = FakeGitLab([]).stub()
 
-        #expect(try await makeAdapter(stub).listUpdatePullRequests(in: .default).isEmpty)
+        let adapter = makeAdapter(stub)
+        #expect(try await adapter.listUpdatePullRequests(in: .default).isEmpty)
         #expect(stub.mergeRequestRequests.isEmpty)
+        #expect(await adapter.refreshDiagnostics()?.repositoriesRead == 0)
     }
 
     @Test("the default limits are the measured ones")

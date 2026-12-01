@@ -89,6 +89,7 @@ public struct GitLabAdapter: PlatformAdapter, OwnerDiscovering, DiagnosticsRepor
         diagnostics.owners = plan.owners
 
         let read = try await mergeRequests(of: plan.paths)
+        diagnostics.repositoriesRead = read.projects.count { $0.project != nil }
         diagnostics.partialErrors += read.partialErrors
         if read.reduced {
             diagnostics.partialErrors.append("GitLab refused a query as too complex; smaller requests were used.")

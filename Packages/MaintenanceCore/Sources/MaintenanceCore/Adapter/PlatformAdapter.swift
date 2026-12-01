@@ -93,6 +93,9 @@ public struct RefreshDiagnostics: Hashable, Sendable {
     /// The owners that were searched.
     public var owners: [String] = []
     public var requestCount = 0
+    /// How many repositories had their pull requests read. `nil` when the adapter does not count them; an
+    /// adapter that reads per repository sets it, so a heavy account is visible next to `requestCount`.
+    public var repositoriesRead: Int?
     /// All open pull requests the search found, updates or not.
     public var fetchedPullRequests = 0
     public var updatePullRequests = 0
