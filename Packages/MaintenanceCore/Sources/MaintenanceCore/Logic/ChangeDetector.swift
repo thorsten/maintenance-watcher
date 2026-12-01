@@ -66,10 +66,13 @@ public enum ChangeDetector {
     ///   - ledger: The ledger returned by the previous call, or `NotificationLedger()` on first start.
     ///   - enabledKinds: Kinds that are switched on. A switched-off kind is still recorded as seen,
     ///     so switching it on later does not report old events.
+    ///   - silent: Pull requests that are recorded like any other but never reported in this call, for
+    ///     example those of an account that delivered its first list.
     public static func detect(
         current: [UpdatePullRequest],
         ledger: NotificationLedger,
-        enabledKinds: Set<NotificationEvent.Kind> = Set(NotificationEvent.Kind.allCases)
+        enabledKinds: Set<NotificationEvent.Kind> = Set(NotificationEvent.Kind.allCases),
+        silent: Set<PullRequestID> = []
     ) -> Result {
         let known = Dictionary(ledger.entries.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var events: [NotificationEvent] = []
@@ -86,7 +89,7 @@ public enum ChangeDetector {
                     seenAsAgent: isAgent || previous?.seenAsAgent == true
                 )
             )
-            guard ledger.isPrimed else { continue }
+            guard ledger.isPrimed, !silent.contains(pullRequest.id) else { continue }
 
             var kinds: [NotificationEvent.Kind] = []
             if pullRequest.isSecurity, previous?.seenAsSecurity != true {

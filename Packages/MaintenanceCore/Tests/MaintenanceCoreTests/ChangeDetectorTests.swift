@@ -147,4 +147,29 @@ struct ChangeDetectorTests {
 
         #expect(second == ChangeDetector.detect(current: [plain], ledger: NotificationLedger()).ledger)
     }
+
+    @Test("a silent pull request is recorded without a notification")
+    func silentRecorded() {
+        let primed = ChangeDetector.detect(current: [plain], ledger: NotificationLedger()).ledger
+        let list = [plain, security]
+
+        let first = ChangeDetector.detect(current: list, ledger: primed, silent: [security.id])
+        let second = ChangeDetector.detect(current: list, ledger: first.ledger)
+
+        #expect(first.events.isEmpty)
+        #expect(second.events.isEmpty)
+    }
+
+    @Test("a silent pull request still notifies when it changes later")
+    func silentThenChanges() {
+        let primed = ChangeDetector.detect(current: [], ledger: NotificationLedger()).ledger
+        let green = Fixtures.pullRequest(number: 5, ci: .passing)
+        let red = Fixtures.pullRequest(number: 5, ci: .failing)
+
+        let first = ChangeDetector.detect(current: [green], ledger: primed, silent: [green.id])
+        let second = ChangeDetector.detect(current: [red], ledger: first.ledger)
+
+        #expect(first.events.isEmpty)
+        #expect(second.events.map(\.kind) == [.ciFailed])
+    }
 }

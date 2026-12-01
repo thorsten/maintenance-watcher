@@ -63,3 +63,14 @@ public struct UpdatePullRequest: Identifiable, Hashable, Codable, Sendable {
         self.agent = agent
     }
 }
+
+extension UpdatePullRequest {
+    func with(review: ReviewState) -> UpdatePullRequest {
+        UpdatePullRequest(
+            id: id, repository: repository, number: number, title: title, webURL: webURL, author: author,
+            createdAt: createdAt, updatedAt: updatedAt, isDraft: isDraft, origin: origin, updates: updates,
+            updateType: updateType, isSecurity: isSecurity, ci: ci, review: review, mergeable: mergeable,
+            agent: agent
+        )
+    }
+}
