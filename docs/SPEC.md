@@ -32,6 +32,7 @@ The app serves one person who maintains many repositories, some of them open sou
 3. **Broken update.** CI fails on an update pull request that was green. The app marks it red and notifies once.
 4. **Agent hand-over.** The maintenance agent has prepared a pull request. The list shows it as "prepared by agent" and sorts it above raw bot pull requests.
 5. **Nothing to do.** No open update pull requests. The icon shows no number and the popover says so in one line.
+6. **Two accounts.** The owner has a private and a work account, or github.com and a GitHub Enterprise Server. One list and one counter cover both. When the work account fails, its line says so and its last list stays.
 
 ## Functional requirements (v1)
 
@@ -39,7 +40,7 @@ IDs are stable and are referenced by the acceptance criteria.
 
 | ID | Requirement |
 | --- | --- |
-| F1 | Discover repositories: all repositories the authenticated account owns and those of every organisation it is a member of, plus single repositories added in Settings. Owners can be switched off individually. Archived repositories and forks are excluded by default. |
+| F1 | Discover repositories, for every configured account: all repositories the authenticated account owns and those of every organisation it is a member of, plus single repositories added in Settings. Owners can be switched off individually. Archived repositories and forks are excluded by default. The accounts refresh at the same time and give one list and one counter (ADR 0021). |
 | F2 | Fetch all open pull requests of those repositories and keep only dependency updates (see classification rules). |
 | F3 | Show per pull request: repository, title, package name, from and to version, update type, CI status, review state, age, origin, security flag, draft flag. |
 | F4 | Group the list by repository. Within a group sort by: security first, then agent-prepared, then CI green, then age (oldest first). |
@@ -152,7 +153,7 @@ The adapter uses the GitHub GraphQL API with one search query per owner, so a re
 - **Classification happens client-side** on the fetched list. Do not rely on search qualifiers for bots, because agent pull requests have a human or app author.
 - **Rate limits:** request the `rateLimit` object with every query. When remaining points fall below a threshold, stretch the interval and show a note. On a rate-limit or abuse response, back off until the reset time.
 - **Errors:** map to `AdapterError (auth, rateLimited, network, unexpected)`. A failed refresh keeps the previous list (F11).
-- **GitHub Enterprise Server:** the host is configurable. Default is `github.com`.
+- **GitHub Enterprise Server:** the host is configurable per account. Default is `github.com`.
 - **Field names:** verify every GraphQL field against the current schema before use and record the query in `docs/`. Do not write the query from memory.
 
 The mock adapter returns a fixed, varied list (all origins, update types and CI states). A launch argument `--mock` starts the app with it, and it backs every SwiftUI preview.
@@ -213,8 +214,10 @@ The app is read-only by design, and the design enforces it at three levels: the 
 
 Sources, tried in this order:
 
-1. **GitHub CLI:** the token from `gh auth token` for the configured host. No token is stored by the app. This is the default when `gh` is installed and logged in.
+1. **GitHub CLI:** the token from `gh auth token` for the account's host, with `--user <login>` when the account has a login. No token is stored by the app. This is the default when `gh` is installed and logged in.
 2. **Own token:** a fine-grained personal access token entered in Settings and stored in the system keychain, never in `settings.json`.
+
+Each account has its own credentials. An own token is stored per account and handed out only for the platform and host it was saved for, so it never reaches another host or another account. The details are in ADR 0021.
 
 Recommended permissions for an own token: read-only access to metadata, pull requests, commit statuses and checks, and Dependabot alerts. Settings shows this list next to the input field.
 
@@ -224,13 +227,13 @@ Recommended permissions for an own token: read-only access to metadata, pull req
 - If the token has write scopes, the app works but shows a hint that a read-only token is sufficient.
 - Tokens never appear in logs, error messages, crash output or the UI.
 - Pull request titles, bodies, labels and comments are untrusted input. Render them as plain text; never as HTML and never as Markdown with raw HTML enabled.
-- Only `https` URLs on the configured host are opened in the browser.
+- Only `https` URLs on the host of a configured account are opened in the browser.
 - The app runs with the hardened runtime. It starts no process other than `gh auth token`, and it reads and writes files only in its own Application Support, Caches and Logs directories.
 - `gh` is looked up at the usual Homebrew locations and at a path set in Settings, because an app started from Finder does not inherit the shell's `PATH`.
 
 ### Privacy
 
-The app talks to the configured hosting platform and to GitHub for update checks and downloads, and to nothing else. Update checks can be switched off. No telemetry. The cache holds pull request metadata only and is stored in the app's data directory.
+The app talks to the hosting platforms of the configured accounts and to GitHub for update checks and downloads, and to nothing else. Update checks can be switched off. No telemetry. The cache holds pull request metadata only and is stored in the app's data directory.
 
 ## UI
 
@@ -249,20 +252,20 @@ The app lives in the menu bar and has no Dock icon. One popover carries the whol
 - Row: package and version change (`symfony/console 7.3.1 → 7.3.2`), update type badge, CI status, age, origin, security marker. Grouped updates show the number of packages and expand on click.
 - Status is never shown by colour alone: each state has an icon or a text label as well.
 - Keyboard: arrow keys move, Enter opens the pull request, `Cmd+R` refreshes, `Cmd+F` focuses the filter, Esc closes.
-- Empty state: one line, "No open dependency updates." Error state: the last list, its age and the error in one line.
+- Empty state: one line, "No open dependency updates." Error state: the last list and, for each failed account, one line with the account, the error and the age of its list ("no list yet" when it has none). The menu bar item shows the error state as soon as one account fails. The host appears in a group heading only when the same owner and name exist on two hosts.
 
 ### Settings
 
 | Group | Options |
 | --- | --- |
-| Account | Host, credential source, connection test with the account name |
-| Scope | Owners and organisations, extra repositories, ignored repositories and packages, include forks, include archived |
+| Accounts | A list of accounts; add and remove apply at once, and the last one cannot be removed. Per account: host, login (optional), credential source, `gh` path, connection test with the account name, owners and organisations, extra repositories, include forks, include archived |
+| Scope | Ignored repositories and packages, for all accounts |
 | Refresh | Interval, refresh on wake |
 | Notifications | Security updates, CI failed, agent-prepared; each on or off |
 | Agent | Label name, branch prefix |
 | General | Language (system, English, German), theme, launch at login, update check |
 
-Settings are stored as `settings.json` in the app's config directory. Unknown keys are preserved on write.
+Settings are stored as `settings.json` in the app's config directory. Unknown keys are preserved on write. The file carries `accounts`, a list; each entry has `id`, `platform`, `host`, `login`, `credential_source`, `gh_path` and its own `scope` (`excluded_owners`, `extra_repositories`, `include_forks`, `include_archived`). The ignore list, filters, notifications, agent rules and interval are global.
 
 Both `settings.json` and the cache carry a `schema_version`. The app migrates older versions on start and keeps a backup of the previous file. A newer, unknown version is left untouched and reported, never overwritten. A corrupt cache is discarded and rebuilt; corrupt settings are reported and never silently reset.
 
@@ -282,7 +285,7 @@ System notifications with repository and package in the text. A click opens the 
 
 Settings has a Diagnostics panel with a "Run diagnostics" button, as Sandbox Watcher does. It answers why no pull requests show up.
 
-- Checks, each with pass or fail and one line of explanation: `gh` found and logged in, token valid and for which account, host reachable, owners discovered, repositories found, pull requests fetched and how many were classified as updates, rate limit remaining, last error.
+- One block of checks per usable account, named "Account 1", "Account 2" in order (the number the log uses), or by host and login with "include names". The checks: `gh` found and logged in, token valid and for which account, host reachable, owners discovered, repositories found, pull requests fetched and how many were classified as updates, rate limit remaining, last error.
 - The result can be copied as text. It contains no token, no pull request body and no private repository name unless the owner opts in.
 - The app writes a rotating log file in its log directory. The level is configurable. Tokens and pull request bodies are never logged.
 - `docs/TROUBLESHOOTING.md` explains the common failures and refers to this panel.
@@ -403,11 +406,14 @@ Each milestone ends with a working, tested state and a tagged release. Do them i
 5. **M4, settings and notifications.** Scope, ignore list, filters, own token in the keychain, notifications with deduplication, launch at login, diagnostics, English and German.
 6. **M5, release quality.** Signing, notarisation, Sparkle updates, Homebrew cask, website (see Website), README, troubleshooting, the read-only check in CI. This is v1.0.
 7. **M6, agent status.** Level 2 of the agent convention: status comment, supersede folding, warnings.
-8. **M7, more hosting platforms.** GitLab adapter (including self-hosted instances), then Azure DevOps.
+8. **M7, more hosting platforms.** Three deliveries, each with its own release:
+    1. **Several accounts, GitHub only.** Built (ADR 0021).
+    2. GitLab adapter, including self-hosted instances.
+    3. Azure DevOps adapter.
 
 ## Decisions
 
-The owner decided these on 30 November 2026. Treat them as fixed; changing one needs an ADR.
+The owner decided these on 30 November 2026. Treat them as fixed; changing one needs an ADR. The row "Accounts" was added by ADR 0021.
 
 | Topic | Decision |
 | --- | --- |
@@ -426,6 +432,7 @@ The owner decided these on 30 November 2026. Treat them as fixed; changing one n
 | Agent marking | Label `maintenance-agent` or branch prefix `maintenance/`; either is enough |
 | Replaced bot pull requests | The agent closes them; folding is only a safety net |
 | Website | GitHub Pages at the default address, no custom domain |
+| Accounts | Any number, also several on one host. One list, one counter. A failed account keeps its last list. Ignore list, filters, notifications, agent rules and interval are global (ADR 0021). |
 
 ## Open questions
 

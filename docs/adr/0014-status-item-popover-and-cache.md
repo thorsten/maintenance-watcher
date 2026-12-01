@@ -2,6 +2,7 @@
 
 - Status: accepted
 - Supersedes the `MenuBarExtra` part of ADR 0005.
+- The cache and the error line are changed by ADR 0021.
 
 ## Context
 

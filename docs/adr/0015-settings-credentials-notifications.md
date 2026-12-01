@@ -1,6 +1,7 @@
 # 0015: Settings, credentials, notifications, localisation and diagnostics
 
 - Status: accepted
+- The account settings, the keychain layout and the settings schema are changed by ADR 0021.
 
 ## Context
 

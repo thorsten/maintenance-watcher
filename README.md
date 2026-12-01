@@ -21,7 +21,7 @@ English and German, light and dark. The full specification is in [docs/SPEC.md](
 
 Maintenance Watcher never writes to a hosting platform: no approving, merging, closing or commenting. Review and merge happen on GitHub, in your browser. The adapter contract has no write methods, the app sends GraphQL queries and nothing else, and a check in CI fails when a write call appears in the code.
 
-The app talks to the configured hosting platform, and to GitHub for update checks and downloads, and to nothing else. No telemetry, no account, no server component. A token is read from the GitHub CLI or the macOS keychain and is never written to a settings file or a log. The cache holds pull request metadata only. Update checks can be switched off.
+The app talks to the configured hosting platform, and to GitHub for update checks and downloads, and to nothing else. No telemetry, no account, no server component. Each account has its own token, read from the GitHub CLI or the macOS keychain, and it is never written to a settings file or a log. The cache holds pull request metadata only. Update checks can be switched off.
 
 ## Install
 
@@ -37,8 +37,9 @@ The app updates itself and verifies every update's signature before installing i
 ## First start
 
 1. The app has no Dock icon. Look for the package glyph in the menu bar. A left click opens the list, a right click offers Refresh, Settings, Check for Updates… and Quit.
-2. Sign in. The app uses the GitHub CLI when it is installed and logged in (`brew install gh`, then `gh auth login`). Otherwise open Settings (the gear) and save a token under Account; a fine-grained token needs read-only access to Metadata, Pull requests, Commit statuses, Checks and Dependabot alerts. It is stored in the keychain.
-3. The first refresh takes about ten seconds for 200 open pull requests. After that the list is there at once on every start, also offline.
+2. Sign in. The app uses the GitHub CLI when it is installed and logged in (`brew install gh`, then `gh auth login`). Otherwise open Settings (the gear) and save a token under Accounts; a fine-grained token needs read-only access to Metadata, Pull requests, Commit statuses, Checks and Dependabot alerts. It is stored in the keychain.
+3. To watch more than one account (a second login, or GitHub Enterprise Server next to github.com), add each under Settings > Accounts. All accounts give one list and one counter. An account that fails keeps its last list and shows its own error line.
+4. The first refresh takes about ten seconds for 200 open pull requests. After that the list is there at once on every start, also offline.
 
 If nothing shows up, open Settings > Diagnostics and choose Run Diagnostics. [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md) explains each line.
 
