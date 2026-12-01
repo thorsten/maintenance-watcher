@@ -21,6 +21,13 @@ struct AppControllerTests {
             builtAccounts.append(account.id)
             return adapters[account.id] ?? adapter
         }
+
+        /// Fixed ids for new accounts: `added-1`, `added-2`, …
+        private var accountsMade = 0
+        func makeAccountID() -> AccountID {
+            accountsMade += 1
+            return AccountID("added-\(accountsMade)")
+        }
     }
 
     let store: SettingsStore
@@ -53,7 +60,8 @@ struct AppControllerTests {
             settingsStore: store, tokenStore: tokens, loginItem: loginItem, logger: logger,
             makeAdapter: { [factory] account, settings, _ in factory.make(account, settings) },
             copyText: copied,
-            updater: updater
+            updater: updater,
+            makeAccountID: { [factory] in factory.makeAccountID() }
         )
         return AppController(dependencies: dependencies) { accounts, _ in
             PullRequestListModel(accounts: accounts, isMock: true, now: { testNow })

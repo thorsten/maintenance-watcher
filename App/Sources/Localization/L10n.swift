@@ -1,3 +1,6 @@
+// One case per text, so the file grows with the app; it cannot be split, as an enum's cases live in one place.
+// swiftlint:disable file_length
+
 /// Every text the app shows, by key. `en.lproj` and `de.lproj` hold the wording; a test fails when a key
 /// is missing in either language.
 enum L10n: String, CaseIterable, Sendable {
@@ -197,6 +200,30 @@ enum L10n: String, CaseIterable, Sendable {
     case accountTestFailed = "account.test.failed"
     /// This token can also write. A read-only token is sufficient.
     case accountWriteHint = "account.writeHint"
+    /// Accounts
+    case accountsTitle = "accounts.title"
+    /// Add account
+    case accountAdd = "account.add"
+    /// Remove account
+    case accountRemove = "account.remove"
+    /// Remove %@? Its token is deleted from the keychain.
+    case accountRemoveConfirm = "account.remove.confirm"
+    /// Cancel
+    case accountRemoveCancel = "account.remove.cancel"
+    /// Login (optional)
+    case accountLogin = "account.login"
+    /// Only needed for a second account on the same host.
+    case accountLoginHint = "account.login.hint"
+    /// This account exists already.
+    case accountDuplicate = "account.duplicate"
+    /// A login has letters, digits, hyphens and underscores only.
+    case accountInvalidLogin = "account.invalidLogin"
+    /// This is not a host name.
+    case accountInvalidHost = "account.invalidHost"
+    /// The host changed: enter the token again.
+    case accountTokenNeeded = "account.tokenNeeded"
+    /// This version cannot use this account.
+    case accountUnknownPlatform = "account.unknownPlatform"
     /// Owners
     case scopeOwners = "scope.owners"
     /// Load Owners

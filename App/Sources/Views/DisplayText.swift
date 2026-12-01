@@ -24,6 +24,18 @@ extension UpdatePullRequest {
     }
 }
 
+extension AppController.AccountChange {
+    /// Why an account was refused; nil when it was added.
+    var messageKey: L10n? {
+        switch self {
+        case .added: nil
+        case .duplicate: .accountDuplicate
+        case .invalidLogin: .accountInvalidLogin
+        case .invalidHost: .accountInvalidHost
+        }
+    }
+}
+
 extension AgentInfo {
     /// The wording of the warning on the row; `nil` when the agent reported nothing to warn about.
     var warningKey: L10n? {

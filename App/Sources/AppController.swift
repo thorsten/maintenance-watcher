@@ -31,6 +31,8 @@ final class AppController {
         var setLogLevel: @MainActor (LogLevel) -> Void = { _ in }
         var copyText: @MainActor (String) -> Void = { _ in }
         var updater: any UpdateChecking = NoUpdater()
+        /// The id of an account the owner adds.
+        var makeAccountID: @MainActor () -> AccountID = { AccountID(UUID().uuidString.lowercased()) }
     }
 
     private(set) var settings: AppSettings
@@ -42,7 +44,7 @@ final class AppController {
     var screenHeight: CGFloat?
     var showsFilter = false
 
-    /// The account the Settings section works on. TRANSITIONAL until Settings lists every account.
+    /// The account Settings shows and works on.
     var selectedAccount: AccountID
     private(set) var owners: [AccountID: [String]] = [:]
     private(set) var isLoadingOwners = false
@@ -56,7 +58,7 @@ final class AppController {
     private(set) var report: DiagnosticsReport?
     private(set) var isRunningDiagnostics = false
 
-    private let dependencies: Dependencies
+    let dependencies: Dependencies
     /// Mirrors the updater's own setting, so the switch redraws.
     private(set) var checksForUpdatesAutomatically = false
 
@@ -117,7 +119,7 @@ final class AppController {
     }
 
     /// The account with this id in the settings.
-    private func settingsAccount(_ id: AccountID) -> AppSettings.Account? {
+    func settingsAccount(_ id: AccountID) -> AppSettings.Account? {
         settings.accounts.first { $0.id == id }
     }
 

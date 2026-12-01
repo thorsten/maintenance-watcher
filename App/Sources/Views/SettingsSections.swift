@@ -3,16 +3,28 @@ import SwiftUI
 
 // The groups of the Settings panel, in the order of the specification.
 extension SettingsScreen {
-    var account: some View {
+    /// The selected account. One of a platform this version does not know shows nothing to edit.
+    @ViewBuilder var account: some View {
+        if selected.wrappedValue.knownPlatform != nil {
+            accountControls
+        }
+    }
+
+    private var accountControls: some View {
         Section(strings(.settingsAccount)) {
-            field(strings(.accountHost), text: $draft.primaryAccount.host)
-            Picker(selection: $draft.primaryAccount.credentialSource) {
+            field(strings(.accountHost), text: selected.host)
+            field(strings(.accountLogin), text: selected.login)
+            hint(strings(.accountLoginHint))
+            if let key = accountRefusal?.messageKey {
+                hint(strings(key), symbolName: "exclamationmark.triangle")
+            }
+            Picker(selection: selected.credentialSource) {
                 Text(verbatim: strings(.accountSourceAutomatic)).tag(AppSettings.CredentialSource.automatic)
                 Text(verbatim: strings(.accountSourceToken)).tag(AppSettings.CredentialSource.token)
             } label: {
                 Text(verbatim: strings(.accountSource))
             }
-            field(strings(.accountGhPath), text: $draft.primaryAccount.ghPath, prompt: "/opt/homebrew/bin/gh")
+            field(strings(.accountGhPath), text: selected.ghPath, prompt: "/opt/homebrew/bin/gh")
 
             // The token goes straight to the keychain. It is never part of the draft or of settings.json,
             // and it is never shown again.
@@ -27,7 +39,8 @@ extension SettingsScreen {
                 } label: {
                     Text(verbatim: strings(.accountTokenSave))
                 }
-                .disabled(token.trimmingCharacters(in: .whitespaces).isEmpty)
+                .disabled(
+                    token.trimmingCharacters(in: .whitespaces).isEmpty || controller.hostEdited(selected.wrappedValue))
                 if controller.hasToken(for: controller.selectedAccount) {
                     Button {
                         controller.removeToken(for: controller.selectedAccount)
@@ -36,8 +49,13 @@ extension SettingsScreen {
                     }
                 }
             }
-            hint(
-                strings(controller.hasToken(for: controller.selectedAccount) ? .accountTokenStored : .accountTokenNone))
+            if controller.needsTokenAgain(selected.wrappedValue) {
+                hint(strings(.accountTokenNeeded), symbolName: "exclamationmark.triangle")
+            } else {
+                hint(
+                    strings(
+                        controller.hasToken(for: controller.selectedAccount) ? .accountTokenStored : .accountTokenNone))
+            }
             if controller.tokenSaveFailed {
                 hint(strings(.accountTokenFailed), symbolName: "exclamationmark.triangle")
             }
@@ -52,9 +70,7 @@ extension SettingsScreen {
                 } label: {
                     Text(verbatim: strings(.accountTest))
                 }
-                .disabled(
-                    controller.isTestingConnection
-                        || draft.primaryAccount.connection != controller.settings.primaryAccount.connection)
+                .disabled(controller.isTestingConnection || controller.connectionEdited(selected.wrappedValue))
                 if controller.isTestingConnection {
                     ProgressView().controlSize(.small)
                 }
@@ -98,13 +114,13 @@ extension SettingsScreen {
                 }
             }
             hint(strings(.scopeOwnersHint))
-            lines(strings(.scopeExtra), $draft.primaryAccount.scope.extraRepositories)
+            lines(strings(.scopeExtra), selected.scope.extraRepositories)
             lines(strings(.scopeIgnoredRepositories), $draft.scope.ignoredRepositories)
             lines(strings(.scopeIgnoredPackages), $draft.scope.ignoredPackages)
-            Toggle(isOn: $draft.primaryAccount.scope.includeForks) {
+            Toggle(isOn: selected.scope.includeForks) {
                 Text(verbatim: strings(.scopeForks))
             }
-            Toggle(isOn: $draft.primaryAccount.scope.includeArchived) {
+            Toggle(isOn: selected.scope.includeArchived) {
                 Text(verbatim: strings(.scopeArchived))
             }
         }
@@ -113,7 +129,7 @@ extension SettingsScreen {
     /// The discovered owners, plus those that are switched off and were not discovered this time.
     var ownerNames: [String] {
         var names = controller.owners[controller.selectedAccount] ?? []
-        for owner in draft.primaryAccount.scope.excludedOwners
+        for owner in selected.wrappedValue.scope.excludedOwners
         where !names.contains(where: { $0.lowercased() == owner.lowercased() }) {
             names.append(owner)
         }
@@ -122,11 +138,11 @@ extension SettingsScreen {
 
     func ownerBinding(_ owner: String) -> Binding<Bool> {
         Binding(
-            get: { !draft.primaryAccount.scope.excludedOwners.contains { $0.lowercased() == owner.lowercased() } },
+            get: { !selected.wrappedValue.scope.excludedOwners.contains { $0.lowercased() == owner.lowercased() } },
             set: { included in
-                draft.primaryAccount.scope.excludedOwners.removeAll { $0.lowercased() == owner.lowercased() }
+                selected.wrappedValue.scope.excludedOwners.removeAll { $0.lowercased() == owner.lowercased() }
                 if !included {
-                    draft.primaryAccount.scope.excludedOwners.append(owner)
+                    selected.wrappedValue.scope.excludedOwners.append(owner)
                 }
             }
         )

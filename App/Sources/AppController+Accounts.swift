@@ -1,0 +1,91 @@
+import Foundation
+import MaintenanceCore
+
+// Adding, removing and editing accounts. Each of these is applied and saved at once.
+extension AppController {
+    /// The outcome of adding or editing an account.
+    enum AccountChange: Equatable {
+        case added(AccountID)
+        case duplicate
+        case invalidLogin
+        case invalidHost
+    }
+
+    /// More than one account: the last one cannot be removed.
+    var canRemoveAccounts: Bool { settings.accounts.count > 1 }
+
+    /// Adds a GitHub account on `host`, selects it, and saves it. The caller starts the refresh that fetches it.
+    @discardableResult
+    func addAccount(host: String, login: String) -> AccountChange {
+        let account = AppSettings.Account(
+            id: dependencies.makeAccountID(),
+            host: host.trimmingCharacters(in: .whitespaces),
+            login: login.trimmingCharacters(in: .whitespaces)
+        )
+        if let refusal = refusal(of: account, among: settings.accounts) { return refusal }
+        update { $0.accounts.append(account) }
+        selectedAccount = account.id
+        return .added(account.id)
+    }
+
+    /// Removes the account, its tokens and its list. False for the last account.
+    @discardableResult
+    func removeAccount(_ id: AccountID) -> Bool {
+        guard canRemoveAccounts, settingsAccount(id) != nil else { return false }
+        dependencies.tokenStore.delete(account: id)
+        // Applying selects the first remaining account when this one was selected.
+        update { $0.accounts.removeAll { $0.id == id } }
+        return true
+    }
+
+    /// Applies an edit to one account; refuses one that would duplicate another account, or whose host or login
+    /// is not one. Returns nil when the edit was applied. A new platform or host drops the account's list and
+    /// leaves its token behind, so that it has to be entered again; a new login keeps the token.
+    @discardableResult
+    func updateAccount(_ id: AccountID, _ change: (inout AppSettings.Account) -> Void) -> AccountChange? {
+        guard let index = settings.accounts.firstIndex(where: { $0.id == id }) else { return nil }
+        var account = settings.accounts[index]
+        change(&account)
+        if let refusal = refusal(of: account, among: settings.accounts) { return refusal }
+        update { $0.accounts[index] = account }
+        return nil
+    }
+
+    /// The first account in `draft` that was edited into one that cannot be saved, with the reason.
+    func refusal(in draft: AppSettings) -> (id: AccountID, change: AccountChange)? {
+        for account in draft.accounts where settingsAccount(account.id) != account {
+            if let change = refusal(of: account, among: draft.accounts) { return (account.id, change) }
+        }
+        return nil
+    }
+
+    /// The accounts of the settings, with the edits that `draft` holds for those that are still there.
+    func accounts(keepingEditsOf draft: [AppSettings.Account]) -> [AppSettings.Account] {
+        settings.accounts.map { account in draft.first { $0.id == account.id } ?? account }
+    }
+
+    /// True when the platform or host of the edited account differs from the saved one: a token saved now would
+    /// belong to the old host.
+    func hostEdited(_ edited: AppSettings.Account) -> Bool {
+        settingsAccount(edited.id).map { TokenKey($0) != TokenKey(edited) } ?? false
+    }
+
+    /// True when the edited account no longer reaches its saved token once it is applied.
+    func needsTokenAgain(_ edited: AppSettings.Account) -> Bool {
+        hostEdited(edited) && hasToken(for: edited.id)
+    }
+
+    /// True when the edited account connects differently from the saved one, so a test would test the old one.
+    func connectionEdited(_ edited: AppSettings.Account) -> Bool {
+        settingsAccount(edited.id)?.connection != edited.connection
+    }
+
+    /// Why `account` cannot be saved among `accounts`; nil when it can. An account is not its own duplicate.
+    private func refusal(of account: AppSettings.Account, among accounts: [AppSettings.Account]) -> AccountChange? {
+        guard GitHubCLI.isValidHost(account.host) else { return .invalidHost }
+        guard account.login.isEmpty || GitHubCLI.isValidLogin(account.login) else { return .invalidLogin }
+        var others = AppSettings()
+        others.accounts = accounts.filter { $0.id != account.id }
+        return others.canAdd(account) ? nil : .duplicate
+    }
+}

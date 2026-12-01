@@ -52,4 +52,21 @@ struct LocalizationTests {
         #expect(Strings(language: .de)(.rowIgnorePackage, "vite") == "Paket „vite“ ignorieren")
         #expect(Strings(language: .en)(.accountTestOk, "octocat") == "Connected as octocat")
     }
+
+    @Test("the account list names the account it removes, in both languages")
+    func accountTexts() {
+        let english = Strings(language: .en)
+        let german = Strings(language: .de)
+
+        #expect(
+            english(.accountRemoveConfirm, "github.com (work)")
+                == "Remove github.com (work)? Its token is deleted from the keychain.")
+        #expect(
+            german(.accountRemoveConfirm, "github.com (work)")
+                == "github.com (work) entfernen? Der Token wird aus dem Schlüsselbund gelöscht.")
+        #expect(english(.accountsTitle) == "Accounts")
+        #expect(german(.accountsTitle) == "Konten")
+        #expect(english(.accountInvalidHost) == "This is not a host name.")
+        #expect(german(.accountInvalidHost) == "Das ist kein Hostname.")
+    }
 }

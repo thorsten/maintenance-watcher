@@ -8,6 +8,8 @@ struct SettingsScreen: View {
 
     @State var draft: AppSettings
     @State var token = ""
+    /// Why "Done" refused the edits of an account.
+    @State var accountRefusal: AppController.AccountChange?
 
     init(controller: AppController) {
         self.controller = controller
@@ -44,6 +46,7 @@ struct SettingsScreen: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
+                    AccountsSection(controller: controller, draft: $draft)
                     account
                     scope
                     refresh
@@ -59,8 +62,14 @@ struct SettingsScreen: View {
         .onExitCommand { done() }
     }
 
-    /// Applies the draft, returns to the list, and refreshes when the change affects what is fetched.
+    /// Applies the draft, returns to the list, and refreshes when the change affects what is fetched. An account
+    /// edited into one that cannot be saved is selected instead, with the reason.
     private func done() {
+        if let refused = controller.refusal(in: draft) {
+            controller.selectedAccount = refused.id
+            accountRefusal = refused.change
+            return
+        }
         let needsRefresh = controller.apply(draft)
         controller.screen = .list
         if needsRefresh {
@@ -69,6 +78,19 @@ struct SettingsScreen: View {
     }
 
     // MARK: Building blocks
+
+    /// The draft of the selected account.
+    var selected: Binding<AppSettings.Account> {
+        Binding(
+            get: { draft.accounts.first { $0.id == controller.selectedAccount } ?? .default },
+            set: { edited in
+                guard let index = draft.accounts.firstIndex(where: { $0.id == controller.selectedAccount }) else {
+                    return
+                }
+                draft.accounts[index] = edited
+            }
+        )
+    }
 
     func field(_ label: String, text: Binding<String>, prompt: String = "") -> some View {
         LabeledContent {
