@@ -6,6 +6,8 @@ import SwiftUI
 struct AccountDetail: View {
     let controller: AppController
 
+    @State private var confirmsTokenRemoval = false
+
     private var strings: Strings { controller.strings }
     private var selected: Binding<AppSettings.Account> { controller.selectedAccountBinding }
     private var account: AppSettings.Account { selected.wrappedValue }
@@ -93,15 +95,29 @@ struct AccountDetail: View {
         }
     }
 
-    /// "Remove Token" while one is stored, and "Save Token", next to the field.
+    /// "Remove Token" while one is stored, after a confirmation, and "Save Token", next to the field.
     @ViewBuilder private var tokenButtons: some View {
         if controller.hasToken(for: controller.selectedAccount) {
             Button(role: .destructive) {
-                controller.removeToken(for: controller.selectedAccount)
+                confirmsTokenRemoval = true
             } label: {
                 Text(verbatim: strings(.accountTokenRemove))
             }
             .buttonStyle(.borderless)
+            .confirmationDialog(
+                Text(verbatim: strings(.accountTokenRemoveConfirm, account.displayName)),
+                isPresented: $confirmsTokenRemoval, titleVisibility: .visible
+            ) {
+                Button(role: .destructive) {
+                    controller.removeToken(for: controller.selectedAccount)
+                } label: {
+                    Text(verbatim: strings(.accountTokenRemove))
+                }
+                Button(role: .cancel) {
+                } label: {
+                    Text(verbatim: strings(.actionCancel))
+                }
+            }
         }
         Button {
             controller.saveDraftToken()

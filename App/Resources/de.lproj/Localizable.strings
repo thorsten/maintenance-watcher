@@ -86,6 +86,7 @@
 "account.token.save" = "Token speichern";
 "account.token.prompt" = "Token einfügen";
 "account.token.remove" = "Token entfernen";
+"account.token.remove.confirm" = "Gespeichertes Token von %@ entfernen?";
 "account.token.stored" = "Ein Token ist im Schlüsselbund gespeichert.";
 "account.token.none" = "Kein Token gespeichert.";
 "account.token.failed" = "Der Token konnte nicht im Schlüsselbund gespeichert werden.";

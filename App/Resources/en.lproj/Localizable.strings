@@ -86,6 +86,7 @@
 "account.token.save" = "Save Token";
 "account.token.prompt" = "Paste a token";
 "account.token.remove" = "Remove Token";
+"account.token.remove.confirm" = "Remove the stored token of %@?";
 "account.token.stored" = "A token is stored in the keychain.";
 "account.token.none" = "No token is stored.";
 "account.token.failed" = "The token could not be saved to the keychain.";

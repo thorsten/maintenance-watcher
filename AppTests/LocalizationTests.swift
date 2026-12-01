@@ -64,6 +64,12 @@ struct LocalizationTests {
         #expect(
             german(.accountRemoveConfirm, "github.com (work)")
                 == "github.com (work) entfernen? Der Token wird aus dem Schlüsselbund gelöscht.")
+        #expect(
+            english(.accountTokenRemoveConfirm, "github.com (work)")
+                == "Remove the stored token of github.com (work)?")
+        #expect(
+            german(.accountTokenRemoveConfirm, "github.com (work)")
+                == "Gespeichertes Token von github.com (work) entfernen?")
         #expect(english(.accountsTitle) == "Accounts")
         #expect(german(.accountsTitle) == "Konten")
         #expect(english(.accountInvalidHost) == "This is not a host name.")

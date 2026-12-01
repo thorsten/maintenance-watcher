@@ -208,6 +208,8 @@ enum L10n: String, CaseIterable, Sendable {
     case accountTokenPrompt = "account.token.prompt"
     /// Remove Token
     case accountTokenRemove = "account.token.remove"
+    /// Remove the stored token of %@?
+    case accountTokenRemoveConfirm = "account.token.remove.confirm"
     /// A token is stored in the keychain.
     case accountTokenStored = "account.token.stored"
     /// No token is stored.
