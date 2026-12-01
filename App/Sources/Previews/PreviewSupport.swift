@@ -262,7 +262,8 @@ extension AppController {
 }
 
 /// The settings window's content at its default size, with a draft open on `pane`. `savingEdit` changes the
-/// draft and saves it, as "Save" would; `prepare` runs once the preview shows.
+/// draft and saves it, as "Save" would; `editing` then changes the open draft without saving; `prepare` runs once
+/// the preview shows.
 struct SettingsPreview: View {
     @State private var controller: AppController
     private let prepare: @MainActor (AppController) async -> Void
@@ -271,6 +272,7 @@ struct SettingsPreview: View {
         accounts: [PreviewAccount] = PreviewData.twoAccounts(), language: AppSettings.Language = .en,
         pane: SettingsPane = .accounts, selected: Int = 0, tokenStore: any TokenStoring = NoTokenStore(),
         savingEdit: ((inout AppSettings) -> Void)? = nil,
+        editing: ((inout AppSettings) -> Void)? = nil,
         prepare: @escaping @MainActor (AppController) async -> Void = { _ in }
     ) {
         let controller = AppController.settingsPreview(accounts: accounts, language: language, tokenStore: tokenStore)
@@ -280,6 +282,9 @@ struct SettingsPreview: View {
             savingEdit(&draft)
             controller.settingsDraft = draft
             _ = controller.saveSettings()
+        }
+        if let editing {
+            controller.editDraft(editing)
         }
         _controller = State(initialValue: controller)
         self.prepare = prepare

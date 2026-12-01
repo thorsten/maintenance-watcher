@@ -129,6 +129,8 @@ struct LocalizationTests {
             ["If you do not save, your changes are lost.", "Ohne Sichern gehen deine Änderungen verloren."]
         ),
         (.actionDiscard, ["Discard", "Verwerfen"]),
+        (.accountTokenPrompt, ["Paste a token", "Token einfügen"]),
+        (.accountLoginPrompt, ["optional", "optional"]),
     ]
 
     @Test("the settings window's texts exist in both languages")

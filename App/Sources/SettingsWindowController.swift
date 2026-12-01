@@ -121,11 +121,19 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 /// Closes with Command-W whether or not the app's menu has a Close item: a menu bar app shows no menu of its own.
 private final class SettingsWindow: NSWindow {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        let modifiers = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
-        if modifiers == .command, event.charactersIgnoringModifiers == "w" {
+        if SettingsWindowShortcut.closes(modifiers: event.modifierFlags, characters: event.charactersIgnoringModifiers)
+        {
             performClose(nil)
             return true
         }
         return super.performKeyEquivalent(with: event)
+    }
+}
+
+enum SettingsWindowShortcut {
+    /// Command-W, also with Caps Lock on; not with Shift, Option or Control.
+    static func closes(modifiers: NSEvent.ModifierFlags, characters: String?) -> Bool {
+        let pressed = modifiers.intersection(.deviceIndependentFlagsMask).subtracting(.capsLock)
+        return pressed == .command && characters?.lowercased() == "w"
     }
 }

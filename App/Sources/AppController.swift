@@ -189,6 +189,9 @@ final class AppController {
 
     /// Changes one thing and applies it. An open draft takes the change too: its own edits stay, it reports no
     /// unsaved change that nobody made, and a later Save does not write the old value back.
+    ///
+    /// `change` runs twice, on the settings and on an open draft, and the two can differ. It must address accounts
+    /// by id and fields by name, never by index.
     @discardableResult
     func update(_ change: (inout AppSettings) -> Void) -> Bool {
         var new = settings

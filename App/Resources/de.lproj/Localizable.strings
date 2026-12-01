@@ -84,6 +84,7 @@
 "account.ghPath" = "Pfad zu gh (optional)";
 "account.token" = "Eigener Token";
 "account.token.save" = "Token speichern";
+"account.token.prompt" = "Token einfügen";
 "account.token.remove" = "Token entfernen";
 "account.token.stored" = "Ein Token ist im Schlüsselbund gespeichert.";
 "account.token.none" = "Kein Token gespeichert.";
@@ -99,6 +100,7 @@
 "account.remove.confirm" = "%@ entfernen? Der Token wird aus dem Schlüsselbund gelöscht.";
 "account.login" = "Login (optional)";
 "account.login.hint" = "Nur für ein zweites Konto auf demselben Host nötig.";
+"account.login.prompt" = "optional";
 "account.duplicate" = "Dieses Konto gibt es schon.";
 "account.invalidLogin" = "Ein Login besteht nur aus Buchstaben, Ziffern, Bindestrichen und Unterstrichen.";
 "account.invalidHost" = "Das ist kein Hostname.";

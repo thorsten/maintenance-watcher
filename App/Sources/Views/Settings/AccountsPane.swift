@@ -152,7 +152,7 @@ struct AddAccountSheet: View {
                         RefusalHint(refusal: refusal, field: .host, platform: platform, strings: strings)
                     }
                     SettingsRow {
-                        SettingsField(label: strings(.accountLogin), text: $login)
+                        SettingsField(label: strings(.accountLogin), text: $login, prompt: strings(.accountLoginPrompt))
                     } hints: {
                         SettingsHint(strings(.accountLoginHint))
                         RefusalHint(refusal: refusal, field: .login, platform: platform, strings: strings)
@@ -210,6 +210,20 @@ struct AddAccountSheet: View {
 
 #Preview("Accounts, unknown platform selected") {
     SettingsPreview(accounts: PreviewData.withUnknownPlatform(), selected: 1)
+}
+
+#Preview("Accounts, empty fields and no token") {
+    // Host, login and path emptied in the draft; the preview's token store holds nothing.
+    SettingsPreview(
+        editing: { settings in
+            settings.accounts[0].host = ""
+            settings.accounts[0].login = ""
+            settings.accounts[0].ghPath = ""
+        })
+}
+
+#Preview("Accounts, stored token") {
+    SettingsPreview(tokenStore: PreviewTokenStore())
 }
 
 #Preview("Accounts, refused edit") {

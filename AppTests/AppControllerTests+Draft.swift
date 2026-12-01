@@ -57,8 +57,8 @@ extension AppControllerTests {
         #expect(controller.accountRefusal == nil)
     }
 
-    @Test("a refused Done that selects another account clears the typed token")
-    func refusedDoneClearsToken() {
+    @Test("a refused Save that selects another account clears the typed token")
+    func refusedSaveClearsToken() {
         let controller = makeTwoAccountController()
         controller.draftToken = "placeholder-token-for-test"
         var draft = controller.settings
@@ -71,7 +71,7 @@ extension AppControllerTests {
         #expect(controller.accountRefusal == .invalidLogin)
     }
 
-    @Test("switching a GitHub account to GitLab in the draft drops its list and its token on Done")
+    @Test("switching a GitHub account to GitLab in the draft drops its list and its token on Save")
     func platformChangeInDraft() async throws {
         let controller = makeTwoAccountController()
         await controller.model.refresh()

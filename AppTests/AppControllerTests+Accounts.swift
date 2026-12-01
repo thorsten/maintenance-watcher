@@ -202,7 +202,7 @@ extension AppControllerTests {
         #expect(controller.settings == before)
     }
 
-    @Test("Done finds the account edited into one that cannot be saved")
+    @Test("Save finds the account edited into one that cannot be saved")
     func draftRefusal() {
         storeTwoAccounts()
         let controller = makeController()

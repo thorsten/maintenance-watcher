@@ -84,6 +84,7 @@
 "account.ghPath" = "Path to gh (optional)";
 "account.token" = "Own token";
 "account.token.save" = "Save Token";
+"account.token.prompt" = "Paste a token";
 "account.token.remove" = "Remove Token";
 "account.token.stored" = "A token is stored in the keychain.";
 "account.token.none" = "No token is stored.";
@@ -99,6 +100,7 @@
 "account.remove.confirm" = "Remove %@? Its token is deleted from the keychain.";
 "account.login" = "Login (optional)";
 "account.login.hint" = "Only needed for a second account on the same host.";
+"account.login.prompt" = "optional";
 "account.duplicate" = "This account exists already.";
 "account.invalidLogin" = "A login has letters, digits, hyphens and underscores only.";
 "account.invalidHost" = "This is not a host name.";

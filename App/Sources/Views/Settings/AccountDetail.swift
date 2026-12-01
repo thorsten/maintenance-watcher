@@ -36,12 +36,15 @@ struct AccountDetail: View {
                 Text(verbatim: strings(.accountPlatform))
             }
             SettingsRow {
-                SettingsField(label: strings(.accountHost), text: selected.host)
+                SettingsField(
+                    label: strings(.accountHost), text: selected.host,
+                    prompt: (account.knownPlatform ?? .gitHub).hostPrompt(strings))
             } hints: {
                 refusal(about: .host)
             }
             SettingsRow {
-                SettingsField(label: strings(.accountLogin), text: selected.login)
+                SettingsField(
+                    label: strings(.accountLogin), text: selected.login, prompt: strings(.accountLoginPrompt))
             } hints: {
                 SettingsHint(strings(.accountLoginHint))
                 refusal(about: .login)
@@ -70,41 +73,58 @@ struct AccountDetail: View {
     /// never shown again. The controller keeps it for the selected account only.
     private var token: some View {
         SettingsRow {
-            SecureField(text: Bindable(controller).draftToken) {
+            LabeledContent {
+                HStack {
+                    SecureField(
+                        text: Bindable(controller).draftToken, prompt: Text(verbatim: strings(.accountTokenPrompt))
+                    ) {
+                        Text(verbatim: strings(.accountToken))
+                    }
+                    .labelsHidden()
+                    .textFieldStyle(.roundedBorder)
+                    .frame(maxWidth: .infinity)
+                    tokenButtons
+                }
+            } label: {
                 Text(verbatim: strings(.accountToken))
             }
-            HStack {
-                Spacer()
-                if controller.hasToken(for: controller.selectedAccount) {
-                    Button(role: .destructive) {
-                        controller.removeToken(for: controller.selectedAccount)
-                    } label: {
-                        Text(verbatim: strings(.accountTokenRemove))
-                    }
-                    .buttonStyle(.borderless)
-                }
-                Button {
-                    controller.saveDraftToken()
-                } label: {
-                    Text(verbatim: strings(.accountTokenSave))
-                }
-                .disabled(!controller.canSaveDraftToken)
-            }
         } hints: {
-            if controller.needsTokenAgain(account) {
-                SettingsHint(strings(.accountTokenNeeded), symbolName: "exclamationmark.triangle")
-            } else {
-                SettingsHint(
-                    strings(
-                        controller.hasToken(for: controller.selectedAccount) ? .accountTokenStored : .accountTokenNone))
+            tokenHints
+        }
+    }
+
+    /// "Remove Token" while one is stored, and "Save Token", next to the field.
+    @ViewBuilder private var tokenButtons: some View {
+        if controller.hasToken(for: controller.selectedAccount) {
+            Button(role: .destructive) {
+                controller.removeToken(for: controller.selectedAccount)
+            } label: {
+                Text(verbatim: strings(.accountTokenRemove))
             }
-            if controller.tokenSaveFailed {
-                SettingsHint(strings(.accountTokenFailed), symbolName: "exclamationmark.triangle")
-            }
-            SettingsHint(strings(account.usesCLI ? .accountTokenPermissions : .accountTokenHelpGitLab))
-            if controller.tokenCanWrite == true {
-                SettingsHint(strings(.accountWriteHint), symbolName: "info.circle")
-            }
+            .buttonStyle(.borderless)
+        }
+        Button {
+            controller.saveDraftToken()
+        } label: {
+            Text(verbatim: strings(.accountTokenSave))
+        }
+        .disabled(!controller.canSaveDraftToken)
+    }
+
+    @ViewBuilder private var tokenHints: some View {
+        if controller.needsTokenAgain(account) {
+            SettingsHint(strings(.accountTokenNeeded), symbolName: "exclamationmark.triangle")
+        } else {
+            SettingsHint(
+                strings(
+                    controller.hasToken(for: controller.selectedAccount) ? .accountTokenStored : .accountTokenNone))
+        }
+        if controller.tokenSaveFailed {
+            SettingsHint(strings(.accountTokenFailed), symbolName: "exclamationmark.triangle")
+        }
+        SettingsHint(strings(account.usesCLI ? .accountTokenPermissions : .accountTokenHelpGitLab))
+        if controller.tokenCanWrite == true {
+            SettingsHint(strings(.accountWriteHint), symbolName: "info.circle")
         }
     }
 

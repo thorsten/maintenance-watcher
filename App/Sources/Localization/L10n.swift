@@ -204,6 +204,8 @@ enum L10n: String, CaseIterable, Sendable {
     case accountToken = "account.token"
     /// Save Token
     case accountTokenSave = "account.token.save"
+    /// Paste a token (the placeholder of the empty token field)
+    case accountTokenPrompt = "account.token.prompt"
     /// Remove Token
     case accountTokenRemove = "account.token.remove"
     /// A token is stored in the keychain.
@@ -234,6 +236,8 @@ enum L10n: String, CaseIterable, Sendable {
     case accountLogin = "account.login"
     /// Only needed for a second account on the same host.
     case accountLoginHint = "account.login.hint"
+    /// optional (the placeholder of the empty login field)
+    case accountLoginPrompt = "account.login.prompt"
     /// This account exists already.
     case accountDuplicate = "account.duplicate"
     /// A login has letters, digits, hyphens and underscores only.
