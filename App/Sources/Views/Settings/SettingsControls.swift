@@ -16,7 +16,7 @@ extension AppController {
     }
 }
 
-/// A titled group of rows in a grouped form. (`Section` alone names the popover's own group view.)
+/// A titled group of rows in a grouped form.
 struct SettingsGroup<Content: View>: View {
     let title: String?
     @ViewBuilder var content: Content
@@ -28,13 +28,13 @@ struct SettingsGroup<Content: View>: View {
 
     var body: some View {
         if let title {
-            SwiftUI.Section {
+            Section {
                 content
             } header: {
                 Text(verbatim: title)
             }
         } else {
-            SwiftUI.Section {
+            Section {
                 content
             }
         }
@@ -105,7 +105,7 @@ struct SettingsField: View {
     }
 }
 
-/// A list of names, edited as one name per line, at least five lines high.
+/// A list of names, edited as one name per line, at least eight lines high.
 struct SettingsListEditor: View {
     let label: String
     @Binding var values: [String]
@@ -119,7 +119,7 @@ struct SettingsListEditor: View {
             Text(verbatim: label)
             TextEditor(text: text)
                 .font(.body.monospaced())
-                .frame(minHeight: 100)
+                .frame(minHeight: 170)
                 .scrollContentBackground(.hidden)
                 .padding(4)
                 .background(.background, in: RoundedRectangle(cornerRadius: 6))

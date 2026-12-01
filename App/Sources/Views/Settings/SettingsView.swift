@@ -26,7 +26,8 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        NavigationSplitView {
+        // The sidebar is pinned open: without its toggle a sidebar dragged shut could not come back.
+        NavigationSplitView(columnVisibility: .constant(.all)) {
             List(SettingsPane.allCases, selection: selection) { pane in
                 Label {
                     Text(verbatim: pane.title(strings))

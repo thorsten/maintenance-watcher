@@ -10,7 +10,7 @@ struct AgentPane: View {
 
     var body: some View {
         Form {
-            SwiftUI.Section {
+            Section {
                 SettingsField(
                     label: strings(.agentLabel), text: draft.agent.label,
                     prompt: ClassificationRules.default.agentLabel)
