@@ -112,7 +112,8 @@ Run by the owner on his instances, on Community Edition and on Enterprise Editio
   - [ ] A merge request with a failed pipeline shows failing CI.
   - [ ] A merge request with a conflict shows the conflict.
   - [ ] A merge request you approved shows approved and is not counted.
-  - [ ] On an instance with approval rules, a merge request that lacks approvals shows review required.
+  - [ ] On an Enterprise Edition instance with approval rules, a merge request that lacks required approvals shows review required, and one that has them shows none (unless you approved it).
+  - [ ] On a Community Edition instance, note what the review state shows for a merge request without any approval (expected: review required) and for one a colleague approved (expected: none). Note the same two on an Enterprise Edition instance with approval rules.
   - [ ] A project reached through a group is listed.
   - [ ] A project reached directly, as a project member, is listed.
   - [ ] A project in a subgroup is listed under its full path (`group/subgroup/project`).

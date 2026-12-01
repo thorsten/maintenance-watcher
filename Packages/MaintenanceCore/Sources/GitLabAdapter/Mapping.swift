@@ -75,8 +75,10 @@ enum Mapping {
         }
     }
 
-    /// In this order: the account approved; the account requested changes as a reviewer; required approvals
-    /// are missing; otherwise none. User names are compared without case.
+    /// In this order: the account approved; the account requested changes as a reviewer; `approved` is false;
+    /// otherwise none. User names are compared without case. `approved` is false while required approvals are
+    /// missing where approval rules apply (Enterprise Edition), but on Community Edition and without the approval
+    /// feature only while nobody at all has approved (ADR 0022). The counter does not depend on it.
     static func reviewState(
         viewer: String, approvedBy: [String], reviewerStates: [String: String], approved: Bool?
     ) -> ReviewState {

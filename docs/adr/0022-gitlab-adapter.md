@@ -19,7 +19,7 @@ The owner maintains at least fifteen projects on self-hosted GitLab, version 18,
 - **Membership-based discovery.** The adapter reads the projects the account is a member of (`projects(membership: true)`). That covers a group, a subgroup, a single project and the account's personal projects. An owner is the first part of a project's full path, so an owner switch in Settings still works. Projects the account can only see are not read.
 - **Mapping to the snapshot** (same things as a GitHub pull request):
   - CI from the head pipeline: `SUCCESS` is passing, `FAILED` failing, the waiting and running states are pending (`MANUAL` and `SCHEDULED` too, call 3), `CANCELED`, `SKIPPED`, no pipeline and unknown values are none.
-  - Review, in this order: the account's user is among the approvers: approved. The account's user is a reviewer in the state `REQUESTED_CHANGES`: changes requested. `approved` is false: review required. Otherwise none. Without approval rules `approved` is true, so "review required" appears only where rules exist.
+  - Review, in this order: the account's user is among the approvers: approved. The account's user is a reviewer in the state `REQUESTED_CHANGES`: changes requested. `approved` is false: review required. Otherwise none. What `approved` means depends on the edition, see "What `approved` means" below.
   - Conflicts: `conflicts` true is conflicting, false is clean, and unknown while GitLab has not checked yet (detailed status `CHECKING`, `UNCHECKED` or `PREPARING`).
   - Security: the core's rules only (label `security`, `[security]` in a Renovate title). There are no linked alerts.
   - The counter rule is unchanged: a merge request counts while it is not a draft and not approved by the account's user.
@@ -29,12 +29,19 @@ The owner maintains at least fifteen projects on self-hosted GitLab, version 18,
   - `approvalsLeft` is defined under `ee/` only. It is not used; "review required" comes from `approved`.
   - `Project.isForked` exists in 18.0 and is used instead of `forkedFrom`.
   - The reviewer state `REQUESTED_CHANGES` exists, so "changes requested" stays.
+- **What `approved` means** (found in the final review; differs from the design). The design assumed that `approved` is true without approval rules, so that "review required" would never show there. GitLab's source at `v18.0.0-ee` says otherwise:
+  - The GraphQL field `approved` calls `approved?` (`app/graphql/types/merge_request_type.rb`).
+  - `app/models/concerns/approvable.rb` defines `approved?` as `approvals.present?`: true as soon as anyone has approved.
+  - `ee/app/models/concerns/ee/approvable.rb` overrides it with the approval state only when `approval_feature_available?`, that is when the project has the licensed feature `merge_request_approvers`.
+  - So on Community Edition, and on Enterprise Edition without that feature, every merge request that nobody has approved yet shows "review required", and one approval by anyone turns it to none. With approval rules on Enterprise Edition it means "required approvals are missing".
+  - **Decision: the mapping stays.** No Community Edition field says "required approvals are missing", and the counter does not depend on the review state (it counts until the account's user approves). Removing "review required" for GitLab would be a one-line change in `Mapping.reviewState`. The owner's check on both editions is in the manual checklist.
 - **No rate limit report** (call 7). GitLab reports no budget in GraphQL, so the adapter is no `RateLimitReporting`. The scheduler stretches the interval only after a 429.
 - **No token rights report** (call 5 for 403). GitLab does not say what a token may do. `tokenCanWrite` stays `nil`. A 403 is an authentication error, as a 401 is.
 
 **The client**
 
 - One POST site, `GraphQLClient.swift`, sends only the documents in `Queries.swift`: `CurrentUser`, `Projects`, `MergeRequests` and `Notes`. All are queries; a test proves it.
+- Requests handle no cookies (`httpShouldHandleCookies` is off). All accounts share one session, so a cookie that one instance sets must not reach another account's request on the same host.
 - The client follows no redirect at all. A 3xx answer is an unexpected status. This keeps the token on the configured host.
 - A wait from `Retry-After` or `RateLimit-Reset` counts only when it is plausible (finite, not in the past), and never exceeds one hour. Otherwise the wait is 60 seconds.
 - No error text contains a token or a response body.
@@ -64,18 +71,21 @@ The owner maintains at least fifteen projects on self-hosted GitLab, version 18,
 
 - "Add account" asks for the platform. The platform of an existing account can be changed (call 6); that drops its list and token.
 - Diagnostics for a GitLab account shows no GitHub CLI row. It has a security line, a budget line and a permission line with GitLab wording, and a neutral text for partial errors.
+- Diagnostics shows "Requests: N for M projects" when the adapter counts the projects it read (`RefreshDiagnostics.repositoriesRead`, nil by default; only the GitLab adapter sets it). The line carries no name. "Owners: 0 searched" is info, not a failure, for an account whose platform does not report alerts and rights: a GitLab account that is a member of no project gets an empty list and no error.
+- An account that cannot use `gh` is told to save a token in Settings when its token is refused, not to run `gh auth login`: in the popover, in Test Connection and in the last error of Diagnostics.
+- A platform this version knows is kept in lower case (`github`, `gitlab`) in the settings, on decode and when an edit is applied; an unknown platform keeps its spelling. A token saved under another spelling of the platform (an account written by hand as `GitLab`) is still found and taken over under the lower-case name.
 
 ## Consequences
 
 - **Cost grows with member projects and their open merge requests**, not with the size of the instance. There is no server-side filter by author or label (call 11). Diagnostics shows the counts and the request count; nothing limits them.
 - A member project that answers nothing on a page is skipped without a Diagnostics line. Only an extra repository that answers `null` is named.
-- "Review required" needs approval rules on the instance. Without them a merge request is "none" until the account approves.
+- "Review required" has two meanings. With approval rules on Enterprise Edition it means required approvals are missing. On Community Edition, and on Enterprise Edition without the approval feature, it means nobody has approved yet; one approval by anyone turns it to none. The counter is not affected.
 - No Dependabot on GitLab. A Dependabot merge request shows only when a generic rule matches (label `dependencies`).
 - No vulnerability reports; they need the Ultimate tier.
 - The 18.0 scores can differ a little from the gitlab.com measurement; 145 leaves 55 points under 200.
 - On Linux the redirect refusal is tested at the delegate only; the full path through `URLSession` runs on macOS. swift-corelibs-foundation stops when a protocol reports a redirect.
 - The client logic and the `concurrently` helper exist once per adapter target. Delivery 3 should extract what the two clients share, when Azure DevOps shows the third shape.
-- A file that imports both adapters sees two public `TokenProvider` aliases. The app does not do that.
+- A file that imports both adapters sees two public `TokenProvider` aliases. The app imports both in `App/Sources/AdapterFactory.swift`, but never names `TokenProvider`; it passes closures to the adapters' initialisers.
 - Fixtures were recorded on gitlab.com without a token, trimmed, with personal names replaced; some entries are hand-written and marked so. They are to be replaced by answers from the owner's instances if he provides them.
 - The previews of the GitLab states compile but no person has looked at them.
 - **Nothing was run against a real GitLab instance.** The section "GitLab" of the manual checklist is the acceptance by the owner.
