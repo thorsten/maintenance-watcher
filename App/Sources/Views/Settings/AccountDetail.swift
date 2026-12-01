@@ -35,15 +35,18 @@ struct AccountDetail: View {
             } label: {
                 Text(verbatim: strings(.accountPlatform))
             }
-            SettingsField(label: strings(.accountHost), text: selected.host)
+            SettingsRow {
+                SettingsField(label: strings(.accountHost), text: selected.host)
+            } hints: {
+                refusal(about: .host)
+            }
             SettingsRow {
                 SettingsField(label: strings(.accountLogin), text: selected.login)
             } hints: {
                 SettingsHint(strings(.accountLoginHint))
-                if let key = controller.accountRefusal?.messageKey(for: account.knownPlatform) {
-                    SettingsHint(strings(key), symbolName: "exclamationmark.triangle")
-                }
+                refusal(about: .login)
             }
+            refusal(about: .hostAndLogin)
             if account.usesCLI {
                 Picker(selection: selected.credentialSource) {
                     Text(verbatim: strings(.accountSourceAutomatic)).tag(AppSettings.CredentialSource.automatic)
@@ -56,6 +59,11 @@ struct AccountDetail: View {
             token
             test
         }
+    }
+
+    private func refusal(about field: AppController.AccountChange.Field) -> some View {
+        RefusalHint(
+            refusal: controller.accountRefusal, field: field, platform: account.knownPlatform, strings: strings)
     }
 
     /// The token goes straight to the keychain. It is never part of the draft or of settings.json, and it is

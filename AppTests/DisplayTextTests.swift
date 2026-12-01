@@ -280,4 +280,12 @@ struct DisplayTextTests {
                 NSImage(systemSymbolName: $0.symbolName, accessibilityDescription: nil) != nil
             })
     }
+
+    @Test("a refusal is shown at the field it is about; a duplicate at the pair of host and login")
+    func refusalField() {
+        #expect(AppController.AccountChange.invalidHost.field == .host)
+        #expect(AppController.AccountChange.invalidLogin.field == .login)
+        #expect(AppController.AccountChange.duplicate.field == .hostAndLogin)
+        #expect(AppController.AccountChange.added(AccountID("x")).field == nil)
+    }
 }

@@ -149,15 +149,15 @@ struct AddAccountSheet: View {
                     SettingsRow {
                         SettingsField(label: strings(.accountHost), text: $host, prompt: platform.hostPrompt(strings))
                     } hints: {
-                        if let key = refusal?.messageKey(for: platform) {
-                            SettingsHint(strings(key), symbolName: "exclamationmark.triangle")
-                        }
+                        RefusalHint(refusal: refusal, field: .host, platform: platform, strings: strings)
                     }
                     SettingsRow {
                         SettingsField(label: strings(.accountLogin), text: $login)
                     } hints: {
                         SettingsHint(strings(.accountLoginHint))
+                        RefusalHint(refusal: refusal, field: .login, platform: platform, strings: strings)
                     }
+                    RefusalHint(refusal: refusal, field: .hostAndLogin, platform: platform, strings: strings)
                 }
             }
             .formStyle(.grouped)
@@ -221,6 +221,14 @@ struct AddAccountSheet: View {
         })
 }
 
+#Preview("Accounts, refused host") {
+    SettingsPreview(savingEdit: { $0.accounts[1].host = "ghe.example.com:8443" })
+}
+
+#Preview("Accounts, refused login") {
+    SettingsPreview(savingEdit: { $0.accounts[1].login = "not a login" })
+}
+
 #Preview("Accounts, long values") {
     SettingsPreview(
         accounts: [PreviewData.longValues], tokenStore: PreviewTokenStore(),
@@ -239,7 +247,11 @@ struct AddAccountSheet: View {
     AddAccountSheet(controller: .settingsPreview()) {}
 }
 
-#Preview("Add account, GitLab, refused") {
+#Preview("Add account, duplicate") {
+    AddAccountSheet(controller: .settingsPreview(), host: "github.com", refusal: .duplicate) {}
+}
+
+#Preview("Add account, GitLab, refused host") {
     AddAccountSheet(
         controller: .settingsPreview(), platform: .gitLab, host: "gitlab.example.com:8443", refusal: .invalidHost
     ) {}

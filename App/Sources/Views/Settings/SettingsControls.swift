@@ -87,6 +87,20 @@ struct SettingsHint: View {
     }
 }
 
+/// Why an account was refused, shown only at the row `field` names.
+struct RefusalHint: View {
+    let refusal: AppController.AccountChange?
+    let field: AppController.AccountChange.Field
+    let platform: Platform?
+    let strings: Strings
+
+    var body: some View {
+        if let refusal, refusal.field == field, let key = refusal.messageKey(for: platform) {
+            SettingsHint(strings(key), symbolName: "exclamationmark.triangle")
+        }
+    }
+}
+
 /// A text field with its label on the left.
 struct SettingsField: View {
     let label: String

@@ -34,6 +34,23 @@ extension AppController.AccountChange {
         case .invalidHost: platform == .gitLab ? .accountInvalidHostGitLab : .accountInvalidHost
         }
     }
+
+    /// The fields of an account form a refusal is about.
+    enum Field: Equatable {
+        case host
+        case login
+        case hostAndLogin
+    }
+
+    /// Where a refusal is shown: under the field it is about, or after both for a duplicate. Nil when added.
+    var field: Field? {
+        switch self {
+        case .added: nil
+        case .duplicate: .hostAndLogin
+        case .invalidLogin: .login
+        case .invalidHost: .host
+        }
+    }
 }
 
 extension AppSettings.Account {
