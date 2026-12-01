@@ -143,6 +143,23 @@ extension AppController {
             && editedSettings.general.diagnosticsIncludeNames == settings.general.diagnosticsIncludeNames
     }
 
+    /// Why "Run Diagnostics" is off while the draft's name switch differs from the applied one; nil otherwise.
+    /// A running check is no reason to explain: its own button says so.
+    var diagnosticsHint: L10n? {
+        editedSettings.general.diagnosticsIncludeNames == settings.general.diagnosticsIncludeNames
+            ? nil : .diagNeedsSave
+    }
+
+    /// Why "Test Connection" is off for the selected account while its edited connection is not saved.
+    var connectionTestHint: L10n? {
+        connectionEdited(editedAccount) ? .accountTestNeedsSave : nil
+    }
+
+    /// Why the remove button is off: one account is left.
+    var removeAccountHint: L10n? {
+        canRemoveAccounts ? nil : .accountRemoveLastOne
+    }
+
     /// "Save Token" can store a typed token unless it is blank, or the host was edited: it would belong to the
     /// old host. "Save" stores it under the new one.
     var canSaveDraftToken: Bool {

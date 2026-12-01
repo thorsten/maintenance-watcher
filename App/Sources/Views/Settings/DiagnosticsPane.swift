@@ -17,23 +17,29 @@ struct DiagnosticsPane: View {
                 Toggle(isOn: includeNames) {
                     Text(verbatim: strings(.diagNames))
                 }
-                HStack {
-                    Button {
-                        Task { await controller.runDiagnostics() }
-                    } label: {
-                        Text(verbatim: strings(controller.isRunningDiagnostics ? .diagRunning : .diagRun))
-                    }
-                    .disabled(!controller.canRunDiagnostics)
-                    if controller.isRunningDiagnostics {
-                        ProgressView().controlSize(.small)
-                    }
-                    Spacer()
-                    if controller.report != nil {
+                SettingsRow {
+                    HStack {
                         Button {
-                            controller.copyDiagnostics()
+                            Task { await controller.runDiagnostics() }
                         } label: {
-                            Text(verbatim: strings(.diagCopy))
+                            Text(verbatim: strings(controller.isRunningDiagnostics ? .diagRunning : .diagRun))
                         }
+                        .disabled(!controller.canRunDiagnostics)
+                        if controller.isRunningDiagnostics {
+                            ProgressView().controlSize(.small)
+                        }
+                        Spacer()
+                        if controller.report != nil {
+                            Button {
+                                controller.copyDiagnostics()
+                            } label: {
+                                Text(verbatim: strings(.diagCopy))
+                            }
+                        }
+                    }
+                } hints: {
+                    if let hint = controller.diagnosticsHint {
+                        SettingsHint(strings(hint))
                     }
                 }
             }
@@ -83,4 +89,8 @@ struct DiagnosticsPane: View {
 
 #Preview("Diagnostics, not run") {
     SettingsPreview(pane: .diagnostics)
+}
+
+#Preview("Diagnostics, names switch changed") {
+    SettingsPreview(pane: .diagnostics, editing: { $0.general.diagnosticsIncludeNames.toggle() })
 }

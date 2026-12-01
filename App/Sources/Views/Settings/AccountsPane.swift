@@ -102,7 +102,7 @@ struct AccountsPane: View {
                     .frame(width: 22, height: 22)
             }
             .disabled(!controller.canRemoveAccounts)
-            .help(strings(.accountRemove))
+            .help(strings(controller.removeAccountHint ?? .accountRemove))
             .accessibilityLabel(strings(.accountRemove))
             Spacer()
         }
@@ -259,6 +259,14 @@ struct AddAccountSheet: View {
             await controller.loadOwners(for: controller.selectedAccount)
             await controller.testConnection(for: controller.selectedAccount)
         })
+}
+
+#Preview("Accounts, connection edited") {
+    SettingsPreview(tokenStore: PreviewTokenStore(), editing: { $0.accounts[0].host = "ghe2.example.com" })
+}
+
+#Preview("Accounts, one account left") {
+    SettingsPreview(accounts: Array(PreviewData.twoAccounts().prefix(1)))
 }
 
 #Preview("Accounts, remove confirmation") {

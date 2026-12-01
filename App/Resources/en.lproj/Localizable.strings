@@ -74,7 +74,7 @@
 "settings.pane.notifications" = "Notifications";
 "settings.group.connection" = "Connection";
 "settings.group.schedule" = "Schedule";
-"settings.group.hidden" = "Hidden";
+"settings.group.hidden" = "Ignored";
 "settings.problem.unreadable" = "settings.json cannot be read. Changes are not saved until the file is fixed or removed.";
 "settings.problem.newer" = "settings.json was written by a newer version (schema %d). Changes are not saved.";
 "account.host" = "Host";
@@ -83,6 +83,7 @@
 "account.source.token" = "Own token only";
 "account.ghPath" = "Path to gh (optional)";
 "account.token" = "Own token";
+"account.token.immediate" = "Save Token and Remove Token take effect at once, without Save.";
 "account.token.save" = "Save Token";
 "account.token.prompt" = "Paste a token";
 "account.token.remove" = "Remove Token";
@@ -92,11 +93,13 @@
 "account.token.failed" = "The token could not be saved to the keychain.";
 "account.token.permissions" = "A fine-grained token needs read-only access to: Metadata, Pull requests, Commit statuses, Checks, Dependabot alerts.";
 "account.test" = "Test Connection";
+"account.test.needsSave" = "Save the settings to test the changed connection.";
 "account.test.ok" = "Connected as %@";
 "account.test.failed" = "Connection failed: %@";
 "account.writeHint" = "This token can also write. A read-only token is sufficient.";
 "accounts.title" = "Accounts";
 "account.add" = "Add account";
+"account.remove.lastOne" = "The last account cannot be removed.";
 "account.remove" = "Remove account";
 "account.remove.confirm" = "Remove %@? Its token is deleted from the keychain.";
 "account.login" = "Login (optional)";
@@ -142,6 +145,7 @@
 "general.logLevel.error" = "Errors only";
 "general.logLevel.info" = "Info";
 "general.logLevel.debug" = "Debug";
+"diag.needsSave" = "Save the settings to run the diagnostics with this choice.";
 "diag.run" = "Run Diagnostics";
 "diag.running" = "Running…";
 "diag.copy" = "Copy as Text";

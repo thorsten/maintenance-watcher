@@ -129,6 +129,42 @@ extension AppControllerTests {
         #expect(controller.canRunDiagnostics)
     }
 
+    @Test("the connection test says why it is off: only while the edited account's connection differs")
+    func connectionTestHint() {
+        let controller = makeEditsController()
+        controller.selectedAccount = work
+        controller.beginSettings()
+        #expect(controller.connectionTestHint == nil)
+
+        controller.editSelectedAccount { $0.host = "ghe2.example.com" }
+        #expect(controller.connectionTestHint == .accountTestNeedsSave)
+
+        controller.editSelectedAccount { $0.host = "ghe.example.com" }
+        #expect(controller.connectionTestHint == nil)
+    }
+
+    @Test("the diagnostics say why they are off: only while the name switch of the draft differs")
+    func diagnosticsHint() {
+        let controller = makeEditsController()
+        controller.beginSettings()
+        #expect(controller.diagnosticsHint == nil)
+
+        controller.settingsDraft?.general.diagnosticsIncludeNames.toggle()
+        #expect(controller.diagnosticsHint == .diagNeedsSave)
+
+        controller.settingsDraft?.general.diagnosticsIncludeNames.toggle()
+        #expect(controller.diagnosticsHint == nil)
+    }
+
+    @Test("removing an account says why it is off when one account is left")
+    func removeAccountHint() {
+        let controller = makeEditsController()
+        #expect(controller.removeAccountHint == nil)
+
+        _ = controller.removeAccount(work)
+        #expect(controller.removeAccountHint == .accountRemoveLastOne)
+    }
+
     @Test("a typed token can be saved unless it is blank or the host was edited")
     func canSaveDraftToken() {
         let controller = makeEditsController()

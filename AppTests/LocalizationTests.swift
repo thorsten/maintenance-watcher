@@ -106,7 +106,7 @@ struct LocalizationTests {
         (.settingsPaneNotifications, ["Notifications", "Mitteilungen"]),
         (.settingsGroupConnection, ["Connection", "Verbindung"]),
         (.settingsGroupSchedule, ["Schedule", "Zeitplan"]),
-        (.settingsGroupHidden, ["Hidden", "Ausgeblendet"]),
+        (.settingsGroupHidden, ["Ignored", "Ignoriert"]),
         (.actionSave, ["Save", "Sichern"]),
         (
             .agentExplanation,
@@ -137,6 +137,32 @@ struct LocalizationTests {
         (.actionDiscard, ["Discard", "Verwerfen"]),
         (.accountTokenPrompt, ["Paste a token", "Token einfügen"]),
         (.accountLoginPrompt, ["optional", "optional"]),
+        (
+            .accountTestNeedsSave,
+            [
+                "Save the settings to test the changed connection.",
+                "Sichere die Einstellungen, um die geänderte Verbindung zu testen.",
+            ]
+        ),
+        (
+            .diagNeedsSave,
+            [
+                "Save the settings to run the diagnostics with this choice.",
+                "Sichere die Einstellungen, um die Diagnose mit dieser Auswahl auszuführen.",
+            ]
+        ),
+        (
+            .accountRemoveLastOne,
+            ["The last account cannot be removed.", "Das letzte Konto kann nicht entfernt werden."]
+        ),
+        (
+            .accountTokenImmediate,
+            [
+                "Save Token and Remove Token take effect at once, without Save.",
+                "„Token sichern“ und „Token entfernen“ wirken sofort, ohne Sichern.",
+            ]
+        ),
+        (.accountTokenSave, ["Save Token", "Token sichern"]),
     ]
 
     @Test("the settings window's texts exist in both languages")

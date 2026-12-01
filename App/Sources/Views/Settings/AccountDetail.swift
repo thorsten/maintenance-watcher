@@ -138,6 +138,7 @@ struct AccountDetail: View {
         if controller.tokenSaveFailed {
             SettingsHint(strings(.accountTokenFailed), symbolName: "exclamationmark.triangle")
         }
+        SettingsHint(strings(.accountTokenImmediate))
         SettingsHint(strings(account.usesCLI ? .accountTokenPermissions : .accountTokenHelpGitLab))
         if controller.tokenCanWrite == true {
             SettingsHint(strings(.accountWriteHint), symbolName: "info.circle")
@@ -166,6 +167,9 @@ struct AccountDetail: View {
                     .textSelection(.enabled)
             case nil:
                 EmptyView()
+            }
+            if let hint = controller.connectionTestHint {
+                SettingsHint(strings(hint))
             }
         }
     }

@@ -174,7 +174,7 @@ enum L10n: String, CaseIterable, Sendable {
     case settingsGroupConnection = "settings.group.connection"
     /// Schedule
     case settingsGroupSchedule = "settings.group.schedule"
-    /// Hidden
+    /// Ignored
     case settingsGroupHidden = "settings.group.hidden"
     /// settings.json cannot be read. Changes are not saved until the file is fixed or removed.
     case settingsProblemUnreadable = "settings.problem.unreadable"
@@ -204,6 +204,8 @@ enum L10n: String, CaseIterable, Sendable {
     case accountToken = "account.token"
     /// Save Token
     case accountTokenSave = "account.token.save"
+    /// Save Token and Remove Token take effect at once, without Save.
+    case accountTokenImmediate = "account.token.immediate"
     /// Paste a token (the placeholder of the empty token field)
     case accountTokenPrompt = "account.token.prompt"
     /// Remove Token
@@ -220,6 +222,8 @@ enum L10n: String, CaseIterable, Sendable {
     case accountTokenPermissions = "account.token.permissions"
     /// Test Connection
     case accountTest = "account.test"
+    /// Save the settings to test the changed connection.
+    case accountTestNeedsSave = "account.test.needsSave"
     /// Connected as %@
     case accountTestOk = "account.test.ok"
     /// Connection failed: %@
@@ -232,6 +236,8 @@ enum L10n: String, CaseIterable, Sendable {
     case accountAdd = "account.add"
     /// Remove account
     case accountRemove = "account.remove"
+    /// The last account cannot be removed.
+    case accountRemoveLastOne = "account.remove.lastOne"
     /// Remove %@? Its token is deleted from the keychain.
     case accountRemoveConfirm = "account.remove.confirm"
     /// Login (optional)
@@ -324,6 +330,8 @@ enum L10n: String, CaseIterable, Sendable {
     case generalLogLevelDebug = "general.logLevel.debug"
     /// Run Diagnostics
     case diagRun = "diag.run"
+    /// Save the settings to run the diagnostics with this choice.
+    case diagNeedsSave = "diag.needsSave"
     /// Running…
     case diagRunning = "diag.running"
     /// Copy as Text

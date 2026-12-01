@@ -47,7 +47,7 @@
 "ci.pending" = "CI läuft";
 "ci.none" = "Keine CI";
 "error.auth" = "Nicht angemeldet. Im Terminal `gh auth login` ausführen oder in den Einstellungen einen Token hinterlegen, dann aktualisieren.";
-"error.auth.token" = "Kein gültiger Token. Speichere einen Token unter Einstellungen > Konten und aktualisiere dann.";
+"error.auth.token" = "Kein gültiger Token. Sichere einen Token unter Einstellungen > Konten und aktualisiere dann.";
 "account.failureListFrom" = "%@: %@ – Liste von %@";
 "account.failureNoList" = "%@: %@ – noch keine Liste";
 "error.rateLimited" = "Rate Limit erreicht. Die nächste Aktualisierung wartet auf den Reset.";
@@ -74,7 +74,7 @@
 "settings.pane.notifications" = "Mitteilungen";
 "settings.group.connection" = "Verbindung";
 "settings.group.schedule" = "Zeitplan";
-"settings.group.hidden" = "Ausgeblendet";
+"settings.group.hidden" = "Ignoriert";
 "settings.problem.unreadable" = "settings.json ist nicht lesbar. Änderungen werden nicht gespeichert, bis die Datei repariert oder entfernt ist.";
 "settings.problem.newer" = "settings.json stammt von einer neueren Version (Schema %d). Änderungen werden nicht gespeichert.";
 "account.host" = "Host";
@@ -83,7 +83,8 @@
 "account.source.token" = "Nur eigener Token";
 "account.ghPath" = "Pfad zu gh (optional)";
 "account.token" = "Eigener Token";
-"account.token.save" = "Token speichern";
+"account.token.immediate" = "„Token sichern“ und „Token entfernen“ wirken sofort, ohne Sichern.";
+"account.token.save" = "Token sichern";
 "account.token.prompt" = "Token einfügen";
 "account.token.remove" = "Token entfernen";
 "account.token.remove.confirm" = "Gespeicherten Token von %@ entfernen?";
@@ -92,11 +93,13 @@
 "account.token.failed" = "Der Token konnte nicht im Schlüsselbund gespeichert werden.";
 "account.token.permissions" = "Ein Fine-grained-Token braucht Nur-Lese-Zugriff auf: Metadata, Pull requests, Commit statuses, Checks, Dependabot alerts.";
 "account.test" = "Verbindung testen";
+"account.test.needsSave" = "Sichere die Einstellungen, um die geänderte Verbindung zu testen.";
 "account.test.ok" = "Verbunden als %@";
 "account.test.failed" = "Verbindung fehlgeschlagen: %@";
 "account.writeHint" = "Dieser Token darf auch schreiben. Ein Nur-Lese-Token genügt.";
 "accounts.title" = "Konten";
 "account.add" = "Konto hinzufügen";
+"account.remove.lastOne" = "Das letzte Konto kann nicht entfernt werden.";
 "account.remove" = "Konto entfernen";
 "account.remove.confirm" = "%@ entfernen? Der Token wird aus dem Schlüsselbund gelöscht.";
 "account.login" = "Login (optional)";
@@ -142,6 +145,7 @@
 "general.logLevel.error" = "Nur Fehler";
 "general.logLevel.info" = "Info";
 "general.logLevel.debug" = "Debug";
+"diag.needsSave" = "Sichere die Einstellungen, um die Diagnose mit dieser Auswahl auszuführen.";
 "diag.run" = "Diagnose starten";
 "diag.running" = "Läuft …";
 "diag.copy" = "Als Text kopieren";
