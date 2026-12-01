@@ -13,6 +13,26 @@ public enum MockData {
         storefront(now: now) + billingAPI(now: now) + docsSite(now: now) + infra(now: now)
     }
 
+    /// A second mock account: two pull requests in `acme/storefront` on `ghe.example.com`, the name the
+    /// first account also has on `github.com`. Previews and tests use it; `--mock` stays one account.
+    public static func secondAccount(now: Date) -> [UpdatePullRequest] {
+        let repository = RepositoryRef(
+            host: "ghe.example.com", owner: owner, name: "storefront",
+            webURL: url("https://ghe.example.com/\(owner)/storefront"))
+        return [
+            Sample(
+                number: 77, title: "Bump lodash from 4.17.20 to 4.17.21", hoursOld: 8,
+                updates: [PackageUpdate(ecosystem: "npm", name: "lodash", from: "4.17.20", to: "4.17.21")],
+                updateType: .patch, ci: .passing
+            ),
+            Sample(
+                number: 74, title: "Bump typescript from 5.8.3 to 5.9.3", hoursOld: 40,
+                updates: [PackageUpdate(ecosystem: "npm", name: "typescript", from: "5.8.3", to: "5.9.3")],
+                updateType: .minor, ci: .failing
+            ),
+        ].map { $0.pullRequest(in: repository, now: now) }
+    }
+
     /// A second, small list for the states of the agent convention's level 2 that the standard list does
     /// not have: a ready agent pull request with two replaced pull requests that are still open (one of
     /// them a security update), one that needs attention, and one that failed. Previews and tests use

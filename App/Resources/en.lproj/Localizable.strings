@@ -45,6 +45,8 @@
 "ci.pending" = "CI pending";
 "ci.none" = "No CI";
 "error.auth" = "Not signed in. Run `gh auth login` in a terminal or add a token in Settings, then refresh.";
+"account.failureListFrom" = "%@: %@ – list from %@";
+"account.failureNoList" = "%@: %@ – no list yet";
 "error.rateLimited" = "Rate limit reached. The next refresh waits for the reset.";
 "error.network" = "The hosting platform cannot be reached.";
 "status.name" = "Maintenance Watcher";

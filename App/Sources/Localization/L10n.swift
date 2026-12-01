@@ -113,6 +113,10 @@ enum L10n: String, CaseIterable, Sendable {
     case ciNone = "ci.none"
     /// Not signed in. Run `gh auth login` in a terminal or add a token in Settings, then refresh.
     case errorAuth = "error.auth"
+    /// %@: %@ – list from %@
+    case accountFailureListFrom = "account.failureListFrom"
+    /// %@: %@ – no list yet
+    case accountFailureNoList = "account.failureNoList"
     /// Rate limit reached. The next refresh waits for the reset.
     case errorRateLimited = "error.rateLimited"
     /// The hosting platform cannot be reached.

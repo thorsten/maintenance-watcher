@@ -45,6 +45,8 @@
 "ci.pending" = "CI läuft";
 "ci.none" = "Keine CI";
 "error.auth" = "Nicht angemeldet. Im Terminal `gh auth login` ausführen oder in den Einstellungen einen Token hinterlegen, dann aktualisieren.";
+"account.failureListFrom" = "%@: %@ – Liste von %@";
+"account.failureNoList" = "%@: %@ – noch keine Liste";
 "error.rateLimited" = "Rate Limit erreicht. Die nächste Aktualisierung wartet auf den Reset.";
 "error.network" = "Die Hosting-Plattform ist nicht erreichbar.";
 "status.name" = "Maintenance Watcher";

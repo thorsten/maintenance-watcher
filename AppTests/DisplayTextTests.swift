@@ -117,6 +117,34 @@ struct DisplayTextTests {
         #expect(RefreshAge.text(since: date, now: now, strings: german) == testCase.german)
     }
 
+    @Test("the failure line names the account, the error and the time of its list")
+    func failureLine() throws {
+        let zone = try #require(TimeZone(identifier: "UTC"))
+        let now = Date(timeIntervalSince1970: 1_796_000_000)  // 2026-11-30 00:53 UTC
+        let name = "github.example.com (work)"
+        let today = now.addingTimeInterval(-30 * 60)  // 00:23
+        let older = now.addingTimeInterval(-3 * 24 * 3600)
+        func failure(_ from: Date?) -> AccountsOverview.Failure {
+            AccountsOverview.Failure(account: AccountID("work"), error: .network, listFrom: from)
+        }
+
+        #expect(
+            failure(today).line(name: name, strings: english, now: now, timeZone: zone)
+                == "github.example.com (work): The hosting platform cannot be reached. – list from 00:23")
+        #expect(
+            failure(today).line(name: name, strings: german, now: now, timeZone: zone)
+                == "github.example.com (work): Die Hosting-Plattform ist nicht erreichbar. – Liste von 00:23")
+        #expect(
+            failure(older).line(name: name, strings: english, now: now, timeZone: zone)
+                == "github.example.com (work): The hosting platform cannot be reached. – list from 3 d ago")
+        #expect(
+            failure(nil).line(name: name, strings: english, now: now, timeZone: zone)
+                == "github.example.com (work): The hosting platform cannot be reached. – no list yet")
+        #expect(
+            failure(nil).line(name: name, strings: german, now: now, timeZone: zone)
+                == "github.example.com (work): Die Hosting-Plattform ist nicht erreichbar. – noch keine Liste")
+    }
+
     @Test("the menu bar item: counter hidden at zero, and a label that names every state")
     func statusItemAppearance() {
         #expect(StatusItemAppearance(status: .normal, counter: 0).title.isEmpty)

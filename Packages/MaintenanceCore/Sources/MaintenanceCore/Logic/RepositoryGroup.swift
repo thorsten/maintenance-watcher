@@ -28,4 +28,13 @@ public struct RepositoryGroup: Identifiable, Hashable, Sendable {
                 return PullRequestOrder.areInIncreasingOrder(lhsFirst, rhsFirst)
             }
     }
+
+    /// The repositories whose `owner/name` occurs on more than one host among these groups.
+    ///
+    /// Names compare without case, as the hosts do.
+    public static func ambiguous(_ groups: [RepositoryGroup]) -> Set<RepositoryRef> {
+        let byName = Dictionary(grouping: groups.map(\.repository)) { $0.fullName.lowercased() }
+        let clashing = byName.values.filter { Set($0.map { $0.host.lowercased() }).count > 1 }
+        return Set(clashing.joined())
+    }
 }

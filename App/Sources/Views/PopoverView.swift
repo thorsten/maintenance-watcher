@@ -41,8 +41,18 @@ private struct ListScreen: View {
                 noteLine(problem.message(strings), symbolName: "exclamationmark.triangle")
                 Divider()
             }
-            if let error = model.error {
-                noteLine(error.message(strings), symbolName: "exclamationmark.triangle")
+            if model.accounts.isEmpty {
+                // No usable account: the empty list below must not look healthy.
+                noteLine(AdapterError.auth.message(strings), symbolName: "exclamationmark.triangle")
+                Divider()
+            } else if !model.failures.isEmpty {
+                ForEach(model.failures, id: \.account) { failure in
+                    noteLine(
+                        failure.line(
+                            name: model.displayName(of: failure.account) ?? failure.account.rawValue,
+                            strings: strings, now: Date()),
+                        symbolName: "exclamationmark.triangle")
+                }
                 Divider()
             } else if model.isScheduleStretched {
                 noteLine(strings(.noteRateLimit), symbolName: "tortoise")
@@ -156,6 +166,7 @@ private struct ListScreen: View {
     }
 
     @ViewBuilder private var content: some View {
+        let ambiguous = RepositoryGroup.ambiguous(model.groups)
         if model.groups.isEmpty {
             // After a failed first refresh the error line above already explains the empty list.
             Text(verbatim: emptyLine)
@@ -167,7 +178,8 @@ private struct ListScreen: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 2) {
                         ForEach(model.groups) { group in
-                            RepositorySection(controller: controller, group: group)
+                            RepositorySection(
+                                controller: controller, group: group, showsHost: ambiguous.contains(group.repository))
                         }
                     }
                     .padding(.horizontal, 6)
@@ -225,6 +237,12 @@ extension SettingsStore.Problem {
 private struct RepositorySection: View {
     let controller: AppController
     let group: RepositoryGroup
+    /// True when another host has a repository with the same `owner/name`.
+    let showsHost: Bool
+
+    private var title: String {
+        showsHost ? "\(group.repository.host)/\(group.repository.fullName)" : group.repository.fullName
+    }
 
     var body: some View {
         let model = controller.model
@@ -236,7 +254,7 @@ private struct RepositorySection: View {
                 Image(systemName: isCollapsed ? "chevron.right" : "chevron.down")
                     .font(.caption2.weight(.semibold))
                     .frame(width: 12)
-                Text(verbatim: group.repository.fullName)
+                Text(verbatim: title)
                     .font(.subheadline.weight(.semibold))
                     .lineLimit(1)
                     .truncationMode(.middle)
@@ -250,7 +268,7 @@ private struct RepositorySection: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(controller.strings(.groupCount, group.repository.fullName, group.pullRequests.count))
+        .accessibilityLabel(controller.strings(.groupCount, title, group.pullRequests.count))
 
         if !isCollapsed {
             ForEach(group.pullRequests) { pullRequest in
@@ -291,6 +309,28 @@ private struct RepositorySection: View {
 
 #Preview("Rate limited, last list kept") {
     PreviewHost(adapter: MockAdapter.failing(.rateLimited(resetAt: Date().addingTimeInterval(1800))), cached: true)
+}
+
+#Preview("Two accounts") {
+    PreviewHost(accounts: PreviewData.twoAccounts())
+}
+
+#Preview("Two accounts, one failed, list kept") {
+    PreviewHost(
+        accounts: PreviewData.twoAccounts(second: .failing(.network)),
+        kept: [1: MockData.secondAccount(now: Date())])
+}
+
+#Preview("Two accounts, one failed, German") {
+    PreviewHost(accounts: PreviewData.twoAccounts(second: .failing(.network)), language: .de)
+}
+
+#Preview("All accounts failed") {
+    PreviewHost(accounts: PreviewData.twoAccounts(first: .failing(.auth), second: .failing(.network)))
+}
+
+#Preview("No usable account") {
+    PreviewHost(accounts: [])
 }
 
 #Preview("Settings") {

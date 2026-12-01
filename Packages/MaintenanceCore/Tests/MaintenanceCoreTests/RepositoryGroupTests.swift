@@ -1,3 +1,4 @@
+import Foundation
 import MaintenanceCore
 import Testing
 
@@ -56,5 +57,29 @@ struct RepositoryGroupTests {
     @Test("an empty list gives no groups")
     func emptyList() {
         #expect(RepositoryGroup.grouping([]).isEmpty)
+    }
+
+    private func group(host: String, owner: String = "acme", name: String = "storefront") -> RepositoryGroup {
+        let url = URL(fileURLWithPath: "/\(host)/\(owner)/\(name)")
+        return RepositoryGroup(
+            repository: RepositoryRef(host: host, owner: owner, name: name, webURL: url), pullRequests: [])
+    }
+
+    @Test("a repository name on two hosts is ambiguous")
+    func ambiguousNames() {
+        let onGitHub = group(host: "github.com")
+        let onEnterprise = group(host: "ghe.example.com", owner: "Acme", name: "Storefront")
+        let other = group(host: "github.com", name: "infra")
+
+        let ambiguous = RepositoryGroup.ambiguous([onGitHub, other, onEnterprise])
+
+        #expect(ambiguous == [onGitHub.repository, onEnterprise.repository])
+    }
+
+    @Test("one host gives no ambiguity")
+    func noAmbiguity() {
+        let groups = [group(host: "github.com"), group(host: "github.com", name: "infra")]
+
+        #expect(RepositoryGroup.ambiguous(groups).isEmpty)
     }
 }

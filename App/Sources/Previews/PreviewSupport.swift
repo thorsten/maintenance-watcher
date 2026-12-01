@@ -9,16 +9,34 @@ enum PreviewData {
     static let pullRequests = MockData.pullRequests(now: Date())
     /// The states of the agent's status comment that the standard list does not have.
     static let agentStates = MockData.agentStates(now: Date())
+
+    /// A work account on `github.com` and one on `ghe.example.com` that share the name `acme/storefront`.
+    static func twoAccounts(
+        first: MockAdapter = MockAdapter(),
+        second: MockAdapter = MockAdapter(pullRequests: MockData.secondAccount(now: Date()))
+    ) -> [PreviewAccount] {
+        [
+            PreviewAccount(name: "work", host: "github.com", adapter: first),
+            PreviewAccount(name: "client", host: "ghe.example.com", adapter: second),
+        ]
+    }
+}
+
+/// One account of a preview: its login, its host and the mock adapter behind it.
+struct PreviewAccount {
+    var name: String
+    var host: String
+    var adapter: MockAdapter
 }
 
 /// A cache that already holds the mock list, twenty minutes old: what the app shows after a restart.
 struct PreviewCache: ListCaching {
-    func load() -> [AccountID: AccountState] {
-        [
-            .primary: AccountState(
-                pullRequests: PreviewData.pullRequests, fetchedAt: Date().addingTimeInterval(-20 * 60))
-        ]
-    }
+    var states = [
+        AccountID.primary: AccountState(
+            pullRequests: PreviewData.pullRequests, fetchedAt: Date().addingTimeInterval(-20 * 60))
+    ]
+
+    func load() -> [AccountID: AccountState] { states }
 
     func save(_ states: [AccountID: AccountState]) {}
 }
@@ -32,6 +50,37 @@ struct NoTokenStore: TokenStoring {
 }
 
 extension AppController {
+    /// The id of the account at `index` in a preview with several accounts.
+    static func previewID(_ index: Int) -> AccountID {
+        index == 0 ? .primary : AccountID("preview-\(index)")
+    }
+
+    /// A controller that lives in memory only, with one mock adapter per account.
+    static func inMemory(
+        accounts: [PreviewAccount],
+        settings: AppSettings = AppSettings(),
+        cache: any ListCaching = NoListCache()
+    ) -> AppController {
+        var settings = settings
+        settings.accounts = accounts.enumerated().map { index, account in
+            AppSettings.Account(id: previewID(index), host: account.host, login: account.name)
+        }
+        let adapters = Dictionary(
+            uniqueKeysWithValues: accounts.enumerated().map { (previewID($0.offset), $0.element.adapter) })
+        let dependencies = Dependencies(
+            settingsStore: nil,
+            tokenStore: NoTokenStore(),
+            loginItem: MemoryLoginItem(),
+            logger: NoLogger(),
+            makeAdapter: { account, _, _ in adapters[account.id] ?? MockAdapter.empty }
+        )
+        let controller = AppController(dependencies: dependencies) { configured, _ in
+            PullRequestListModel(accounts: configured, isMock: true, cache: cache)
+        }
+        controller.apply(settings)
+        return controller
+    }
+
     /// A controller that lives in memory only, around one adapter.
     static func inMemory(
         adapter: any PlatformAdapter,
@@ -74,6 +123,26 @@ struct PreviewHost: View {
         let controller = AppController.inMemory(adapter: adapter, settings: settings, cache: cache)
         controller.screen = screen
         controller.showsFilter = !filter.isEmpty
+        _controller = State(initialValue: controller)
+    }
+
+    /// Several accounts. `kept` holds the list, twenty minutes old, that the cache has for the account at
+    /// each index.
+    init(
+        accounts: [PreviewAccount],
+        kept: [Int: [UpdatePullRequest]] = [:],
+        language: AppSettings.Language = .en
+    ) {
+        expandsAgentRows = false
+        var settings = AppSettings()
+        settings.general.language = language
+        let fetchedAt = Date().addingTimeInterval(-20 * 60)
+        let states = Dictionary(
+            uniqueKeysWithValues: kept.map {
+                (AppController.previewID($0.key), AccountState(pullRequests: $0.value, fetchedAt: fetchedAt))
+            })
+        let controller = AppController.inMemory(
+            accounts: accounts, settings: settings, cache: PreviewCache(states: states))
         _controller = State(initialValue: controller)
     }
 

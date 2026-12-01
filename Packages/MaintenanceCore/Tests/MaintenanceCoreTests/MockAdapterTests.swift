@@ -48,6 +48,19 @@ struct MockAdapterTests {
         #expect(ReviewCounter.count(try await fetch()) == MockData.needsReviewCount)
     }
 
+    @Test("the second account shares a repository name with the first, on another host")
+    func secondAccount() {
+        let first = MockData.pullRequests(now: Fixtures.now)
+        let second = MockData.secondAccount(now: Fixtures.now)
+
+        #expect(second.count == 2)
+        #expect(Set(second.map(\.repository.fullName)) == ["acme/storefront"])
+        #expect(Set(second.map(\.repository.host)) == ["ghe.example.com"])
+        #expect(first.contains { $0.repository.fullName == "acme/storefront" && $0.repository.host == "github.com" })
+        #expect(Set(second.map(\.id)).isDisjoint(with: Set(first.map(\.id))))
+        #expect(MockData.pullRequests(now: Fixtures.now).count == first.count)
+    }
+
     @Test("the agent states cover every result, and only the ready one folds what it replaces")
     func agentStates() throws {
         let list = MockData.agentStates(now: Fixtures.now)

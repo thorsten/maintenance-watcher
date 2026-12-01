@@ -69,6 +69,28 @@ enum RefreshAge {
     }
 }
 
+extension AccountsOverview.Failure {
+    /// "github.example.com (work): not reachable – list from 09:14", or "… – no list yet". A list from
+    /// today shows its clock time, an older one how long ago it is.
+    func line(name: String, strings: Strings, now: Date = Date(), timeZone: TimeZone = .current) -> String {
+        let message = error.message(strings)
+        guard let listFrom else { return strings(.accountFailureNoList, name, message) }
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = timeZone
+        let when: String
+        if calendar.isDate(listFrom, inSameDayAs: now) {
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.timeZone = timeZone
+            formatter.dateFormat = "HH:mm"
+            when = formatter.string(from: listFrom)
+        } else {
+            when = RefreshAge.text(since: listFrom, now: now, strings: strings)
+        }
+        return strings(.accountFailureListFrom, name, message, when)
+    }
+}
+
 extension PackageUpdate {
     /// `symfony/console 7.3.1 → 7.3.2`
     var summary: String {
