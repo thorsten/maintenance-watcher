@@ -87,10 +87,10 @@ final class PullRequestListModel {
         self.notifier = notifier
         self.logger = logger
         self.now = now
-        if let cached = cache.load() {
+        if let cached = cache.load()[.primary] {
             pullRequests = cached.pullRequests
             present()
-            lastRefresh = cached.savedAt
+            lastRefresh = cached.fetchedAt
         }
     }
 
@@ -113,7 +113,7 @@ final class PullRequestListModel {
             let overview = present()
             lastRefresh = now()
             error = nil
-            cache.save(pullRequests, at: now())
+            cache.save([.primary: AccountState(pullRequests: pullRequests, fetchedAt: now())])
             logger.log(
                 .refreshFinished(
                     updates: overview.totalCount, counter: overview.counter, seconds: now().timeIntervalSince(started)

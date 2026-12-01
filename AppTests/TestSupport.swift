@@ -31,24 +31,22 @@ actor ScriptedAdapter: PlatformAdapter, RateLimitReporting {
 /// Keeps the cached list in memory and counts what happens to it.
 final class MemoryCache: ListCaching, @unchecked Sendable {
     private let lock = NSLock()
-    private var stored: CachedList?
+    private var stored: [AccountID: AccountState]
     private var saves = 0
 
-    init(_ stored: CachedList? = nil) {
+    init(_ stored: [AccountID: AccountState] = [:]) {
         self.stored = stored
     }
 
-    var current: CachedList? { lock.withLock { stored } }
+    var current: [AccountID: AccountState] { lock.withLock { stored } }
     var saveCount: Int { lock.withLock { saves } }
 
-    func load() -> CachedList? { current }
+    func load() -> [AccountID: AccountState] { current }
 
-    func save(_ pullRequests: [UpdatePullRequest], at date: Date) {
+    func save(_ states: [AccountID: AccountState]) {
         lock.withLock {
             saves += 1
-            stored = CachedList(
-                schemaVersion: CachedList.currentSchemaVersion, savedAt: date, pullRequests: pullRequests
-            )
+            stored = states
         }
     }
 }

@@ -24,46 +24,72 @@ struct ListCacheTests {
 
     @Test("nothing is cached before the first save")
     func emptyAtFirst() {
-        #expect(cache.load() == nil)
+        #expect(cache.load().isEmpty)
     }
 
-    @Test("a saved list comes back unchanged, with its time")
-    func roundTrip() throws {
-        cache.save(list, at: testNow)
+    @Test("the lists of two accounts survive a round trip with their own times")
+    func roundTrip() {
+        let work = AccountID("work")
+        let earlier = testNow.addingTimeInterval(-600)
+        cache.save([
+            .primary: AccountState(
+                pullRequests: list, fetchedAt: testNow, error: .network, rateLimit: nil),
+            work: AccountState(pullRequests: Array(list.prefix(2)), fetchedAt: earlier),
+        ])
 
-        let cached = try #require(cache.load())
-        #expect(cached.pullRequests == list)
-        #expect(cached.savedAt == testNow)
-        #expect(cached.schemaVersion == 1)
+        let loaded = cache.load()
+        #expect(loaded.count == 2)
+        #expect(loaded[.primary]?.pullRequests == list)
+        #expect(loaded[.primary]?.fetchedAt == testNow)
+        #expect(loaded[work]?.pullRequests == Array(list.prefix(2)))
+        #expect(loaded[work]?.fetchedAt == earlier)
+        #expect(loaded[.primary]?.error == nil)
+        #expect(loaded[.primary]?.rateLimit == nil)
     }
 
-    @Test("the file carries a schema_version")
-    func schemaVersion() throws {
-        cache.save(list, at: testNow)
+    @Test("a version 1 cache is read as the list of the primary account")
+    func versionOne() throws {
+        let encoder = JSONEncoder()
+        encoder.dateEncodingStrategy = .iso8601
+        let json = try #require(String(data: encoder.encode(list), encoding: .utf8))
+        try write(#"{"schema_version":1,"saved_at":"2026-11-30T09:14:00Z","pull_requests":\#(json)}"#)
 
-        let text = try String(contentsOf: cache.fileURL, encoding: .utf8)
-        #expect(text.contains("\"schema_version\":1"))
-        #expect(text.contains("\"saved_at\""))
+        let loaded = cache.load()
+        #expect(Array(loaded.keys) == [.primary])
+        #expect(loaded[.primary]?.pullRequests == list)
+        #expect(loaded[.primary]?.fetchedAt == ISO8601DateFormatter().date(from: "2026-11-30T09:14:00Z"))
+        #expect(FileManager.default.fileExists(atPath: cache.fileURL.path))
     }
 
-    @Test("a corrupt cache is discarded and rebuilt", arguments: ["", "{", "not json", #"{"schema_version":1}"#, "[]"])
+    @Test("the cache file holds an object keyed by account id")
+    func keyedObject() throws {
+        cache.save([.primary: AccountState(pullRequests: list, fetchedAt: testNow)])
+
+        let data = try Data(contentsOf: cache.fileURL)
+        let root = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        #expect(root["schema_version"] as? Int == 2)
+        let accounts = try #require(root["accounts"] as? [String: Any])
+        #expect(Array(accounts.keys) == ["primary"])
+    }
+
+    @Test("a corrupt cache is discarded and rebuilt", arguments: ["", "{", "not json", #"{"schema_version":2}"#, "[]"])
     func corrupt(_ content: String) throws {
         try write(content)
 
-        #expect(cache.load() == nil)
+        #expect(cache.load().isEmpty)
         #expect(!FileManager.default.fileExists(atPath: cache.fileURL.path))
 
-        cache.save(list, at: testNow)
-        #expect(cache.load()?.pullRequests == list)
+        cache.save([.primary: AccountState(pullRequests: list, fetchedAt: testNow)])
+        #expect(cache.load()[.primary]?.pullRequests == list)
     }
 
-    @Test("a cache from a newer version is left untouched, never overwritten")
+    @Test("a cache from a newer version is neither read nor overwritten")
     func newerVersion() throws {
-        let newer = #"{"schema_version":2,"saved_at":"2027-01-01T00:00:00Z","entries":[]}"#
+        let newer = #"{"schema_version":3,"accounts":{},"entries":[]}"#
         try write(newer)
 
-        #expect(cache.load() == nil)
-        cache.save(list, at: testNow)
+        #expect(cache.load().isEmpty)
+        cache.save([.primary: AccountState(pullRequests: list, fetchedAt: testNow)])
 
         #expect(try String(contentsOf: cache.fileURL, encoding: .utf8) == newer)
     }
@@ -72,7 +98,7 @@ struct ListCacheTests {
     func olderVersion() throws {
         try write(#"{"schema_version":0,"saved_at":"2026-01-01T00:00:00Z","pull_requests":[]}"#)
 
-        #expect(cache.load() == nil)
+        #expect(cache.load().isEmpty)
         #expect(!FileManager.default.fileExists(atPath: cache.fileURL.path))
     }
 

@@ -1,31 +1,61 @@
 import Foundation
 import MaintenanceCore
 
-/// The last known list, kept between launches so the popover is never empty while the first refresh runs
-/// or the network is down (F11). It holds pull request metadata only: no bodies, no token.
+/// The last known list of each account, kept between launches so the popover is never empty while the first
+/// refresh runs or the network is down (F11). It holds pull request metadata only: no bodies, no token.
 struct CachedList: Codable, Equatable {
-    static let currentSchemaVersion = 1
+    static let currentSchemaVersion = 2
 
     var schemaVersion: Int
+    var accounts: [AccountID: AccountState]
+
+    enum CodingKeys: String, CodingKey {
+        case schemaVersion = "schema_version"
+        case accounts
+    }
+
+    init(schemaVersion: Int, accounts: [AccountID: AccountState]) {
+        self.schemaVersion = schemaVersion
+        self.accounts = accounts
+    }
+
+    /// `accounts` is a JSON object keyed by the account id. A `[AccountID: AccountState]` dictionary would
+    /// encode as an array, so it goes through `[String: AccountState]`.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        let byName = try container.decode([String: AccountState].self, forKey: .accounts)
+        accounts = Dictionary(uniqueKeysWithValues: byName.map { (AccountID($0.key), $0.value) })
+    }
+
+    func encode(to encoder: any Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(schemaVersion, forKey: .schemaVersion)
+        let byName = Dictionary(uniqueKeysWithValues: accounts.map { ($0.key.rawValue, $0.value) })
+        try container.encode(byName, forKey: .accounts)
+    }
+}
+
+/// The file of version 1: one list, saved before there were several accounts.
+private struct CachedListV1: Decodable {
     var savedAt: Date
     var pullRequests: [UpdatePullRequest]
 
     enum CodingKeys: String, CodingKey {
-        case schemaVersion = "schema_version"
         case savedAt = "saved_at"
         case pullRequests = "pull_requests"
     }
 }
 
 protocol ListCaching: Sendable {
-    func load() -> CachedList?
-    func save(_ pullRequests: [UpdatePullRequest], at date: Date)
+    func load() -> [AccountID: AccountState]
+    func save(_ states: [AccountID: AccountState])
 }
 
 /// No cache at all: previews and tests that do not care.
 struct NoListCache: ListCaching {
-    func load() -> CachedList? { nil }
-    func save(_ pullRequests: [UpdatePullRequest], at date: Date) {}
+    func load() -> [AccountID: AccountState] { [:] }
+    func save(_ states: [AccountID: AccountState]) {}
 }
 
 /// The cache as one JSON file in the app's own Caches directory.
@@ -44,23 +74,26 @@ struct FileListCache: ListCaching {
     }
 
     /// A corrupt cache is discarded and rebuilt. A cache written by a newer version is left untouched.
-    func load() -> CachedList? {
-        guard let data = try? Data(contentsOf: fileURL) else { return nil }
-        if isFromNewerVersion(data) { return nil }
-        guard let cached = try? FileListCache.decoder.decode(CachedList.self, from: data),
-            cached.schemaVersion == CachedList.currentSchemaVersion
-        else {
-            try? FileManager.default.removeItem(at: fileURL)
-            return nil
+    /// A version 1 cache is read as the list of the primary account and stays on disk until the next save.
+    func load() -> [AccountID: AccountState] {
+        guard let data = try? Data(contentsOf: fileURL) else { return [:] }
+        let version = storedVersion(data)
+        if let version, version > CachedList.currentSchemaVersion { return [:] }
+        if version == 1, let old = try? FileListCache.decoder.decode(CachedListV1.self, from: data) {
+            return [.primary: AccountState(pullRequests: old.pullRequests, fetchedAt: old.savedAt)]
         }
-        return cached
+        if let cached = try? FileListCache.decoder.decode(CachedList.self, from: data),
+            cached.schemaVersion == CachedList.currentSchemaVersion
+        {
+            return cached.accounts
+        }
+        try? FileManager.default.removeItem(at: fileURL)
+        return [:]
     }
 
-    func save(_ pullRequests: [UpdatePullRequest], at date: Date) {
+    func save(_ states: [AccountID: AccountState]) {
         if let existing = try? Data(contentsOf: fileURL), isFromNewerVersion(existing) { return }
-        let cached = CachedList(
-            schemaVersion: CachedList.currentSchemaVersion, savedAt: date, pullRequests: pullRequests
-        )
+        let cached = CachedList(schemaVersion: CachedList.currentSchemaVersion, accounts: states)
         guard let data = try? FileListCache.encoder.encode(cached) else { return }
         try? FileManager.default.createDirectory(
             at: fileURL.deletingLastPathComponent(), withIntermediateDirectories: true
@@ -76,9 +109,12 @@ struct FileListCache: ListCaching {
         }
     }
 
+    private func storedVersion(_ data: Data) -> Int? {
+        try? JSONDecoder().decode(Version.self, from: data).schemaVersion
+    }
+
     private func isFromNewerVersion(_ data: Data) -> Bool {
-        guard let version = try? JSONDecoder().decode(Version.self, from: data) else { return false }
-        return version.schemaVersion > CachedList.currentSchemaVersion
+        (storedVersion(data) ?? 0) > CachedList.currentSchemaVersion
     }
 
     private static var encoder: JSONEncoder {

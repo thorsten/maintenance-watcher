@@ -124,19 +124,18 @@ struct PullRequestListModelTests {
         let model = makeModel(ScriptedAdapter(results: [.success(mockList), .failure(.network)]), cache: cache)
 
         await model.refresh()
-        #expect(cache.current?.pullRequests == mockList)
-        #expect(cache.current?.savedAt == testNow)
+        #expect(cache.current[.primary]?.pullRequests == mockList)
+        #expect(cache.current[.primary]?.fetchedAt == testNow)
 
         await model.refresh()
         #expect(cache.saveCount == 1)
-        #expect(cache.current?.pullRequests == mockList)
+        #expect(cache.current[.primary]?.pullRequests == mockList)
     }
 
     @Test("after a restart the cached list is shown at once, with its age")
     func restoresFromCache() async {
         let savedAt = testNow.addingTimeInterval(-3600)
-        let cached = CachedList(
-            schemaVersion: CachedList.currentSchemaVersion, savedAt: savedAt, pullRequests: mockList)
+        let cached = [AccountID.primary: AccountState(pullRequests: mockList, fetchedAt: savedAt)]
         let model = makeModel(MockAdapter.failing(.network), cache: MemoryCache(cached))
 
         #expect(model.counter == MockData.needsReviewCount)

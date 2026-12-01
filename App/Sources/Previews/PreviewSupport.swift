@@ -13,15 +13,14 @@ enum PreviewData {
 
 /// A cache that already holds the mock list, twenty minutes old: what the app shows after a restart.
 struct PreviewCache: ListCaching {
-    func load() -> CachedList? {
-        CachedList(
-            schemaVersion: CachedList.currentSchemaVersion,
-            savedAt: Date().addingTimeInterval(-20 * 60),
-            pullRequests: PreviewData.pullRequests
-        )
+    func load() -> [AccountID: AccountState] {
+        [
+            .primary: AccountState(
+                pullRequests: PreviewData.pullRequests, fetchedAt: Date().addingTimeInterval(-20 * 60))
+        ]
     }
 
-    func save(_ pullRequests: [UpdatePullRequest], at date: Date) {}
+    func save(_ states: [AccountID: AccountState]) {}
 }
 
 /// A token store that forgets: nothing is ever kept.
