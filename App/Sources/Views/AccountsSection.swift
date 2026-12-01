@@ -3,10 +3,9 @@ import SwiftUI
 
 /// The list of accounts in Settings, with add and remove below it. Selecting an account shows its controls
 /// further down. Adding and removing apply at once: a removed token cannot come back with the draft, so the
-/// draft takes over the applied list and keeps its edits of the remaining accounts.
+/// controller brings the draft in step and keeps its edits of the remaining accounts.
 struct AccountsSection: View {
     let controller: AppController
-    @Binding var draft: AppSettings
 
     @State private var platform = Platform.gitHub
     @State private var host = ""
@@ -16,21 +15,20 @@ struct AccountsSection: View {
     @State private var confirmsRemoval: Bool
 
     init(
-        controller: AppController, draft: Binding<AppSettings>, confirmsRemoval: Bool = false,
-        platform: Platform = .gitHub
+        controller: AppController, confirmsRemoval: Bool = false, platform: Platform = .gitHub
     ) {
         self.controller = controller
-        _draft = draft
         _confirmsRemoval = State(initialValue: confirmsRemoval)
         _platform = State(initialValue: platform)
     }
 
     private var strings: Strings { controller.strings }
+    private var accounts: [AppSettings.Account] { (controller.settingsDraft ?? controller.settings).accounts }
 
     var body: some View {
         Section(strings(.accountsTitle)) {
             VStack(alignment: .leading, spacing: 4) {
-                ForEach(draft.accounts) { account in
+                ForEach(accounts) { account in
                     row(account)
                 }
             }
@@ -62,7 +60,7 @@ struct AccountsSection: View {
     }
 
     @ViewBuilder private var removal: some View {
-        if confirmsRemoval, let account = draft.accounts.first(where: { $0.id == controller.selectedAccount }) {
+        if confirmsRemoval, let account = accounts.first(where: { $0.id == controller.selectedAccount }) {
             Text(verbatim: strings(.accountRemoveConfirm, account.displayName))
                 .font(.callout)
                 .fixedSize(horizontal: false, vertical: true)
@@ -122,7 +120,6 @@ struct AccountsSection: View {
             refusal = change
             return
         }
-        draft.accounts = controller.accounts(keepingEditsOf: draft.accounts)
         host = ""
         login = ""
         refusal = nil
@@ -132,7 +129,6 @@ struct AccountsSection: View {
 
     private func remove() {
         controller.removeAccount(controller.selectedAccount)
-        draft.accounts = controller.accounts(keepingEditsOf: draft.accounts)
         confirmsRemoval = false
     }
 
@@ -165,7 +161,6 @@ struct AccountsSection: View {
 /// The account list for a controller with these settings, as Settings holds it in its draft.
 private struct AccountsPreview: View {
     @State private var controller: AppController
-    @State private var draft: AppSettings
     private let confirmsRemoval: Bool
     private let platform: Platform
 
@@ -181,13 +176,13 @@ private struct AccountsPreview: View {
             controller.selectedAccount = second.id
         }
         _controller = State(initialValue: controller)
-        _draft = State(initialValue: controller.settings)
+        controller.beginSettings()
         self.confirmsRemoval = confirmsRemoval
         self.platform = platform
     }
 
     var body: some View {
-        AccountsSection(controller: controller, draft: $draft, confirmsRemoval: confirmsRemoval, platform: platform)
+        AccountsSection(controller: controller, confirmsRemoval: confirmsRemoval, platform: platform)
             .padding(10)
             .frame(width: PopoverLayout.width)
     }

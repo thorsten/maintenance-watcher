@@ -23,12 +23,19 @@ struct Section<Content: View>: View {
 /// "Why do no pull requests show up?": the checks, each with pass or fail and one line.
 struct DiagnosticsSection: View {
     let controller: AppController
-    @Binding var includeNames: Bool
+
+    /// The switch of the controller's draft; the saved value while none is open.
+    private var includeNames: Binding<Bool> {
+        Binding(
+            get: { (controller.settingsDraft ?? controller.settings).general.diagnosticsIncludeNames },
+            set: { controller.settingsDraft?.general.diagnosticsIncludeNames = $0 }
+        )
+    }
 
     var body: some View {
         let strings = controller.strings
         Section(strings(.settingsDiagnostics)) {
-            Toggle(isOn: $includeNames) {
+            Toggle(isOn: includeNames) {
                 Text(verbatim: strings(.diagNames))
             }
             HStack {
@@ -40,7 +47,7 @@ struct DiagnosticsSection: View {
                 // The checks use the applied settings, not the draft.
                 .disabled(
                     controller.isRunningDiagnostics
-                        || includeNames != controller.settings.general.diagnosticsIncludeNames)
+                        || includeNames.wrappedValue != controller.settings.general.diagnosticsIncludeNames)
                 if controller.isRunningDiagnostics {
                     ProgressView().controlSize(.small)
                 }
@@ -107,7 +114,6 @@ extension DiagnosticCheck.Result {
 /// The checks of two accounts, run against the mock adapters as the button would.
 private struct DiagnosticsPreview: View {
     @State private var controller: AppController
-    @State private var includeNames: Bool
 
     init(
         includeNames: Bool, language: AppSettings.Language = .en,
@@ -116,13 +122,13 @@ private struct DiagnosticsPreview: View {
         var settings = AppSettings()
         settings.general.language = language
         settings.general.diagnosticsIncludeNames = includeNames
-        _controller = State(
-            initialValue: AppController.inMemory(accounts: accounts, settings: settings, tokenStore: tokenStore))
-        _includeNames = State(initialValue: includeNames)
+        let controller = AppController.inMemory(accounts: accounts, settings: settings, tokenStore: tokenStore)
+        controller.beginSettings()
+        _controller = State(initialValue: controller)
     }
 
     var body: some View {
-        DiagnosticsSection(controller: controller, includeNames: $includeNames)
+        DiagnosticsSection(controller: controller)
             .padding(10)
             .frame(width: PopoverLayout.width)
             .task { await controller.runDiagnostics() }

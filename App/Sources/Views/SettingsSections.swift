@@ -124,8 +124,8 @@ extension SettingsScreen {
             }
             hint(strings(.scopeOwnersHint))
             lines(strings(selected.wrappedValue.extraRepositoriesKey), selected.scope.extraRepositories)
-            lines(strings(.scopeIgnoredRepositories), $draft.scope.ignoredRepositories)
-            lines(strings(.scopeIgnoredPackages), $draft.scope.ignoredPackages)
+            lines(strings(.scopeIgnoredRepositories), draft.scope.ignoredRepositories)
+            lines(strings(.scopeIgnoredPackages), draft.scope.ignoredPackages)
             Toggle(isOn: selected.scope.includeForks) {
                 Text(verbatim: strings(.scopeForks))
             }
@@ -159,14 +159,14 @@ extension SettingsScreen {
 
     var refresh: some View {
         Section(strings(.settingsRefresh)) {
-            Picker(selection: $draft.refresh.intervalMinutes) {
+            Picker(selection: draft.refresh.intervalMinutes) {
                 ForEach(intervals, id: \.self) { minutes in
                     Text(verbatim: strings(.refreshMinutes, minutes)).tag(minutes)
                 }
             } label: {
                 Text(verbatim: strings(.refreshInterval))
             }
-            Toggle(isOn: $draft.refresh.onWake) {
+            Toggle(isOn: draft.refresh.onWake) {
                 Text(verbatim: strings(.refreshOnWake))
             }
         }
@@ -174,18 +174,18 @@ extension SettingsScreen {
 
     /// The offered intervals, plus whatever the file holds.
     var intervals: [Int] {
-        Array(Set([1, 2, 5, 10, 15, 30, 60] + [draft.refresh.intervalMinutes])).sorted()
+        Array(Set([1, 2, 5, 10, 15, 30, 60] + [draft.wrappedValue.refresh.intervalMinutes])).sorted()
     }
 
     var notifications: some View {
         Section(strings(.settingsNotifications)) {
-            Toggle(isOn: $draft.notifications.securityUpdates) {
+            Toggle(isOn: draft.notifications.securityUpdates) {
                 Text(verbatim: strings(.notifySecurity))
             }
-            Toggle(isOn: $draft.notifications.ciFailed) {
+            Toggle(isOn: draft.notifications.ciFailed) {
                 Text(verbatim: strings(.notifyCiFailed))
             }
-            Toggle(isOn: $draft.notifications.agentPrepared) {
+            Toggle(isOn: draft.notifications.agentPrepared) {
                 Text(verbatim: strings(.notifyAgent))
             }
         }
@@ -193,28 +193,28 @@ extension SettingsScreen {
 
     var agent: some View {
         Section(strings(.settingsAgent)) {
-            field(strings(.agentLabel), text: $draft.agent.label)
-            field(strings(.agentBranchPrefix), text: $draft.agent.branchPrefix)
+            field(strings(.agentLabel), text: draft.agent.label)
+            field(strings(.agentBranchPrefix), text: draft.agent.branchPrefix)
         }
     }
 
     var general: some View {
         Section(strings(.settingsGeneral)) {
-            Picker(selection: $draft.general.language) {
+            Picker(selection: draft.general.language) {
                 Text(verbatim: strings(.generalLanguageSystem)).tag(AppSettings.Language.system)
                 Text(verbatim: strings(.generalLanguageEn)).tag(AppSettings.Language.en)
                 Text(verbatim: strings(.generalLanguageDe)).tag(AppSettings.Language.de)
             } label: {
                 Text(verbatim: strings(.generalLanguage))
             }
-            Picker(selection: $draft.general.theme) {
+            Picker(selection: draft.general.theme) {
                 Text(verbatim: strings(.generalThemeSystem)).tag(AppSettings.Theme.system)
                 Text(verbatim: strings(.generalThemeLight)).tag(AppSettings.Theme.light)
                 Text(verbatim: strings(.generalThemeDark)).tag(AppSettings.Theme.dark)
             } label: {
                 Text(verbatim: strings(.generalTheme))
             }
-            Toggle(isOn: $draft.general.launchAtLogin) {
+            Toggle(isOn: draft.general.launchAtLogin) {
                 Text(verbatim: strings(.generalLaunchAtLogin))
             }
             if controller.loginItemFailed {
@@ -233,7 +233,7 @@ extension SettingsScreen {
             } else {
                 hint(strings(.generalUpdatesUnavailable))
             }
-            Picker(selection: $draft.general.logLevel) {
+            Picker(selection: draft.general.logLevel) {
                 Text(verbatim: strings(.generalLogLevelError)).tag(LogLevel.error)
                 Text(verbatim: strings(.generalLogLevelInfo)).tag(LogLevel.info)
                 Text(verbatim: strings(.generalLogLevelDebug)).tag(LogLevel.debug)

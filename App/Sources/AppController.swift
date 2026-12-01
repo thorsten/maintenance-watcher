@@ -59,6 +59,16 @@ final class AppController {
     var draftToken = ""
     /// Why "Done" refused the edits of the selected account.
     var accountRefusal: AccountChange?
+    /// The settings being edited; nil while Settings is closed. Applied as a whole by `saveSettings()`.
+    var settingsDraft: AppSettings?
+    /// The area of Settings that is shown. The typed token belongs to the accounts pane only.
+    var settingsPane = SettingsPane.accounts {
+        didSet {
+            if settingsPane != .accounts {
+                draftToken = ""
+            }
+        }
+    }
     private(set) var owners: [AccountID: [String]] = [:]
     private(set) var isLoadingOwners = false
     private(set) var connection: [AccountID: ConnectionResult] = [:]
@@ -226,29 +236,6 @@ final class AppController {
         model.refreshInterval = settings.refreshInterval
         model.refreshesOnWake = settings.refresh.onWake
         model.enabledNotificationKinds = settings.enabledNotificationKinds
-    }
-
-    // MARK: Filter and ignore list
-
-    func setFilter(_ filter: ListFilter) {
-        update { $0.filters = filter }
-    }
-
-    func ignoreRepository(of pullRequest: UpdatePullRequest) {
-        let name = pullRequest.repository.fullName
-        update { settings in
-            if !settings.scope.ignoredRepositories.contains(where: { $0.lowercased() == name.lowercased() }) {
-                settings.scope.ignoredRepositories.append(name)
-            }
-        }
-    }
-
-    func ignorePackage(_ name: String) {
-        update { settings in
-            if !settings.scope.ignoredPackages.contains(name) {
-                settings.scope.ignoredPackages.append(name)
-            }
-        }
     }
 
     // MARK: Account

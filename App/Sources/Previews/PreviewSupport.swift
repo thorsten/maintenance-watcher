@@ -150,6 +150,9 @@ struct PreviewHost: View {
         let cache: any ListCaching = cached ? PreviewCache() : NoListCache()
         let controller = AppController.inMemory(adapter: adapter, settings: settings, cache: cache)
         controller.screen = screen
+        if screen == .settings {
+            controller.beginSettings()
+        }
         controller.showsFilter = !filter.isEmpty
         _controller = State(initialValue: controller)
     }
@@ -174,6 +177,9 @@ struct PreviewHost: View {
         let controller = AppController.inMemory(
             accounts: accounts, settings: settings, cache: PreviewCache(states: states))
         controller.screen = screen
+        if screen == .settings {
+            controller.beginSettings()
+        }
         controller.selectedAccount = AppController.previewID(selected)
         _controller = State(initialValue: controller)
     }

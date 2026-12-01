@@ -1,16 +1,17 @@
 import MaintenanceCore
 import SwiftUI
 
-/// Settings, as a panel inside the popover. Changes are collected in a draft and applied with "Done",
-/// so that typing a host or a label does not start a refresh per keystroke.
+/// Settings, as a panel inside the popover. Changes are collected in the controller's draft and applied with
+/// "Done", so that typing a host or a label does not start a refresh per keystroke.
 struct SettingsScreen: View {
     let controller: AppController
 
-    @State var draft: AppSettings
-
-    init(controller: AppController) {
-        self.controller = controller
-        _draft = State(initialValue: controller.settings)
+    /// The controller's draft; the saved settings while none is open.
+    var draft: Binding<AppSettings> {
+        Binding(
+            get: { controller.settingsDraft ?? controller.settings },
+            set: { controller.settingsDraft = $0 }
+        )
     }
 
     var strings: Strings { controller.strings }
@@ -43,14 +44,14 @@ struct SettingsScreen: View {
             }
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    AccountsSection(controller: controller, draft: $draft)
+                    AccountsSection(controller: controller)
                     account
                     scope
                     refresh
                     notifications
                     agent
                     general
-                    DiagnosticsSection(controller: controller, includeNames: $draft.general.diagnosticsIncludeNames)
+                    DiagnosticsSection(controller: controller)
                 }
                 .padding(10)
             }
@@ -62,10 +63,10 @@ struct SettingsScreen: View {
     /// Applies the draft, returns to the list, and refreshes when the change affects what is fetched. An account
     /// edited into one that cannot be saved is selected instead, with the reason.
     private func done() {
-        guard controller.acceptsEdits(in: draft) else { return }
-        let needsRefresh = controller.apply(draft)
+        let result = controller.saveSettings()
+        guard result.saved else { return }
         controller.screen = .list
-        if needsRefresh {
+        if result.needsRefresh {
             Task { await controller.model.refresh() }
         }
     }
@@ -75,13 +76,8 @@ struct SettingsScreen: View {
     /// The draft of the selected account.
     var selected: Binding<AppSettings.Account> {
         Binding(
-            get: { draft.accounts.first { $0.id == controller.selectedAccount } ?? .default },
-            set: { edited in
-                guard let index = draft.accounts.firstIndex(where: { $0.id == controller.selectedAccount }) else {
-                    return
-                }
-                draft.accounts[index] = edited
-            }
+            get: { draft.wrappedValue.accounts.first { $0.id == controller.selectedAccount } ?? .default },
+            set: { edited in controller.editSelectedAccount { $0 = edited } }
         )
     }
 

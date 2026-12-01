@@ -34,6 +34,7 @@ extension AppController {
         if !account.usesCLI { account.credentialSource = .token }
         if let refusal = refusal(of: account, among: settings.accounts) { return refusal }
         update { $0.accounts.append(account) }
+        keepDraftInStep()
         selectedAccount = account.id
         return .added(account.id)
     }
@@ -45,6 +46,7 @@ extension AppController {
         dependencies.tokenStore.delete(account: id)
         // Applying selects the first remaining account when this one was selected.
         update { $0.accounts.removeAll { $0.id == id } }
+        keepDraftInStep()
         return true
     }
 
