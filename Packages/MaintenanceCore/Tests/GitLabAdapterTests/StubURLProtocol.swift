@@ -26,6 +26,8 @@ final class Stub: @unchecked Sendable {
 
     private let lock = NSLock()
     private var answers: [Answer]
+    /// When set, answers every request in place of the script, whatever order requests arrive in.
+    private let respond: (@Sendable (Request) -> Answer)?
     private var recorded: [Request] = []
     /// Not a credential. It is unique per stub, and the stub finds its requests by it: the client puts
     /// it into the Authorization header, which reaches a `URLProtocol` on every platform.
@@ -39,6 +41,15 @@ final class Stub: @unchecked Sendable {
     init(_ answers: [Answer], delay: TimeInterval = 0) {
         self.answers = answers
         self.delay = delay
+        respond = nil
+        StubURLProtocol.register(self, id: token)
+    }
+
+    /// A stub that answers each request from what it asks for: its document and its variables.
+    init(delay: TimeInterval = 0, respond: @escaping @Sendable (Request) -> Answer) {
+        answers = []
+        self.delay = delay
+        self.respond = respond
         StubURLProtocol.register(self, id: token)
     }
 
@@ -71,10 +82,12 @@ final class Stub: @unchecked Sendable {
     }
 
     fileprivate func next(for request: Request) -> Answer {
-        lock.withLock {
+        let respond = self.respond
+        return lock.withLock {
             recorded.append(request)
             active += 1
             highWater = max(highWater, active)
+            if let respond { return respond(request) }
             // No answer left means the client sent a request the test did not expect.
             guard !answers.isEmpty else { return .http(status: 599, body: Data()) }
             return answers.removeFirst()

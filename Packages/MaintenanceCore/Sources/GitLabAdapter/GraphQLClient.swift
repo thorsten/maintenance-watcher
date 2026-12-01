@@ -194,10 +194,13 @@ actor GraphQLClient {
             return .unexpected("GitLab sent a response without data.")
         }
         if message.contains("exceeds max complexity") {
-            return .unexpected("GitLab refused the query as too complex.")
+            return .unexpected(tooComplexMessage)
         }
         return .unexpected(shortened(message))
     }
+
+    /// The message of the error for a query above GitLab's complexity limit. The adapter recognises the error by it.
+    static let tooComplexMessage = "GitLab refused the query as too complex."
 
     private func block(until resetAt: Date) -> AdapterError {
         blockedUntil = resetAt
