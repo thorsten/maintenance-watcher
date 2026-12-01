@@ -166,9 +166,17 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
             deliver(answer, for: url, from: stub)
             return
         }
+        // On Linux neither a `URLProtocol` nor an answer is `Sendable`. Both are handed over once and
+        // not touched here again.
+        let handover = Handover(loader: self, answer: answer)
         DispatchQueue.global().asyncAfter(deadline: .now() + stub.delay) {
-            self.deliver(answer, for: url, from: stub)
+            handover.loader.deliver(handover.answer, for: url, from: stub)
         }
+    }
+
+    private struct Handover: @unchecked Sendable {
+        let loader: StubURLProtocol
+        let answer: Stub.Answer
     }
 
     private func deliver(_ answer: Stub.Answer, for url: URL, from stub: Stub) {
