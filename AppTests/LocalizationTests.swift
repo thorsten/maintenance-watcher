@@ -69,7 +69,7 @@ struct LocalizationTests {
                 == "Remove the stored token of github.com (work)?")
         #expect(
             german(.accountTokenRemoveConfirm, "github.com (work)")
-                == "Gespeichertes Token von github.com (work) entfernen?")
+                == "Gespeicherten Token von github.com (work) entfernen?")
         #expect(english(.accountsTitle) == "Accounts")
         #expect(german(.accountsTitle) == "Konten")
         #expect(english(.accountInvalidHost) == "This is not a host name.")
@@ -90,7 +90,7 @@ struct LocalizationTests {
             english(.accountTokenHelpGitLab) == "A personal access token with the scope read_api. It can only read.")
         #expect(
             german(.accountTokenHelpGitLab)
-                == "Ein persönliches Zugriffstoken mit dem Scope read_api. Es kann nur lesen.")
+                == "Ein persönlicher Zugriffstoken mit dem Scope read_api. Er kann nur lesen.")
         #expect(
             english(.accountInvalidHostGitLab)
                 == "Enter the host name only, for example gitlab.example.com. A port or a path is not supported.")

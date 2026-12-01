@@ -16,7 +16,7 @@ extension DiagnosticsTests {
                 == "[FAIL] Last error: No valid token. Save a token in Settings > Accounts, then refresh.")
         #expect(
             german.text(Strings(language: .de)).contains(
-                "Kein gültiges Token. Speichere ein Token unter Einstellungen > Konten und aktualisiere dann."))
+                "Kein gültiger Token. Speichere einen Token unter Einstellungen > Konten und aktualisiere dann."))
         #expect(!english.text(.english).contains("gh auth login"))
     }
 

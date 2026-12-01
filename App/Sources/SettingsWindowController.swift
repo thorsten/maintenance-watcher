@@ -124,7 +124,8 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
 /// sheet is the key window and gets the keys; Escape that ends the composition of an input method is left alone.
 private final class SettingsWindow: NSWindow {
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
-        if attachedSheet == nil, !isComposingText,
+        // Only while this window has the keys: AppKit also offers a key the popover did not take to the main window.
+        if isKeyWindow, attachedSheet == nil, !isComposingText,
             SettingsWindowShortcut.closes(modifiers: event.modifierFlags, characters: event.charactersIgnoringModifiers)
         {
             performClose(nil)

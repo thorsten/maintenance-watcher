@@ -193,7 +193,7 @@ struct DisplayTextTests {
                 == "No valid token. Save a token in Settings > Accounts, then refresh.")
         #expect(
             AdapterError.auth.message(german, usesCLI: false)
-                == "Kein gültiges Token. Speichere ein Token unter Einstellungen > Konten und aktualisiere dann.")
+                == "Kein gültiger Token. Speichere einen Token unter Einstellungen > Konten und aktualisiere dann.")
         #expect(AdapterError.auth.message(english, usesCLI: true) == AdapterError.auth.message(english))
         #expect(AdapterError.auth.message(english).contains("gh auth login"))
         #expect(AdapterError.network.message(english, usesCLI: false) == "The hosting platform cannot be reached.")

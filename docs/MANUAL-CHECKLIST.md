@@ -77,6 +77,7 @@ Mock mode keeps nothing: no settings file, keychain, cache or log is touched.
 - [ ] Type a token into the Accounts pane without saving it, choose Cancel, and open Settings again: the token field is empty. The same after selecting another account.
 - [ ] Paste a token into the Accounts pane and press Return: the token is stored ("A token is stored in the keychain."), and the window closes.
 - [ ] Paste a token into the Accounts pane and press Escape: the question "Save the changes to the settings?" appears.
+- [ ] With the Settings window open and a change in it, open the popover and press Escape there: only the popover closes; the Settings window stays and asks nothing.
 - [ ] Type a second line into a list editor (Accounts > Scope > Extra repositories, or Refresh > Hidden): the line break stays while typing. Each list editor shows about eight lines, also in a large window.
 - [ ] Try to drag the divider between the sidebar and the pane fully to the left: the sidebar stays.
 - [ ] The selected row of the sidebar is readable in light and dark.

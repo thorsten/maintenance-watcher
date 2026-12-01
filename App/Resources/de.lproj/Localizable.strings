@@ -47,7 +47,7 @@
 "ci.pending" = "CI läuft";
 "ci.none" = "Keine CI";
 "error.auth" = "Nicht angemeldet. Im Terminal `gh auth login` ausführen oder in den Einstellungen einen Token hinterlegen, dann aktualisieren.";
-"error.auth.token" = "Kein gültiges Token. Speichere ein Token unter Einstellungen > Konten und aktualisiere dann.";
+"error.auth.token" = "Kein gültiger Token. Speichere einen Token unter Einstellungen > Konten und aktualisiere dann.";
 "account.failureListFrom" = "%@: %@ – Liste von %@";
 "account.failureNoList" = "%@: %@ – noch keine Liste";
 "error.rateLimited" = "Rate Limit erreicht. Die nächste Aktualisierung wartet auf den Reset.";
@@ -86,7 +86,7 @@
 "account.token.save" = "Token speichern";
 "account.token.prompt" = "Token einfügen";
 "account.token.remove" = "Token entfernen";
-"account.token.remove.confirm" = "Gespeichertes Token von %@ entfernen?";
+"account.token.remove.confirm" = "Gespeicherten Token von %@ entfernen?";
 "account.token.stored" = "Ein Token ist im Schlüsselbund gespeichert.";
 "account.token.none" = "Kein Token gespeichert.";
 "account.token.failed" = "Der Token konnte nicht im Schlüsselbund gespeichert werden.";
@@ -183,7 +183,7 @@
 "diag.alerts.none" = "nichts zu lesen";
 "diag.security.titleAndLabel" = "Security-Updates werden an [SECURITY] im Titel und am Label security erkannt; GitLab meldet keine verknüpften Alerts.";
 "diag.rateLimit.notReported" = "GitLab meldet kein Anfrage-Budget.";
-"diag.permissions.gitlab" = "GitLab meldet nicht, was das Token darf. Verwende ein Token nur mit dem Scope read_api.";
+"diag.permissions.gitlab" = "GitLab meldet nicht, was der Token darf. Verwende einen Token nur mit dem Scope read_api.";
 "diag.permissions" = "Token-Berechtigungen";
 "diag.permissions.write" = "der Token darf auch schreiben; ein Nur-Lese-Token genügt";
 "diag.permissions.readOnly" = "nur lesend";
@@ -221,5 +221,5 @@
 "platform.github" = "GitHub";
 "platform.gitlab" = "GitLab";
 "account.host.prompt.gitlab" = "gitlab.example.com";
-"account.token.help.gitlab" = "Ein persönliches Zugriffstoken mit dem Scope read_api. Es kann nur lesen.";
+"account.token.help.gitlab" = "Ein persönlicher Zugriffstoken mit dem Scope read_api. Er kann nur lesen.";
 "account.invalidHost.gitlab" = "Nur den Hostnamen eingeben, zum Beispiel gitlab.example.com. Ein Port oder ein Pfad wird nicht unterstützt.";

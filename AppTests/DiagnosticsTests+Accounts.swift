@@ -106,7 +106,7 @@ extension DiagnosticsTests {
         #expect(german.text(Strings(language: .de)).contains("GitLab meldet kein Anfrage-Budget."))
         #expect(
             german.text(Strings(language: .de)).contains(
-                "GitLab meldet nicht, was das Token darf. Verwende ein Token nur mit dem Scope read_api."))
+                "GitLab meldet nicht, was der Token darf. Verwende einen Token nur mit dem Scope read_api."))
     }
 
     @Test("the partial errors of a GitLab account are explained in neutral words, in German too")
