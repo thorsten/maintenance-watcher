@@ -152,14 +152,18 @@ extension AppControllerTests {
         controller.beginSettings()
         controller.draftToken = "placeholder-token-for-test"
 
-        let result = controller.saveSettings()
-
-        #expect(!result.saved)
-        #expect(!result.needsRefresh)
+        let unchanged = controller.saveSettings()
+        #expect(!unchanged.saved)
+        #expect(!unchanged.needsRefresh)
         #expect(controller.tokenSaveFailed)
+
+        controller.settingsDraft?.accounts[0].host = "ghe3.example.com"
+        let changed = controller.saveSettings()
+        #expect(!changed.saved)
+        #expect(changed.needsRefresh)
     }
 
-    @Test("discarding or beginning a draft clears the token failure")
+    @Test("discarding clears the token failure")
     func discardClearsTheTokenFailure() {
         let controller = makeSettingsController()
         tokens.refusesSaves = true
@@ -170,13 +174,16 @@ extension AppControllerTests {
 
         controller.discardSettings()
         #expect(!controller.tokenSaveFailed)
+    }
 
-        controller.beginSettings()
-        controller.draftToken = "placeholder-token-for-test"
-        _ = controller.saveSettings()
+    @Test("beginning a new draft clears a token failure left without a draft")
+    func beginClearsTheTokenFailure() {
+        let controller = makeSettingsController()
+        tokens.refusesSaves = true
+        controller.saveToken("placeholder-token-for-test", for: .primary)
         #expect(controller.tokenSaveFailed)
-        // A draft is open after the refused save; discard and begin again.
-        controller.discardSettings()
+        #expect(controller.settingsDraft == nil)
+
         controller.beginSettings()
         #expect(!controller.tokenSaveFailed)
     }

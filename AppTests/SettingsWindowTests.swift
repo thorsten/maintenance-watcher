@@ -68,4 +68,15 @@ struct SettingsWindowTests {
     func quitReply(answer: SettingsWindowController.UnsavedAnswer, saved: Bool, expected: Bool) {
         #expect(SettingsWindowController.quitReply(for: answer, saved: saved) == expected)
     }
+
+    @Test(
+        "quitting: ask without a sheet, join our own question, refuse while another sheet is open",
+        arguments: [
+            (SettingsWindowController.SheetOnWindow.none, SettingsWindowController.QuitPlan.ask),
+            (.unsavedQuestion, .join),
+            (.other, .refuse),
+        ])
+    func quitPlan(sheet: SettingsWindowController.SheetOnWindow, expected: SettingsWindowController.QuitPlan) {
+        #expect(SettingsWindowController.quitPlan(sheet: sheet) == expected)
+    }
 }

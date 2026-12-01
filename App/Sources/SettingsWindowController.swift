@@ -29,6 +29,24 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     }
 
     /// Replies waiting for the sheet to end; one sheet answers every quit asked while it is open.
+    /// What is on the window when a quit asks.
+    enum SheetOnWindow: Sendable { case none, unsavedQuestion, other }
+
+    enum QuitPlan: Sendable { case ask, join, refuse }
+
+    /// No sheet: ask. Our own question: wait for its answer. Another sheet (Add Account, a confirmation): quitting
+    /// is refused, the open sheet is finished first.
+    nonisolated static func quitPlan(sheet: SheetOnWindow) -> QuitPlan {
+        switch sheet {
+        case .none: .ask
+        case .unsavedQuestion: .join
+        case .other: .refuse
+        }
+    }
+
+    /// The question this controller shows, while it is on the window.
+    private var unsavedQuestion: NSAlert?
+
     private var quitReplies: [@MainActor (Bool) -> Void] = []
 
     init(controller: AppController) {
@@ -115,17 +133,31 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
     }
 
     /// Quitting with unsaved settings: shows the window and the question, then tells `reply` whether the app may
-    /// quit. While a question is already open (from closing or from an earlier quit) no second one is shown; the
-    /// reply waits for the answer to that one.
+    /// quit. While our question is already open (from closing or from an earlier quit) no second one is shown; the
+    /// reply waits for its answer. While another sheet is open the reply is false at once.
     func confirmBeforeQuitting(_ reply: @escaping @MainActor (Bool) -> Void) {
-        quitReplies.append(reply)
-        if window?.isVisible != true {
-            show()
-        } else {
-            NSApp.activate()
-            window?.makeKeyAndOrderFront(nil)
+        if window?.isVisible != true { show() }
+        guard let window else {
+            reply(false)
+            return
         }
-        if let window { askBeforeClosing(window) }
+        NSApp.activate()
+        window.makeKeyAndOrderFront(nil)
+        let sheet: SheetOnWindow =
+            switch window.attachedSheet {
+            case nil: .none
+            case let attached? where attached === unsavedQuestion?.window: .unsavedQuestion
+            default: .other
+            }
+        switch Self.quitPlan(sheet: sheet) {
+        case .refuse:
+            reply(false)
+        case .join:
+            quitReplies.append(reply)
+        case .ask:
+            quitReplies.append(reply)
+            askBeforeClosing(window)
+        }
     }
 
     /// "Save" (the default), "Discard" or "Cancel", as a sheet on the window. A sheet that is open stays the only one.
@@ -140,8 +172,10 @@ final class SettingsWindowController: NSObject, NSWindowDelegate {
         discard.hasDestructiveAction = true
         let cancelButton = alert.addButton(withTitle: strings(.actionCancel))
         cancelButton.keyEquivalent = "\u{1b}"
+        unsavedQuestion = alert
         alert.beginSheetModal(for: window) { [weak self] response in
             guard let self else { return }
+            unsavedQuestion = nil
             let answer: UnsavedAnswer
             var saved = false
             switch response {
