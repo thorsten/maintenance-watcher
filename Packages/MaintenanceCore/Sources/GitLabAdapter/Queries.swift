@@ -85,7 +85,7 @@ enum Queries {
     /// agent-prepared merge requests from the project itself. The newest notes are read, so a status note
     /// posted late is still found.
     static let notes = """
-        query Notes($path: ID!, $iids: [String!], $first: Int!) {
+        query Notes($path: ID!, $iids: [String!]!, $first: Int!) {
           project(fullPath: $path) {
             mergeRequests(iids: $iids, first: $first) {
               nodes {

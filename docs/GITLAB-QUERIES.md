@@ -143,11 +143,13 @@ read is skipped; the rest of the page is kept. All fields are in one document: t
 ## 4. Notes of agent-prepared merge requests
 
 Sent only for agent-prepared merge requests whose source branch is in the project itself, one request per
-project and 50 merge requests, by iid; `$first` is the number of iids. The agent leaves its status note
+project and 50 merge requests, by iid; `$first` is the number of iids. `$iids` is non-null in the
+document, although the argument (`[String]`, optional) is not: a request without iids fails instead of reading
+the notes of any merge request. The agent leaves its status note
 there (agent convention, level 2).
 
 ```graphql
-query Notes($path: ID!, $iids: [String!], $first: Int!) {
+query Notes($path: ID!, $iids: [String!]!, $first: Int!) {
   project(fullPath: $path) {
     mergeRequests(iids: $iids, first: $first) {
       nodes {

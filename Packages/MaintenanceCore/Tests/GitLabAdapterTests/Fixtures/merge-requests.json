@@ -23,7 +23,7 @@
             "sourceProjectId": 15445883,
             "targetProjectId": 15445883,
             "author": {
-              "username": "thomas-schmidt"
+              "username": "person-one"
             },
             "labels": {
               "nodes": [
@@ -106,7 +106,7 @@
             "reviewers": {
               "nodes": [
                 {
-                  "username": "avonbertoldi",
+                  "username": "person-two",
                   "mergeRequestInteraction": {
                     "reviewState": "UNREVIEWED"
                   }
@@ -223,11 +223,11 @@
             "createdAt": "2026-12-01T11:10:33Z",
             "updatedAt": "2026-12-01T13:44:55Z",
             "draft": true,
-            "sourceBranch": "joe-shaw/nesting-create-health-failure",
+            "sourceBranch": "person-three/nesting-create-health-failure",
             "sourceProjectId": 250833,
             "targetProjectId": 250833,
             "author": {
-              "username": "joe-shaw"
+              "username": "person-three"
             },
             "labels": {
               "nodes": [
@@ -261,7 +261,7 @@
             "sourceProjectId": 250833,
             "targetProjectId": 250833,
             "author": {
-              "username": "lachie-gitlab"
+              "username": "person-four"
             },
             "labels": {
               "nodes": [
@@ -286,7 +286,7 @@
                   "username": "GitLabDuo"
                 },
                 {
-                  "username": "daniel-keenan"
+                  "username": "person-five"
                 }
               ]
             },
@@ -301,7 +301,7 @@
                   }
                 },
                 {
-                  "username": "daniel-keenan",
+                  "username": "person-five",
                   "mergeRequestInteraction": {
                     "reviewState": "APPROVED"
                   }
@@ -327,7 +327,7 @@
             "sourceProjectId": 250833,
             "targetProjectId": 250833,
             "author": {
-              "username": "lachie-gitlab"
+              "username": "person-four"
             },
             "labels": {
               "nodes": [
@@ -357,7 +357,7 @@
                   }
                 },
                 {
-                  "username": "daniel-keenan",
+                  "username": "person-five",
                   "mergeRequestInteraction": {
                     "reviewState": "UNREVIEWED"
                   }
@@ -410,7 +410,7 @@
             "reviewers": {
               "nodes": [
                 {
-                  "username": "lachie-gitlab",
+                  "username": "person-four",
                   "mergeRequestInteraction": {
                     "reviewState": "UNREVIEWED"
                   }
