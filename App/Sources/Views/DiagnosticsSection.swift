@@ -109,12 +109,15 @@ private struct DiagnosticsPreview: View {
     @State private var controller: AppController
     @State private var includeNames: Bool
 
-    init(includeNames: Bool, language: AppSettings.Language = .en) {
+    init(
+        includeNames: Bool, language: AppSettings.Language = .en,
+        accounts: [PreviewAccount] = PreviewData.twoAccounts()
+    ) {
         var settings = AppSettings()
         settings.general.language = language
         settings.general.diagnosticsIncludeNames = includeNames
         _controller = State(
-            initialValue: AppController.inMemory(accounts: PreviewData.twoAccounts(), settings: settings))
+            initialValue: AppController.inMemory(accounts: accounts, settings: settings))
         _includeNames = State(initialValue: includeNames)
     }
 
@@ -136,4 +139,8 @@ private struct DiagnosticsPreview: View {
 
 #Preview("Diagnostics, two accounts, German") {
     DiagnosticsPreview(includeNames: false, language: .de)
+}
+
+#Preview("Diagnostics, GitLab account") {
+    DiagnosticsPreview(includeNames: true, accounts: PreviewData.withGitLab())
 }

@@ -171,6 +171,9 @@ struct DiagnosticsRunner: Sendable {
     private func rateLimitCheck() async -> DiagnosticCheck {
         let title = strings(.diagRateLimit)
         guard let status = await (adapter as? any RateLimitReporting)?.rateLimitStatus() else {
+            if !resolver.account.reportsAlertsAndRights {
+                return DiagnosticCheck(title: title, result: .info, detail: strings(.diagRateLimitNotReported))
+            }
             return DiagnosticCheck(title: title, result: .info, detail: strings(.diagUnavailable))
         }
         return DiagnosticCheck(
@@ -192,6 +195,7 @@ struct DiagnosticsRunner: Sendable {
     private func permissionChecks(details: RefreshDiagnostics?) -> [DiagnosticCheck] {
         guard let details else { return [] }
         var checks: [DiagnosticCheck] = []
+        let reportsRights = resolver.account.reportsAlertsAndRights
         switch details.securityAlertsReadable {
         case true?:
             checks.append(DiagnosticCheck(title: strings(.diagAlerts), result: .pass, detail: strings(.diagAlertsOk)))
@@ -199,14 +203,15 @@ struct DiagnosticsRunner: Sendable {
             checks.append(
                 DiagnosticCheck(title: strings(.diagAlerts), result: .fail, detail: strings(.diagAlertsFailed)))
         case nil:
-            checks.append(DiagnosticCheck(title: strings(.diagAlerts), result: .info, detail: strings(.diagAlertsNone)))
+            let detail = strings(reportsRights ? .diagAlertsNone : .diagSecurityTitleAndLabel)
+            checks.append(DiagnosticCheck(title: strings(.diagAlerts), result: .info, detail: detail))
         }
         checks += agentChecks(details: details)
         let permission: L10n
         switch details.tokenCanWrite {
         case true?: permission = .diagPermissionsWrite
         case false?: permission = .diagPermissionsReadOnly
-        case nil: permission = .diagPermissionsUnknown
+        case nil: permission = reportsRights ? .diagPermissionsUnknown : .diagPermissionsGitLab
         }
         checks.append(DiagnosticCheck(title: strings(.diagPermissions), result: .info, detail: strings(permission)))
         if !details.partialErrors.isEmpty {

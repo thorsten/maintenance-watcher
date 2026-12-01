@@ -169,6 +169,9 @@
 "diag.alerts.ok" = "readable";
 "diag.alerts.failed" = "not readable for every repository; the token may lack the permission. The security label is the fallback.";
 "diag.alerts.none" = "nothing to read";
+"diag.security.titleAndLabel" = "Security updates are recognised by [SECURITY] in the title and the label security; GitLab reports no linked alerts.";
+"diag.rateLimit.notReported" = "GitLab reports no request budget.";
+"diag.permissions.gitlab" = "GitLab does not report what the token may do. Use a token with the scope read_api only.";
 "diag.permissions" = "Token permissions";
 "diag.permissions.write" = "the token can also write; a read-only token is sufficient";
 "diag.permissions.readOnly" = "read-only";

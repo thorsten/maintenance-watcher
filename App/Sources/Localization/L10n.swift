@@ -376,6 +376,10 @@ enum L10n: String, CaseIterable, Sendable {
     case diagAlertsFailed = "diag.alerts.failed"
     /// nothing to read
     case diagAlertsNone = "diag.alerts.none"
+    /// GitLab: how security updates are recognised, since GitLab reports no linked alerts
+    case diagSecurityTitleAndLabel = "diag.security.titleAndLabel"
+    /// GitLab reports no request budget.
+    case diagRateLimitNotReported = "diag.rateLimit.notReported"
     /// Agent status
     case diagAgent = "diag.agent"
     /// %d of %d agent pull requests carry a status comment
@@ -390,6 +394,8 @@ enum L10n: String, CaseIterable, Sendable {
     case diagPermissionsReadOnly = "diag.permissions.readOnly"
     /// not reported by the platform (fine-grained token)
     case diagPermissionsUnknown = "diag.permissions.unknown"
+    /// GitLab does not report what the token may do; use the scope read_api only
+    case diagPermissionsGitLab = "diag.permissions.gitlab"
     /// Partial errors
     case diagPartial = "diag.partial"
     /// %d (for example an organisation that requires single sign-on)

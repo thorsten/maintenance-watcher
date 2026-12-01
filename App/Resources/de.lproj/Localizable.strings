@@ -169,6 +169,9 @@
 "diag.alerts.ok" = "lesbar";
 "diag.alerts.failed" = "nicht für jedes Repository lesbar; dem Token fehlt eventuell die Berechtigung. Das Label security dient als Ersatz.";
 "diag.alerts.none" = "nichts zu lesen";
+"diag.security.titleAndLabel" = "Security-Updates werden an [SECURITY] im Titel und am Label security erkannt; GitLab meldet keine verknüpften Alerts.";
+"diag.rateLimit.notReported" = "GitLab meldet kein Anfrage-Budget.";
+"diag.permissions.gitlab" = "GitLab meldet nicht, was das Token darf. Verwende ein Token nur mit dem Scope read_api.";
 "diag.permissions" = "Token-Berechtigungen";
 "diag.permissions.write" = "der Token darf auch schreiben; ein Nur-Lese-Token genügt";
 "diag.permissions.readOnly" = "nur lesend";

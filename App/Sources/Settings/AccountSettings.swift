@@ -65,6 +65,10 @@ extension AppSettings.Account {
     /// True when `gh` may supply the token: GitHub only. A GitLab account never starts a process.
     var usesCLI: Bool { knownPlatform == .gitHub }
 
+    /// True when the platform reports linked security alerts, the request budget and the rights of the token:
+    /// GitHub. Without them Diagnostics explains how the platform is handled instead of calling them unavailable.
+    var reportsAlertsAndRights: Bool { knownPlatform == .gitHub }
+
     /// `host`, with the login in brackets when it is set: "github.com (work)".
     var displayName: String {
         login.isEmpty ? host : "\(host) (\(login))"

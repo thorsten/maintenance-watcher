@@ -60,6 +60,85 @@ extension DiagnosticsTests {
         #expect(checks.first { $0.title == "GitHub CLI" }?.result == .info)
     }
 
+    /// A GitLab account with a token in the keychain, checked through `GitLabStubAdapter`.
+    private func gitLabReport(
+        names: Bool, language: AppSettings.Language = .en, partial: [String] = [], token: Bool = true
+    ) async throws -> DiagnosticsReport {
+        var settingsAccount = AppSettings.Account(id: AccountID("lab"), platform: "gitlab", host: "gitlab.example.com")
+        settingsAccount.credentialSource = .token
+        let store = MemoryTokenStore()
+        if token { store.save(secret, for: TokenKey(settingsAccount)) }
+        var details = RefreshDiagnostics()
+        details.owners = ["platform-secret-group"]
+        details.requestCount = 3
+        details.fetchedPullRequests = 12
+        details.skippedPullRequests = 1
+        details.partialErrors = partial
+        let strings = Strings(language: language)
+        let runner = runner(
+            settingsAccount, adapter: GitLabStubAdapter(list: list, details: details), cli: try cli(loggedIn: nil),
+            store: store, title: names ? "gitlab.example.com" : "Account 1", includeNames: names, strings: strings)
+        return await DiagnosticsRunner.report(
+            runners: [runner], general: GeneralChecks(settingsProblem: nil, updates: nil, strings: strings))
+    }
+
+    @Test("a GitLab account explains what GitLab does not report, in English and German")
+    func gitLabTexts() async throws {
+        let english = try await gitLabReport(names: false)
+        let german = try await gitLabReport(names: false, language: .de)
+
+        #expect(english.accounts[0].checks.map(\DiagnosticCheck.title).contains("GitHub CLI"))
+        #expect(
+            line(english, "Security alerts")
+                == "[info] Security alerts: Security updates are recognised by [SECURITY] in the title and the label "
+                + "security; GitLab reports no linked alerts.")
+        #expect(line(english, "Rate limit") == "[info] Rate limit: GitLab reports no request budget.")
+        #expect(
+            line(english, "Token permissions")
+                == "[info] Token permissions: GitLab does not report what the token may do. "
+                + "Use a token with the scope read_api only.")
+        #expect(
+            german.text(Strings(language: .de)).contains(
+                "Security-Updates werden an [SECURITY] im Titel und am Label security erkannt; "
+                    + "GitLab meldet keine verknüpften Alerts."))
+        #expect(german.text(Strings(language: .de)).contains("GitLab meldet kein Anfrage-Budget."))
+        #expect(
+            german.text(Strings(language: .de)).contains(
+                "GitLab meldet nicht, was das Token darf. Verwende ein Token nur mit dem Scope read_api."))
+    }
+
+    @Test("a GitLab account reports its token from the keychain without showing it")
+    func gitLabToken() async throws {
+        let with = try await gitLabReport(names: false)
+        let without = try await gitLabReport(names: false, token: false)
+
+        #expect(line(with, "Token") == "[pass] Token: valid, own token from the keychain")
+        #expect(line(without, "Token") == "[FAIL] Token: no token available")
+        #expect(line(with, "GitHub CLI")?.hasPrefix("[info]") == true)
+        #expect(!with.text(.english).contains(secret))
+    }
+
+    @Test("a GitLab account counts requests, updates and partial errors like a GitHub one")
+    func gitLabCounts() async throws {
+        let report = try await gitLabReport(names: true, partial: ["platform/tools/cli could not be read."])
+
+        #expect(line(report, "Owners") == "[pass] Owners: 1 searched: platform-secret-group")
+        #expect(line(report, "Pull requests") == "[pass] Pull requests: 12 open, 10 classified as updates, 1 skipped")
+        #expect(line(report, "Partial errors")?.contains("platform/tools/cli could not be read.") == true)
+    }
+
+    @Test("without names a GitLab report hides owners, project paths and partial error lines")
+    func gitLabWithoutNames() async throws {
+        let report = try await gitLabReport(names: false, partial: ["platform/tools/cli could not be read."])
+        let text = report.text(.english)
+
+        #expect(line(report, "Owners") == "[pass] Owners: 1 searched")
+        #expect(line(report, "Partial errors")?.hasPrefix("[FAIL] Partial errors: 1") == true)
+        #expect(!text.contains("platform-secret"))
+        #expect(!text.contains("platform/tools"))
+        #expect(!text.contains("gitlab.example.com"))
+    }
+
     @Test("each account gets its own block, in the order of the accounts")
     func blocks() async throws {
         let report = try await twoAccounts(includeNames: false)
@@ -162,4 +241,26 @@ actor SlowAdapter: PlatformAdapter {
         try await Task.sleep(for: delay)
         return []
     }
+}
+
+/// An adapter that explains itself like the GitLab adapter does: it reports details but no request budget.
+actor GitLabStubAdapter: PlatformAdapter, DiagnosticsReporting {
+    nonisolated let platform: Platform = .gitLab
+    private let list: [UpdatePullRequest]
+    private let details: RefreshDiagnostics
+    private var refreshed = false
+
+    init(list: [UpdatePullRequest], details: RefreshDiagnostics) {
+        self.list = list
+        self.details = details
+    }
+
+    func checkAuth() async throws -> AccountInfo { AccountInfo(login: "tester") }
+
+    func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
+        refreshed = true
+        return list
+    }
+
+    func refreshDiagnostics() async -> RefreshDiagnostics? { refreshed ? details : nil }
 }
