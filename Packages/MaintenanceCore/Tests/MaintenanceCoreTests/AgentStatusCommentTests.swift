@@ -241,4 +241,30 @@ struct AgentStatusCommentTests {
 
         #expect(decoded == info)
     }
+
+    @Test("line and paragraph separators do not break the one line of the summary or the run id")
+    func separators() throws {
+        let json = #"{"schema": 1, "result": "ready", "run_id": "a\u2029b", "summary": "a\u2028b\u2029c\u0085d"}"#
+        let info = try #require(AgentStatusComment.parse(Self.body(json)))
+
+        #expect(info.summary == "a b c d")
+        #expect(info.runID == "a b")
+    }
+
+    @Test("a cost beyond any real run is left out", arguments: ["1e300", "1000000.01"])
+    func absurdCost(cost: String) throws {
+        let json = #"{"schema": 1, "result": "ready", "cost_usd": \#(cost)}"#
+        let info = try #require(AgentStatusComment.parse(Self.body(json)))
+
+        #expect(info.costUSD == nil)
+        #expect(info.result == .ready)
+    }
+
+    @Test("a large but possible cost is kept")
+    func largeCost() throws {
+        let info = try #require(
+            AgentStatusComment.parse(Self.body(#"{"schema": 1, "result": "ready", "cost_usd": 1000000}"#)))
+
+        #expect(info.costUSD == 1_000_000)
+    }
 }

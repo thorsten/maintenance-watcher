@@ -14,6 +14,8 @@ public enum AgentStatusComment {
     static let maxSummaryLength = 500
     static let maxRunIDLength = 200
     static let maxSuperseded = 100
+    /// No run costs more. A larger number is a mistake or an attempt to fill the row with digits.
+    static let maxCostUSD = 1_000_000.0
 
     /// The status of an agent pull request: from the newest valid status comment that the author of the
     /// pull request wrote. Comments of anyone else are not read, so nobody else can fold pull requests
@@ -50,7 +52,7 @@ public enum AgentStatusComment {
             supersedes: Array(supersedes),
             startedAt: date(payload.startedAt),
             finishedAt: date(payload.finishedAt),
-            costUSD: payload.costUSD.flatMap { $0.isFinite && $0 >= 0 ? $0 : nil },
+            costUSD: payload.costUSD.flatMap { $0.isFinite && $0 >= 0 && $0 <= maxCostUSD ? $0 : nil },
             summary: plain(payload.summary, limit: maxSummaryLength)
         )
     }
@@ -89,7 +91,9 @@ public enum AgentStatusComment {
     /// One line of plain text: control characters and line breaks become spaces, and the length is capped.
     private static func plain(_ text: String?, limit: Int) -> String? {
         guard let text else { return nil }
-        let scalars = text.unicodeScalars.map { CharacterSet.controlCharacters.contains($0) ? " " : Character($0) }
+        // U+2028 and U+2029 break lines without being control characters.
+        let breaking = CharacterSet.controlCharacters.union(.newlines)
+        let scalars = text.unicodeScalars.map { breaking.contains($0) ? " " : Character($0) }
         let line = String(scalars).split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
         guard !line.isEmpty else { return nil }
         return line.count > limit ? String(line.prefix(limit - 1)) + "…" : line
