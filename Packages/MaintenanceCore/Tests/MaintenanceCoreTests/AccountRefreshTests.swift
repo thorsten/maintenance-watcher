@@ -3,8 +3,8 @@ import MaintenanceCore
 import Testing
 
 private actor CallCounter {
-    private(set) var count = 0
-    func increment() { count += 1 }
+    private(set) var calls = 0
+    func increment() { calls += 1 }
 }
 
 private struct CountingAdapter: PlatformAdapter {
@@ -37,8 +37,8 @@ private struct ThrowingAdapter: PlatformAdapter {
 
 @Suite("Refresh over several accounts")
 struct AccountRefreshTests {
-    private let a = AccountID("a")
-    private let b = AccountID("b")
+    private let first = AccountID("a")
+    private let second = AccountID("b")
     private let now = Fixtures.now
     private var old: Date { now.addingTimeInterval(-3600) }
 
@@ -60,19 +60,19 @@ struct AccountRefreshTests {
         let previous = AccountState(
             pullRequests: [Fixtures.pullRequest(number: 1)], fetchedAt: old, error: .network)
         let adapter = MockAdapter(pullRequests: [Fixtures.pullRequest(number: 2), Fixtures.pullRequest(number: 3)])
-        let result = await run([source(a, adapter)], previous: [a: previous])
-        #expect(numbers(result[a]) == [2, 3])
-        #expect(result[a]?.fetchedAt == now)
-        #expect(result[a]?.error == nil)
+        let result = await run([source(first, adapter)], previous: [first: previous])
+        #expect(numbers(result[first]) == [2, 3])
+        #expect(result[first]?.fetchedAt == now)
+        #expect(result[first]?.error == nil)
     }
 
     @Test("a failed account keeps its list and its time")
     func failureKeeps() async {
         let previous = AccountState(pullRequests: [Fixtures.pullRequest(number: 1)], fetchedAt: old)
-        let result = await run([source(a, MockAdapter.failing(.auth))], previous: [a: previous])
-        #expect(numbers(result[a]) == [1])
-        #expect(result[a]?.fetchedAt == old)
-        #expect(result[a]?.error == .auth)
+        let result = await run([source(first, MockAdapter.failing(.auth))], previous: [first: previous])
+        #expect(numbers(result[first]) == [1])
+        #expect(result[first]?.fetchedAt == old)
+        #expect(result[first]?.error == .auth)
     }
 
     @Test("one account's failure changes nothing about another's result")
@@ -80,22 +80,22 @@ struct AccountRefreshTests {
         let previous = AccountState(pullRequests: [Fixtures.pullRequest(number: 1)], fetchedAt: old)
         let result = await run(
             [
-                source(a, MockAdapter.failing(.network)),
-                source(b, MockAdapter(pullRequests: [Fixtures.pullRequest(number: 7)])),
+                source(first, MockAdapter.failing(.network)),
+                source(second, MockAdapter(pullRequests: [Fixtures.pullRequest(number: 7)])),
             ],
-            previous: [a: previous])
-        #expect(numbers(result[a]) == [1])
-        #expect(result[a]?.fetchedAt == old)
-        #expect(result[a]?.error == .network)
-        #expect(numbers(result[b]) == [7])
-        #expect(result[b]?.fetchedAt == now)
-        #expect(result[b]?.error == nil)
+            previous: [first: previous])
+        #expect(numbers(result[first]) == [1])
+        #expect(result[first]?.fetchedAt == old)
+        #expect(result[first]?.error == .network)
+        #expect(numbers(result[second]) == [7])
+        #expect(result[second]?.fetchedAt == now)
+        #expect(result[second]?.error == nil)
     }
 
     @Test("an error of another kind is never passed on")
     func otherError() async {
-        let result = await run([source(a, ThrowingAdapter())])
-        #expect(result[a]?.error == .unexpected("Unexpected error."))
+        let result = await run([source(first, ThrowingAdapter())])
+        #expect(result[first]?.error == .unexpected("Unexpected error."))
     }
 
     @Test("a rate-limited account is not asked before its reset")
@@ -105,9 +105,9 @@ struct AccountRefreshTests {
             pullRequests: [Fixtures.pullRequest(number: 1)], fetchedAt: old,
             error: .rateLimited(resetAt: now.addingTimeInterval(60)))
         let adapter = CountingAdapter(counter: counter, pullRequests: [Fixtures.pullRequest(number: 2)])
-        let result = await run([source(a, adapter)], previous: [a: previous])
-        #expect(await counter.count == 0)
-        #expect(result[a] == previous)
+        let result = await run([source(first, adapter)], previous: [first: previous])
+        #expect(await counter.calls == 0)
+        #expect(result[first] == previous)
     }
 
     @Test("a rate-limited account is asked again after its reset")
@@ -117,10 +117,10 @@ struct AccountRefreshTests {
             pullRequests: [Fixtures.pullRequest(number: 1)], fetchedAt: old,
             error: .rateLimited(resetAt: now.addingTimeInterval(-1)))
         let adapter = CountingAdapter(counter: counter, pullRequests: [Fixtures.pullRequest(number: 2)])
-        let result = await run([source(a, adapter)], previous: [a: previous])
-        #expect(await counter.count == 1)
-        #expect(numbers(result[a]) == [2])
-        #expect(result[a]?.error == nil)
+        let result = await run([source(first, adapter)], previous: [first: previous])
+        #expect(await counter.calls == 1)
+        #expect(numbers(result[first]) == [2])
+        #expect(result[first]?.error == nil)
     }
 
     @Test("a rate limit without a reset time is asked again")
@@ -128,31 +128,31 @@ struct AccountRefreshTests {
         let counter = CallCounter()
         let previous = AccountState(fetchedAt: old, error: .rateLimited(resetAt: nil))
         let adapter = CountingAdapter(counter: counter, pullRequests: [])
-        _ = await run([source(a, adapter)], previous: [a: previous])
-        #expect(await counter.count == 1)
+        _ = await run([source(first, adapter)], previous: [first: previous])
+        #expect(await counter.calls == 1)
     }
 
     @Test("an account that is gone is not in the result")
     func goneAccount() async {
-        let previous = [a: AccountState(fetchedAt: old), b: AccountState(fetchedAt: old)]
-        let result = await run([source(b, MockAdapter(pullRequests: []))], previous: previous)
-        #expect(Set(result.keys) == [b])
+        let previous = [first: AccountState(fetchedAt: old), second: AccountState(fetchedAt: old)]
+        let result = await run([source(second, MockAdapter(pullRequests: []))], previous: previous)
+        #expect(Set(result.keys) == [second])
     }
 
     @Test("an account that never succeeded and fails contributes nothing")
     func neverSucceeded() async {
-        let result = await run([source(a, MockAdapter.failing(.network))])
-        #expect(result[a]?.pullRequests.isEmpty == true)
-        #expect(result[a]?.fetchedAt == nil)
-        #expect(result[a]?.error != nil)
+        let result = await run([source(first, MockAdapter.failing(.network))])
+        #expect(result[first]?.pullRequests.isEmpty == true)
+        #expect(result[first]?.fetchedAt == nil)
+        #expect(result[first]?.error != nil)
     }
 
     @Test("the rate limit is read after the attempt, failed or not")
     func rateLimitRead() async {
         let status = RateLimitStatus(limit: 5000, remaining: 12, resetAt: now.addingTimeInterval(600))
-        let result = await run([source(a, LimitedAdapter(error: .network, status: status))])
-        #expect(result[a]?.rateLimit == status)
-        #expect(result[a]?.error == .network)
+        let result = await run([source(first, LimitedAdapter(error: .network, status: status))])
+        #expect(result[first]?.rateLimit == status)
+        #expect(result[first]?.error == .network)
     }
 
     @Test("no sources give no states")

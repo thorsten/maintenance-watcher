@@ -4,10 +4,10 @@ import Testing
 
 @Suite("Several accounts in one list")
 struct AccountsOverviewTests {
-    private let a = AccountID("a")
-    private let b = AccountID("b")
-    private let c = AccountID("c")
-    private let t = Fixtures.now
+    private let first = AccountID("a")
+    private let second = AccountID("b")
+    private let third = AccountID("c")
+    private let time = Fixtures.now
 
     private func state(
         _ numbers: [Int] = [],
@@ -27,14 +27,14 @@ struct AccountsOverviewTests {
 
     @Test("the lists follow the order of the accounts")
     func order() {
-        let overview = AccountsOverview(order: [b, a], states: [a: state([1, 2]), b: state([3])])
+        let overview = AccountsOverview(order: [second, first], states: [first: state([1, 2]), second: state([3])])
 
         #expect(overview.pullRequests.map(\.number) == [3, 1, 2])
     }
 
     @Test("a state of an account that is not configured is ignored")
     func unconfigured() {
-        let overview = AccountsOverview(order: [a], states: [a: state([1]), b: state([2])])
+        let overview = AccountsOverview(order: [first], states: [first: state([1]), second: state([2])])
 
         #expect(overview.pullRequests.map(\.number) == [1])
     }
@@ -42,8 +42,11 @@ struct AccountsOverviewTests {
     @Test("a pull request seen by two accounts appears once, the fresher copy")
     func fresherCopy() {
         let overview = AccountsOverview(
-            order: [a, b],
-            states: [a: state([1], at: t, ci: .passing), b: state([1], at: t.addingTimeInterval(60), ci: .failing)]
+            order: [first, second],
+            states: [
+                first: state([1], at: time, ci: .passing),
+                second: state([1], at: time.addingTimeInterval(60), ci: .failing),
+            ]
         )
 
         #expect(overview.pullRequests.count == 1)
@@ -53,8 +56,8 @@ struct AccountsOverviewTests {
     @Test("with equal times the earlier account's copy is shown")
     func equalTimes() {
         let overview = AccountsOverview(
-            order: [a, b],
-            states: [a: state([1], at: t, ci: .passing), b: state([1], at: t, ci: .failing)]
+            order: [first, second],
+            states: [first: state([1], at: time, ci: .passing), second: state([1], at: time, ci: .failing)]
         )
 
         #expect(overview.pullRequests.map(\.ci) == [.passing])
@@ -63,8 +66,8 @@ struct AccountsOverviewTests {
     @Test("a copy without a time loses against one with a time")
     func copyWithoutTime() {
         let overview = AccountsOverview(
-            order: [a, b],
-            states: [a: state([1], at: nil, ci: .passing), b: state([1], at: t, ci: .failing)]
+            order: [first, second],
+            states: [first: state([1], at: nil, ci: .passing), second: state([1], at: time, ci: .failing)]
         )
 
         #expect(overview.pullRequests.map(\.ci) == [.failing])
@@ -72,10 +75,10 @@ struct AccountsOverviewTests {
 
     @Test("a time in the future does not break the merge")
     func futureTime() {
-        let future = t.addingTimeInterval(365 * 24 * 3600)
+        let future = time.addingTimeInterval(365 * 24 * 3600)
         let overview = AccountsOverview(
-            order: [a, b],
-            states: [a: state([1], at: future, ci: .passing), b: state([1], at: t, ci: .failing)]
+            order: [first, second],
+            states: [first: state([1], at: future, ci: .passing), second: state([1], at: time, ci: .failing)]
         )
 
         #expect(overview.pullRequests.map(\.ci) == [.passing])
@@ -84,10 +87,10 @@ struct AccountsOverviewTests {
     @Test("approved by any account counts as approved")
     func approvedByAny() {
         let overview = AccountsOverview(
-            order: [a, b],
+            order: [first, second],
             states: [
-                a: state([1], at: t.addingTimeInterval(60), review: .changesRequested),
-                b: state([1], at: t, review: .approved),
+                first: state([1], at: time.addingTimeInterval(60), review: .changesRequested),
+                second: state([1], at: time, review: .approved),
             ]
         )
 
@@ -98,30 +101,30 @@ struct AccountsOverviewTests {
     @Test("failures are listed in account order with the time of the kept list")
     func failures() {
         let overview = AccountsOverview(
-            order: [a, b, c],
+            order: [first, second, third],
             states: [
-                a: state([1], at: t, error: .auth),
-                b: state([2]),
-                c: state(at: nil, error: .auth),
+                first: state([1], at: time, error: .auth),
+                second: state([2]),
+                third: state(at: nil, error: .auth),
             ]
         )
 
         #expect(
             overview.failures == [
-                AccountsOverview.Failure(account: a, error: .auth, listFrom: t),
-                AccountsOverview.Failure(account: c, error: .auth, listFrom: nil),
+                AccountsOverview.Failure(account: first, error: .auth, listFrom: time),
+                AccountsOverview.Failure(account: third, error: .auth, listFrom: nil),
             ]
         )
     }
 
     @Test("the oldest fetch is the stalest list on screen")
     func oldestFetch() {
-        let stale = t.addingTimeInterval(-600)
+        let stale = time.addingTimeInterval(-600)
         let overview = AccountsOverview(
-            order: [a, b, c],
-            states: [a: state([1], at: stale), b: state([2], at: t), c: state(at: nil)]
+            order: [first, second, third],
+            states: [first: state([1], at: stale), second: state([2], at: time), third: state(at: nil)]
         )
-        let none = AccountsOverview(order: [a], states: [a: state(at: nil)])
+        let none = AccountsOverview(order: [first], states: [first: state(at: nil)])
 
         #expect(overview.oldestFetch == stale)
         #expect(none.oldestFetch == nil)
@@ -130,9 +133,9 @@ struct AccountsOverviewTests {
     @Test("the first list of an account is marked")
     func firstList() {
         let overview = AccountsOverview(
-            order: [a, b],
-            states: [a: state([1]), b: state([2, 3])],
-            previous: [a: state([1]), b: state(at: nil)]
+            order: [first, second],
+            states: [first: state([1]), second: state([2, 3])],
+            previous: [first: state([1]), second: state(at: nil)]
         )
 
         #expect(overview.firstSeen == Set(state([2, 3]).pullRequests.map(\.id)))
@@ -141,7 +144,7 @@ struct AccountsOverviewTests {
     @Test("an account that keeps failing marks nothing")
     func keepsFailing() {
         let failing = state(at: nil, error: .auth)
-        let overview = AccountsOverview(order: [b], states: [b: failing], previous: [b: failing])
+        let overview = AccountsOverview(order: [second], states: [second: failing], previous: [second: failing])
 
         #expect(overview.firstSeen.isEmpty)
     }
