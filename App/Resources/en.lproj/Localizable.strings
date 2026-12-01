@@ -177,6 +177,7 @@
 "diag.permissions.readOnly" = "read-only";
 "diag.permissions.unknown" = "not reported by the platform (fine-grained token)";
 "diag.partial" = "Partial errors";
+"diag.partial.generic" = "The platform sent errors together with data.";
 "diag.partial.count" = "%d (for example an organisation that requires single sign-on)";
 "diag.lastError" = "Last error";
 "diag.lastError.none" = "none";

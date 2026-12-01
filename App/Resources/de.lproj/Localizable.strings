@@ -177,6 +177,7 @@
 "diag.permissions.readOnly" = "nur lesend";
 "diag.permissions.unknown" = "von der Plattform nicht gemeldet (Fine-grained-Token)";
 "diag.partial" = "Teilfehler";
+"diag.partial.generic" = "Die Plattform hat zusammen mit den Daten Fehler gemeldet.";
 "diag.partial.count" = "%d (zum Beispiel eine Organisation mit Single Sign-on-Pflicht)";
 "diag.lastError" = "Letzter Fehler";
 "diag.lastError.none" = "keiner";

@@ -24,7 +24,9 @@ struct DiagnosticsRunner: Sendable {
     private var cli: GitHubCLI { resolver.cli }
 
     func run() async -> [DiagnosticCheck] {
-        var checks: [DiagnosticCheck] = [await cliCheck()]
+        var checks: [DiagnosticCheck] = []
+        // Only an account that may use `gh` has a check for it; the others have no such line.
+        if resolver.account.usesCLI { checks.append(await cliCheck()) }
 
         let origin = try? await resolver.resolve().origin
         var account: AccountInfo?
@@ -82,7 +84,7 @@ struct DiagnosticsRunner: Sendable {
 
     private func cliCheck() async -> DiagnosticCheck {
         let title = strings(.diagCli)
-        if credentialSource == .token || !resolver.account.usesCLI {
+        if credentialSource == .token {
             return DiagnosticCheck(title: title, result: .info, detail: strings(.diagCliUnused))
         }
         guard cli.executableURL != nil else {
@@ -214,15 +216,22 @@ struct DiagnosticsRunner: Sendable {
         case nil: permission = reportsRights ? .diagPermissionsUnknown : .diagPermissionsGitLab
         }
         checks.append(DiagnosticCheck(title: strings(.diagPermissions), result: .info, detail: strings(permission)))
-        if !details.partialErrors.isEmpty {
-            // The messages can name organisations; only their number is always shown.
-            var detail = strings(.diagPartialCount, details.partialErrors.count)
-            if includeNames {
-                detail += ": " + details.partialErrors.joined(separator: " | ")
-            }
-            checks.append(DiagnosticCheck(title: strings(.diagPartial), result: .fail, detail: detail))
-        }
+        if let partial = partialCheck(details.partialErrors) { checks.append(partial) }
         return checks
+    }
+
+    private func partialCheck(_ errors: [String]) -> DiagnosticCheck? {
+        guard !errors.isEmpty else { return nil }
+        // The messages can name organisations or projects; only their number is always shown.
+        let detail: String
+        if resolver.account.reportsAlertsAndRights {
+            let names = includeNames ? ": " + errors.joined(separator: " | ") : ""
+            detail = strings(.diagPartialCount, errors.count) + names
+        } else {
+            let names = includeNames ? " " + errors.joined(separator: " | ") : ""
+            detail = "\(errors.count): " + strings(.diagPartialErrorsGeneric) + names
+        }
+        return DiagnosticCheck(title: strings(.diagPartial), result: .fail, detail: detail)
     }
 
     private func lastErrorCheck(_ error: AdapterError?) -> DiagnosticCheck {

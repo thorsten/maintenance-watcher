@@ -26,10 +26,16 @@ enum PreviewData {
     static func withGitLab() -> [PreviewAccount] {
         [
             PreviewAccount(name: "work", host: "github.com", adapter: MockAdapter()),
-            PreviewAccount(
-                name: "client", host: "gitlab.example.com",
-                adapter: MockAdapter(pullRequests: MockData.gitLabAccount(now: Date())), platform: "gitlab"),
+            gitLab,
         ]
+    }
+
+    /// A GitLab account whose adapter explains itself like the GitLab adapter: details, but no request budget.
+    static var gitLab: PreviewAccount {
+        PreviewAccount(
+            name: "client", host: "gitlab.example.com",
+            adapter: GitLabDiagnosticsPreviewAdapter(pullRequests: MockData.gitLabAccount(now: Date())),
+            platform: "gitlab")
     }
 }
 
@@ -37,7 +43,7 @@ enum PreviewData {
 struct PreviewAccount {
     var name: String
     var host: String
-    var adapter: MockAdapter
+    var adapter: any PlatformAdapter
     var platform = "github"
 }
 
@@ -61,6 +67,14 @@ struct NoTokenStore: TokenStoring {
     func delete(account: AccountID) -> Bool { true }
 }
 
+/// A token store that holds a placeholder for every account, so a preview can get past the token check.
+struct PreviewTokenStore: TokenStoring {
+    func token(for key: TokenKey) -> String? { "preview-placeholder" }
+    func hasToken(for key: TokenKey) -> Bool { true }
+    func save(_ token: String, for key: TokenKey) -> Bool { false }
+    func delete(account: AccountID) -> Bool { true }
+}
+
 extension AppController {
     /// The id of the account at `index` in a preview with several accounts.
     static func previewID(_ index: Int) -> AccountID {
@@ -71,7 +85,8 @@ extension AppController {
     static func inMemory(
         accounts: [PreviewAccount],
         settings: AppSettings = AppSettings(),
-        cache: any ListCaching = NoListCache()
+        cache: any ListCaching = NoListCache(),
+        tokenStore: any TokenStoring = NoTokenStore()
     ) -> AppController {
         var settings = settings
         settings.accounts = accounts.enumerated().map { index, account in
@@ -82,7 +97,7 @@ extension AppController {
             uniqueKeysWithValues: accounts.enumerated().map { (previewID($0.offset), $0.element.adapter) })
         let dependencies = Dependencies(
             settingsStore: nil,
-            tokenStore: NoTokenStore(),
+            tokenStore: tokenStore,
             loginItem: MemoryLoginItem(),
             logger: NoLogger(),
             makeAdapter: { account, _, _ in adapters[account.id] ?? MockAdapter.empty }
@@ -172,5 +187,32 @@ struct PreviewHost: View {
                     controller.model.toggleExpanded(row)
                 }
             }
+    }
+}
+
+/// The mock list of a GitLab account, with the diagnostics the GitLab adapter reports: owners from the project
+/// paths, counts, no linked alerts, no token rights, and no `RateLimitReporting`.
+struct GitLabDiagnosticsPreviewAdapter: PlatformAdapter, DiagnosticsReporting {
+    let platform: Platform = .gitLab
+    private let mock: MockAdapter
+
+    init(pullRequests: [UpdatePullRequest]) { mock = MockAdapter(pullRequests: pullRequests) }
+
+    func checkAuth() async throws -> AccountInfo { try await mock.checkAuth() }
+
+    func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
+        try await mock.listUpdatePullRequests(in: scope)
+    }
+
+    func refreshDiagnostics() async -> RefreshDiagnostics? {
+        let list = mock.pullRequests
+        var details = RefreshDiagnostics()
+        details.owners = Array(Set(list.map { $0.repository.fullName.split(separator: "/")[0].description })).sorted()
+        details.requestCount = 4
+        details.fetchedPullRequests = list.count + 2
+        details.updatePullRequests = list.count
+        details.skippedPullRequests = 2
+        details.partialErrors = ["platform/tools/cli could not be read."]
+        return details
     }
 }

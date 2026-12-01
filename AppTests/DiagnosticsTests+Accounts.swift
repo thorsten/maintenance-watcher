@@ -57,7 +57,7 @@ extension DiagnosticsTests {
         let checks = await runner.run()
 
         #expect(!FileManager.default.fileExists(atPath: marker))
-        #expect(checks.first { $0.title == "GitHub CLI" }?.result == .info)
+        #expect(!checks.contains { ($0.title + $0.detail).contains("GitHub CLI") || $0.detail.contains("gh ") })
     }
 
     /// A GitLab account with a token in the keychain, checked through `GitLabStubAdapter`.
@@ -87,7 +87,6 @@ extension DiagnosticsTests {
         let english = try await gitLabReport(names: false)
         let german = try await gitLabReport(names: false, language: .de)
 
-        #expect(english.accounts[0].checks.map(\DiagnosticCheck.title).contains("GitHub CLI"))
         #expect(
             line(english, "Security alerts")
                 == "[info] Security alerts: Security updates are recognised by [SECURITY] in the title and the label "
@@ -107,6 +106,28 @@ extension DiagnosticsTests {
                 "GitLab meldet nicht, was das Token darf. Verwende ein Token nur mit dem Scope read_api."))
     }
 
+    @Test("the partial errors of a GitLab account are explained in neutral words, in German too")
+    func gitLabPartialText() async throws {
+        let german = try await gitLabReport(names: false, language: .de, partial: ["a/b could not be read."])
+
+        #expect(
+            line(german, "Teilfehler", Strings(language: .de))
+                == "[FEHLER] Teilfehler: 1: Die Plattform hat zusammen mit den Daten Fehler gemeldet.")
+    }
+
+    @Test("a GitHub account keeps the single sign-on hint with its partial errors")
+    func gitHubPartialText() async throws {
+        var details = details
+        details.partialErrors = ["acme"]
+        let adapter = ExplainingAdapter(list: .success(list), details: details)
+
+        let report = await run(adapter: adapter, cli: try cli(loggedIn: true))
+
+        #expect(
+            line(report, "Partial errors")
+                == "[FAIL] Partial errors: 1 (for example an organisation that requires single sign-on)")
+    }
+
     @Test("a GitLab account reports its token from the keychain without showing it")
     func gitLabToken() async throws {
         let with = try await gitLabReport(names: false)
@@ -114,7 +135,6 @@ extension DiagnosticsTests {
 
         #expect(line(with, "Token") == "[pass] Token: valid, own token from the keychain")
         #expect(line(without, "Token") == "[FAIL] Token: no token available")
-        #expect(line(with, "GitHub CLI")?.hasPrefix("[info]") == true)
         #expect(!with.text(.english).contains(secret))
     }
 
@@ -133,7 +153,9 @@ extension DiagnosticsTests {
         let text = report.text(.english)
 
         #expect(line(report, "Owners") == "[pass] Owners: 1 searched")
-        #expect(line(report, "Partial errors")?.hasPrefix("[FAIL] Partial errors: 1") == true)
+        #expect(
+            line(report, "Partial errors") == "[FAIL] Partial errors: 1: The platform sent errors together with data.")
+        #expect(!text.contains("single sign-on"))
         #expect(!text.contains("platform-secret"))
         #expect(!text.contains("platform/tools"))
         #expect(!text.contains("gitlab.example.com"))

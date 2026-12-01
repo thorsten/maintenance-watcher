@@ -398,6 +398,8 @@ enum L10n: String, CaseIterable, Sendable {
     case diagPermissionsGitLab = "diag.permissions.gitlab"
     /// Partial errors
     case diagPartial = "diag.partial"
+    /// The platform sent errors together with data (neutral wording for platforms without organisations)
+    case diagPartialErrorsGeneric = "diag.partial.generic"
     /// %d (for example an organisation that requires single sign-on)
     case diagPartialCount = "diag.partial.count"
     /// Last error
