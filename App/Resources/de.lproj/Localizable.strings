@@ -15,6 +15,7 @@
 "action.settings" = "Einstellungen …";
 "action.filter" = "Filter";
 "action.done" = "Fertig";
+"action.save" = "Sichern";
 "note.rateLimit" = "Das Rate Limit von GitHub ist fast erreicht. Es wird seltener aktualisiert.";
 "empty.none" = "Keine offenen Dependency-Updates.";
 "empty.loading" = "Lade …";
@@ -70,6 +71,11 @@
 "settings.agent" = "Agent";
 "settings.general" = "Allgemein";
 "settings.diagnostics" = "Diagnose";
+"settings.pane.refresh" = "Abruf";
+"settings.pane.notifications" = "Mitteilungen";
+"settings.group.connection" = "Verbindung";
+"settings.group.schedule" = "Zeitplan";
+"settings.group.hidden" = "Ausgeblendet";
 "settings.problem.unreadable" = "settings.json ist nicht lesbar. Änderungen werden nicht gespeichert, bis die Datei repariert oder entfernt ist.";
 "settings.problem.newer" = "settings.json stammt von einer neueren Version (Schema %d). Änderungen werden nicht gespeichert.";
 "account.host" = "Host";
@@ -99,7 +105,7 @@
 "account.invalidLogin" = "Ein Login besteht nur aus Buchstaben, Ziffern, Bindestrichen und Unterstrichen.";
 "account.invalidHost" = "Das ist kein Hostname.";
 "account.tokenNeeded" = "Plattform oder Host wurden geändert: Token erneut eingeben.";
-"account.unknownPlatform" = "Diese Version kann dieses Konto nicht verwenden.";
+"account.unknownPlatform" = "Diese Version kann ein Konto dieser Plattform nicht verwenden. Es bleibt in der Einstellungsdatei erhalten.";
 "scope.owners" = "Owner";
 "scope.owners.load" = "Owner laden";
 "scope.owners.hint" = "Owner abschalten, um seine Repositories auszulassen.";
@@ -120,6 +126,7 @@
 "notify.title.agent" = "Vom Agent vorbereitet";
 "agent.label" = "Label";
 "agent.branchPrefix" = "Branch-Präfix";
+"agent.explanation" = "Ein Pull Request mit diesem Label oder auf einem Branch mit diesem Präfix gilt als von deinem Wartungs-Agenten vorbereitet.";
 "general.language" = "Sprache";
 "general.language.system" = "System";
 "general.language.en" = "English";

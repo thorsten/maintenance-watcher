@@ -93,4 +93,43 @@ struct LocalizationTests {
                 == "Nur den Hostnamen eingeben, zum Beispiel gitlab.example.com. "
                 + "Ein Port oder ein Pfad wird nicht unterstützt.")
     }
+
+    /// Key, and the texts in English and German.
+    static let settingsWindowTexts: [(key: L10n, texts: [String])] = [
+        (.settingsPaneRefresh, ["Refresh", "Abruf"]),
+        (.settingsPaneNotifications, ["Notifications", "Mitteilungen"]),
+        (.settingsGroupConnection, ["Connection", "Verbindung"]),
+        (.settingsGroupSchedule, ["Schedule", "Zeitplan"]),
+        (.settingsGroupHidden, ["Hidden", "Ausgeblendet"]),
+        (.actionSave, ["Save", "Sichern"]),
+        (
+            .agentExplanation,
+            [
+                "A pull request with this label, or on a branch with this prefix, counts as prepared by your "
+                    + "maintenance agent.",
+                "Ein Pull Request mit diesem Label oder auf einem Branch mit diesem Präfix gilt als von deinem "
+                    + "Wartungs-Agenten vorbereitet.",
+            ]
+        ),
+        (
+            .accountUnknownPlatform,
+            [
+                "This version cannot use an account of this platform. It is kept in the settings file.",
+                "Diese Version kann ein Konto dieser Plattform nicht verwenden. Es bleibt in der "
+                    + "Einstellungsdatei erhalten.",
+            ]
+        ),
+        // Existing keys that already have the wanted text and are reused by the settings window.
+        (.settingsScope, ["Scope", "Umfang"]),
+        (.accountRemoveCancel, ["Cancel", "Abbrechen"]),
+    ]
+
+    @Test("the settings window's texts exist in both languages")
+    func settingsWindowTexts() {
+        let languages = [Strings(language: .en), Strings(language: .de)]
+
+        for (key, texts) in Self.settingsWindowTexts {
+            #expect(languages.map { $0(key) } == texts, "\(key.rawValue)")
+        }
+    }
 }

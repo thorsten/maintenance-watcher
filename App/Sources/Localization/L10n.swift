@@ -36,6 +36,8 @@ enum L10n: String, CaseIterable, Sendable {
     case actionFilter = "action.filter"
     /// Done
     case actionDone = "action.done"
+    /// Save
+    case actionSave = "action.save"
     /// GitHub's rate limit is low. Refreshing less often.
     case noteRateLimit = "note.rateLimit"
     /// No open dependency updates.
@@ -166,6 +168,16 @@ enum L10n: String, CaseIterable, Sendable {
     case settingsGeneral = "settings.general"
     /// Diagnostics
     case settingsDiagnostics = "settings.diagnostics"
+    /// Refresh (the sidebar's name of the refresh pane)
+    case settingsPaneRefresh = "settings.pane.refresh"
+    /// Notifications (the sidebar's name of the notifications pane)
+    case settingsPaneNotifications = "settings.pane.notifications"
+    /// Connection
+    case settingsGroupConnection = "settings.group.connection"
+    /// Schedule
+    case settingsGroupSchedule = "settings.group.schedule"
+    /// Hidden
+    case settingsGroupHidden = "settings.group.hidden"
     /// settings.json cannot be read. Changes are not saved until the file is fixed or removed.
     case settingsProblemUnreadable = "settings.problem.unreadable"
     /// settings.json was written by a newer version (schema %d). Changes are not saved.
@@ -236,7 +248,7 @@ enum L10n: String, CaseIterable, Sendable {
     case accountInvalidHostGitLab = "account.invalidHost.gitlab"
     /// The platform or host changed: enter the token again.
     case accountTokenNeeded = "account.tokenNeeded"
-    /// This version cannot use this account.
+    /// This version cannot use an account of this platform. It is kept in the settings file.
     case accountUnknownPlatform = "account.unknownPlatform"
     /// Owners
     case scopeOwners = "scope.owners"
@@ -278,6 +290,8 @@ enum L10n: String, CaseIterable, Sendable {
     case agentLabel = "agent.label"
     /// Branch prefix
     case agentBranchPrefix = "agent.branchPrefix"
+    /// A pull request with this label, or on a branch with this prefix, counts as prepared by your maintenance…
+    case agentExplanation = "agent.explanation"
     /// Language
     case generalLanguage = "general.language"
     /// System

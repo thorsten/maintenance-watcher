@@ -53,6 +53,32 @@ extension Platform {
     }
 }
 
+extension SettingsPane {
+    /// The name in the sidebar of the settings window.
+    func title(_ strings: Strings) -> String {
+        switch self {
+        case .accounts: strings(.accountsTitle)
+        case .refresh: strings(.settingsPaneRefresh)
+        case .notifications: strings(.settingsPaneNotifications)
+        case .agent: strings(.settingsAgent)
+        case .general: strings(.settingsGeneral)
+        case .diagnostics: strings(.settingsDiagnostics)
+        }
+    }
+
+    /// The symbol in front of the name in the sidebar.
+    var symbolName: String {
+        switch self {
+        case .accounts: "person.2"
+        case .refresh: "arrow.clockwise"
+        case .notifications: "bell"
+        case .agent: "wand.and.sparkles"
+        case .general: "gearshape"
+        case .diagnostics: "stethoscope"
+        }
+    }
+}
+
 extension RepositoryRef {
     /// The title of a group header: the full path, with the host in front when another host has the same path.
     func groupTitle(showsHost: Bool) -> String {

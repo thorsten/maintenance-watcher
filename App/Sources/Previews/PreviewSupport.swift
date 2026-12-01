@@ -37,6 +37,22 @@ enum PreviewData {
             adapter: GitLabDiagnosticsPreviewAdapter(pullRequests: MockData.gitLabAccount(now: Date())),
             platform: "gitlab")
     }
+
+    /// A GitHub account and one of a platform this version does not know.
+    static func withUnknownPlatform() -> [PreviewAccount] {
+        [
+            PreviewAccount(name: "work", host: "github.com", adapter: MockAdapter()),
+            PreviewAccount(name: "azure", host: "dev.azure.example.com", adapter: MockAdapter.empty, platform: "azure"),
+        ]
+    }
+
+    /// An account with long values: a host of 60 characters, twenty owners, and a connection test that fails
+    /// with a message of three lines.
+    static var longValues: PreviewAccount {
+        PreviewAccount(
+            name: "maintenance-bot", host: "ghes-updates.build-infrastructure.eu-central-1.example.co.uk",
+            adapter: LongValuesPreviewAdapter())
+    }
 }
 
 /// One account of a preview: its login, its host and the mock adapter behind it.
@@ -222,5 +238,68 @@ struct GitLabDiagnosticsPreviewAdapter: PlatformAdapter, DiagnosticsReporting {
         details.skippedPullRequests = 2
         details.partialErrors = ["platform/tools/cli could not be read."]
         return details
+    }
+}
+
+/// Twenty owners, and a refused connection whose message from the platform runs over three lines.
+struct LongValuesPreviewAdapter: PlatformAdapter, OwnerDiscovering {
+    let platform: Platform = .gitHub
+
+    func checkAuth() async throws -> AccountInfo {
+        throw AdapterError.unexpected(
+            "GitHub answered with HTTP status 502 (Bad Gateway).\n"
+                + "The enterprise server behind the load balancer did not answer within 30 seconds.\n"
+                + "Ask the administrator of ghes-updates.build-infrastructure.eu-central-1.example.co.uk.")
+    }
+
+    func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] { [] }
+
+    func discoverOwners() async throws -> [String] {
+        (1...20).map { "platform-engineering-team-\($0)" }
+    }
+}
+
+extension AppController {
+    /// A controller with two accounts and an open settings draft.
+    static func settingsPreview(
+        accounts: [PreviewAccount] = PreviewData.twoAccounts(), language: AppSettings.Language = .en,
+        tokenStore: any TokenStoring = NoTokenStore()
+    ) -> AppController {
+        var settings = AppSettings()
+        settings.general.language = language
+        let controller = AppController.inMemory(accounts: accounts, settings: settings, tokenStore: tokenStore)
+        controller.beginSettings()
+        return controller
+    }
+}
+
+/// The settings window's content at its default size, with a draft open on `pane`. `savingEdit` changes the
+/// draft and saves it, as "Save" would; `prepare` runs once the preview shows.
+struct SettingsPreview: View {
+    @State private var controller: AppController
+    private let prepare: @MainActor (AppController) async -> Void
+
+    init(
+        accounts: [PreviewAccount] = PreviewData.twoAccounts(), language: AppSettings.Language = .en,
+        pane: SettingsPane = .accounts, selected: Int = 0, tokenStore: any TokenStoring = NoTokenStore(),
+        savingEdit: ((inout AppSettings) -> Void)? = nil,
+        prepare: @escaping @MainActor (AppController) async -> Void = { _ in }
+    ) {
+        let controller = AppController.settingsPreview(accounts: accounts, language: language, tokenStore: tokenStore)
+        controller.settingsPane = pane
+        controller.selectedAccount = AppController.previewID(selected)
+        if let savingEdit, var draft = controller.settingsDraft {
+            savingEdit(&draft)
+            controller.settingsDraft = draft
+            _ = controller.saveSettings()
+        }
+        _controller = State(initialValue: controller)
+        self.prepare = prepare
+    }
+
+    var body: some View {
+        SettingsView(controller: controller, onSave: {}, onCancel: {})
+            .frame(width: 820, height: 600)
+            .task { await prepare(controller) }
     }
 }

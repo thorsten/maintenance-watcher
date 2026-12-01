@@ -1,0 +1,246 @@
+import MaintenanceCore
+import SwiftUI
+
+/// The accounts on the left, with add and remove under the list; the selected account's form on the right.
+/// Adding and removing apply at once: a removed token cannot come back with the draft, so the controller brings
+/// the draft in step and keeps its edits of the remaining accounts.
+struct AccountsPane: View {
+    let controller: AppController
+
+    @State private var addsAccount = false
+    @State private var confirmsRemoval: Bool
+
+    init(controller: AppController, confirmsRemoval: Bool = false) {
+        self.controller = controller
+        _confirmsRemoval = State(initialValue: confirmsRemoval)
+    }
+
+    private var strings: Strings { controller.strings }
+    private var accounts: [AppSettings.Account] { (controller.settingsDraft ?? controller.settings).accounts }
+    private var selectedAccount: AppSettings.Account? { accounts.first { $0.id == controller.selectedAccount } }
+
+    private var selection: Binding<AccountID?> {
+        Binding(
+            get: { controller.selectedAccount },
+            set: { id in
+                if let id { controller.selectedAccount = id }
+            }
+        )
+    }
+
+    var body: some View {
+        HStack(spacing: 0) {
+            VStack(spacing: 0) {
+                List(accounts, selection: selection) { account in
+                    row(account).tag(account.id)
+                }
+                Divider()
+                buttons
+            }
+            .frame(width: 210)
+            Divider()
+            AccountDetail(controller: controller)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+        }
+        .sheet(isPresented: $addsAccount) {
+            AddAccountSheet(controller: controller) { addsAccount = false }
+        }
+        .confirmationDialog(
+            Text(verbatim: strings(.accountRemoveConfirm, selectedAccount?.displayName ?? "")),
+            isPresented: $confirmsRemoval, titleVisibility: .visible
+        ) {
+            Button(role: .destructive) {
+                controller.removeAccount(controller.selectedAccount)
+            } label: {
+                Text(verbatim: strings(.accountRemove))
+            }
+            Button(role: .cancel) {
+            } label: {
+                Text(verbatim: strings(.accountRemoveCancel))
+            }
+        }
+    }
+
+    private func row(_ account: AppSettings.Account) -> some View {
+        HStack {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: account.displayName)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                if let platform = account.knownPlatform {
+                    Text(verbatim: platform.displayName(strings))
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            Spacer(minLength: 0)
+            if account.knownPlatform == nil {
+                Image(systemName: "exclamationmark.triangle")
+                    .foregroundStyle(.secondary)
+                    .help(strings(.accountUnknownPlatform))
+                    .accessibilityLabel(strings(.accountUnknownPlatform))
+            }
+        }
+        .padding(.vertical, 2)
+        .help(account.displayName)
+    }
+
+    private var buttons: some View {
+        HStack(spacing: 2) {
+            Button {
+                addsAccount = true
+            } label: {
+                Image(systemName: "plus")
+                    .frame(width: 22, height: 22)
+            }
+            .help(strings(.accountAdd))
+            .accessibilityLabel(strings(.accountAdd))
+            Button {
+                confirmsRemoval = true
+            } label: {
+                Image(systemName: "minus")
+                    .frame(width: 22, height: 22)
+            }
+            .disabled(!controller.canRemoveAccounts)
+            .help(strings(.accountRemove))
+            .accessibilityLabel(strings(.accountRemove))
+            Spacer()
+        }
+        .buttonStyle(.borderless)
+        .padding(6)
+    }
+}
+
+/// Platform, host and login of a new account. The account is added and saved at once, and fetched right away; a
+/// refused one stays in the sheet with the reason.
+struct AddAccountSheet: View {
+    let controller: AppController
+    let onClose: () -> Void
+
+    @State private var platform: Platform
+    @State private var host: String
+    @State private var login = ""
+    @State private var refusal: AppController.AccountChange?
+
+    init(
+        controller: AppController, platform: Platform = .gitHub, host: String = "",
+        refusal: AppController.AccountChange? = nil, onClose: @escaping () -> Void
+    ) {
+        self.controller = controller
+        self.onClose = onClose
+        _platform = State(initialValue: platform)
+        _host = State(initialValue: host)
+        _refusal = State(initialValue: refusal)
+    }
+
+    private var strings: Strings { controller.strings }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Form {
+                SettingsGroup(strings(.accountAdd)) {
+                    Picker(selection: $platform) {
+                        ForEach(AppSettings.Account.platforms, id: \.self) { platform in
+                            Text(verbatim: platform.displayName(strings)).tag(platform)
+                        }
+                    } label: {
+                        Text(verbatim: strings(.accountPlatform))
+                    }
+                    SettingsRow {
+                        SettingsField(label: strings(.accountHost), text: $host, prompt: platform.hostPrompt(strings))
+                    } hints: {
+                        if let key = refusal?.messageKey(for: platform) {
+                            SettingsHint(strings(key), symbolName: "exclamationmark.triangle")
+                        }
+                    }
+                    SettingsRow {
+                        SettingsField(label: strings(.accountLogin), text: $login)
+                    } hints: {
+                        SettingsHint(strings(.accountLoginHint))
+                    }
+                }
+            }
+            .formStyle(.grouped)
+            HStack {
+                Spacer()
+                Button(role: .cancel) {
+                    onClose()
+                } label: {
+                    Text(verbatim: strings(.accountRemoveCancel))
+                }
+                .keyboardShortcut(.cancelAction)
+                Button {
+                    add()
+                } label: {
+                    Text(verbatim: strings(.accountAdd))
+                }
+                .keyboardShortcut(.defaultAction)
+                .disabled(host.trimmingCharacters(in: .whitespaces).isEmpty)
+            }
+            .padding(16)
+        }
+        .frame(width: 460)
+    }
+
+    private func add() {
+        let change = controller.addAccount(platform: platform, host: host, login: login)
+        guard case .added = change else {
+            refusal = change
+            return
+        }
+        onClose()
+        // The new account is fetched right away.
+        Task { await controller.model.refresh() }
+    }
+}
+
+// MARK: Previews
+
+#Preview("Accounts") {
+    SettingsPreview()
+}
+
+#Preview("Accounts, German") {
+    SettingsPreview(language: .de)
+}
+
+#Preview("Accounts, GitLab account selected") {
+    SettingsPreview(accounts: PreviewData.withGitLab(), selected: 1)
+}
+
+#Preview("Accounts, unknown platform selected") {
+    SettingsPreview(accounts: PreviewData.withUnknownPlatform(), selected: 1)
+}
+
+#Preview("Accounts, refused edit") {
+    // The second account edited into the first one, then saved.
+    SettingsPreview(
+        savingEdit: { settings in
+            settings.accounts[1].host = "github.com"
+            settings.accounts[1].login = "work"
+        })
+}
+
+#Preview("Accounts, long values") {
+    SettingsPreview(
+        accounts: [PreviewData.longValues], tokenStore: PreviewTokenStore(),
+        prepare: { controller in
+            await controller.loadOwners(for: controller.selectedAccount)
+            await controller.testConnection(for: controller.selectedAccount)
+        })
+}
+
+#Preview("Accounts, remove confirmation") {
+    AccountsPane(controller: .settingsPreview(), confirmsRemoval: true)
+        .frame(width: 640, height: 600)
+}
+
+#Preview("Add account") {
+    AddAccountSheet(controller: .settingsPreview()) {}
+}
+
+#Preview("Add account, GitLab, refused") {
+    AddAccountSheet(
+        controller: .settingsPreview(), platform: .gitLab, host: "gitlab.example.com:8443", refusal: .invalidHost
+    ) {}
+}

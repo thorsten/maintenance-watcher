@@ -15,6 +15,7 @@
 "action.settings" = "Settings…";
 "action.filter" = "Filter";
 "action.done" = "Done";
+"action.save" = "Save";
 "note.rateLimit" = "GitHub's rate limit is low. Refreshing less often.";
 "empty.none" = "No open dependency updates.";
 "empty.loading" = "Loading…";
@@ -70,6 +71,11 @@
 "settings.agent" = "Agent";
 "settings.general" = "General";
 "settings.diagnostics" = "Diagnostics";
+"settings.pane.refresh" = "Refresh";
+"settings.pane.notifications" = "Notifications";
+"settings.group.connection" = "Connection";
+"settings.group.schedule" = "Schedule";
+"settings.group.hidden" = "Hidden";
 "settings.problem.unreadable" = "settings.json cannot be read. Changes are not saved until the file is fixed or removed.";
 "settings.problem.newer" = "settings.json was written by a newer version (schema %d). Changes are not saved.";
 "account.host" = "Host";
@@ -99,7 +105,7 @@
 "account.invalidLogin" = "A login has letters, digits, hyphens and underscores only.";
 "account.invalidHost" = "This is not a host name.";
 "account.tokenNeeded" = "The platform or host changed: enter the token again.";
-"account.unknownPlatform" = "This version cannot use this account.";
+"account.unknownPlatform" = "This version cannot use an account of this platform. It is kept in the settings file.";
 "scope.owners" = "Owners";
 "scope.owners.load" = "Load Owners";
 "scope.owners.hint" = "Switch an owner off to leave its repositories out.";
@@ -120,6 +126,7 @@
 "notify.title.agent" = "Prepared by the agent";
 "agent.label" = "Label";
 "agent.branchPrefix" = "Branch prefix";
+"agent.explanation" = "A pull request with this label, or on a branch with this prefix, counts as prepared by your maintenance agent.";
 "general.language" = "Language";
 "general.language.system" = "System";
 "general.language.en" = "English";

@@ -258,4 +258,26 @@ struct DisplayTextTests {
         #expect(Platform.gitHub.hostPrompt(english) == "github.com")
         #expect(Platform.gitLab.hostPrompt(english) == "gitlab.example.com")
     }
+
+    @Test("the sidebar names every pane in both languages, in the order of the sidebar")
+    func paneTitles() {
+        #expect(
+            SettingsPane.allCases.map { $0.title(english) }
+                == ["Accounts", "Refresh", "Notifications", "Agent", "General", "Diagnostics"])
+        #expect(
+            SettingsPane.allCases.map { $0.title(german) }
+                == ["Konten", "Abruf", "Mitteilungen", "Agent", "Allgemein", "Diagnose"])
+    }
+
+    @Test("every pane has its own symbol")
+    func paneSymbols() {
+        #expect(
+            SettingsPane.allCases.map(\.symbolName)
+                == ["person.2", "arrow.clockwise", "bell", "wand.and.sparkles", "gearshape", "stethoscope"])
+        // Every symbol exists on this system.
+        #expect(
+            SettingsPane.allCases.allSatisfy {
+                NSImage(systemSymbolName: $0.symbolName, accessibilityDescription: nil) != nil
+            })
+    }
 }
