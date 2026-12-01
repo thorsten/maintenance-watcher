@@ -67,4 +67,52 @@ struct RefreshPolicyTests {
         #expect(stretched(lastError: .rateLimited(resetAt: now.addingTimeInterval(900))))
         #expect(!stretched(lastError: .network))
     }
+
+    private func lowAccount(resetIn seconds: TimeInterval) -> AccountState {
+        AccountState(rateLimit: budget(remaining: 10, resetIn: seconds))
+    }
+
+    private func limitedAccount(resetIn seconds: TimeInterval) -> AccountState {
+        AccountState(error: .rateLimited(resetAt: now.addingTimeInterval(seconds)))
+    }
+
+    private func delay(accounts: [AccountState]) -> TimeInterval {
+        RefreshPolicy.delay(interval: 300, accounts: accounts, now: now)
+    }
+
+    @Test("without accounts the interval applies")
+    func noAccounts() {
+        #expect(delay(accounts: []) == 300)
+        #expect(!RefreshPolicy.isStretched(interval: 300, accounts: [], now: now))
+    }
+
+    @Test("one account low on budget does not slow down the others")
+    func oneAccountLow() {
+        #expect(delay(accounts: [lowAccount(resetIn: 800), AccountState()]) == 300)
+    }
+
+    @Test("when every account is low the schedule is stretched")
+    func everyAccountLow() {
+        let accounts = [lowAccount(resetIn: 800), lowAccount(resetIn: 400)]
+        #expect(delay(accounts: accounts) == 405)
+        #expect(RefreshPolicy.isStretched(interval: 300, accounts: accounts, now: now))
+    }
+
+    @Test("a skipped account ends the wait at its reset")
+    func skippedAccountCapsTheWait() {
+        #expect(delay(accounts: [limitedAccount(resetIn: 100), lowAccount(resetIn: 800)]) == 300)
+        #expect(delay(accounts: [limitedAccount(resetIn: 400), lowAccount(resetIn: 800)]) == 405)
+    }
+
+    @Test("when every account is rate-limited the next pass waits for the earliest reset")
+    func everyAccountRateLimited() {
+        let accounts = [limitedAccount(resetIn: 900), limitedAccount(resetIn: 400)]
+        #expect(delay(accounts: accounts) == 405)
+        #expect(RefreshPolicy.isStretched(interval: 300, accounts: accounts, now: now))
+    }
+
+    @Test("an error that is not about the rate limit changes nothing")
+    func otherErrorChangesNothing() {
+        #expect(delay(accounts: [AccountState(error: .network)]) == 300)
+    }
 }
