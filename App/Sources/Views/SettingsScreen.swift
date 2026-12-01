@@ -7,9 +7,6 @@ struct SettingsScreen: View {
     let controller: AppController
 
     @State var draft: AppSettings
-    @State var token = ""
-    /// Why "Done" refused the edits of an account.
-    @State var accountRefusal: AppController.AccountChange?
 
     init(controller: AppController) {
         self.controller = controller
@@ -65,11 +62,7 @@ struct SettingsScreen: View {
     /// Applies the draft, returns to the list, and refreshes when the change affects what is fetched. An account
     /// edited into one that cannot be saved is selected instead, with the reason.
     private func done() {
-        if let refused = controller.refusal(in: draft) {
-            controller.selectedAccount = refused.id
-            accountRefusal = refused.change
-            return
-        }
+        guard controller.acceptsEdits(in: draft) else { return }
         let needsRefresh = controller.apply(draft)
         controller.screen = .list
         if needsRefresh {

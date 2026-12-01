@@ -15,7 +15,7 @@ extension SettingsScreen {
             field(strings(.accountHost), text: selected.host)
             field(strings(.accountLogin), text: selected.login)
             hint(strings(.accountLoginHint))
-            if let key = accountRefusal?.messageKey {
+            if let key = controller.accountRefusal?.messageKey {
                 hint(strings(key), symbolName: "exclamationmark.triangle")
             }
             Picker(selection: selected.credentialSource) {
@@ -27,20 +27,20 @@ extension SettingsScreen {
             field(strings(.accountGhPath), text: selected.ghPath, prompt: "/opt/homebrew/bin/gh")
 
             // The token goes straight to the keychain. It is never part of the draft or of settings.json,
-            // and it is never shown again.
+            // and it is never shown again. The controller keeps it for the selected account only.
             HStack {
-                SecureField(text: $token, prompt: Text(verbatim: strings(.accountToken))) {
+                SecureField(text: Bindable(controller).draftToken, prompt: Text(verbatim: strings(.accountToken))) {
                     Text(verbatim: strings(.accountToken))
                 }
                 .textFieldStyle(.roundedBorder)
                 Button {
-                    controller.saveToken(token, for: controller.selectedAccount)
-                    token = ""
+                    controller.saveDraftToken()
                 } label: {
                     Text(verbatim: strings(.accountTokenSave))
                 }
                 .disabled(
-                    token.trimmingCharacters(in: .whitespaces).isEmpty || controller.hostEdited(selected.wrappedValue))
+                    controller.draftToken.trimmingCharacters(in: .whitespaces).isEmpty
+                        || controller.hostEdited(selected.wrappedValue))
                 if controller.hasToken(for: controller.selectedAccount) {
                     Button {
                         controller.removeToken(for: controller.selectedAccount)

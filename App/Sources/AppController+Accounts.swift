@@ -51,6 +51,27 @@ extension AppController {
         return nil
     }
 
+    /// Saves the typed token for the selected account; the field is emptied once the token is stored.
+    func saveDraftToken() {
+        saveToken(draftToken, for: selectedAccount)
+        if !tokenSaveFailed {
+            draftToken = ""
+        }
+    }
+
+    /// False when an account in `draft` was edited into one that cannot be saved: that account is selected,
+    /// with the reason. True otherwise; Settings then closes, and neither a typed token nor a refusal is kept.
+    func acceptsEdits(in draft: AppSettings) -> Bool {
+        guard let refused = refusal(in: draft) else {
+            draftToken = ""
+            accountRefusal = nil
+            return true
+        }
+        selectedAccount = refused.id
+        accountRefusal = refused.change
+        return false
+    }
+
     /// The first account in `draft` that was edited into one that cannot be saved, with the reason.
     func refusal(in draft: AppSettings) -> (id: AccountID, change: AccountChange)? {
         for account in draft.accounts where settingsAccount(account.id) != account {

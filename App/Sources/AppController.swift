@@ -44,8 +44,21 @@ final class AppController {
     var screenHeight: CGFloat?
     var showsFilter = false
 
-    /// The account Settings shows and works on.
-    var selectedAccount: AccountID
+    /// The account Settings shows and works on. Selecting another one empties the typed token and the refusal:
+    /// both belong to the account they were made for.
+    var selectedAccount: AccountID {
+        didSet {
+            if selectedAccount != oldValue {
+                draftToken = ""
+                accountRefusal = nil
+            }
+        }
+    }
+    /// The token typed in Settings for the selected account. It goes to the token store only, never into
+    /// the settings.
+    var draftToken = ""
+    /// Why "Done" refused the edits of the selected account.
+    var accountRefusal: AccountChange?
     private(set) var owners: [AccountID: [String]] = [:]
     private(set) var isLoadingOwners = false
     private(set) var connection: [AccountID: ConnectionResult] = [:]
