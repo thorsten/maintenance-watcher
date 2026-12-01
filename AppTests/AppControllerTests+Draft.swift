@@ -71,6 +71,33 @@ extension AppControllerTests {
         #expect(controller.accountRefusal == .invalidLogin)
     }
 
+    @Test("switching a GitHub account to GitLab in the draft drops its list and its token on Done")
+    func platformChangeInDraft() async throws {
+        let controller = makeTwoAccountController()
+        await controller.model.refresh()
+        controller.saveToken("placeholder-token-for-test", for: work)
+        let before = try #require(controller.settingsAccount(work))
+        #expect(controller.model.states[work] != nil)
+        #expect(controller.hasToken(for: work))
+
+        // As the Settings screen does: the draft is edited, then "Done" checks it and applies it.
+        var draft = controller.settings
+        draft.accounts[1].platform = AppSettings.Account.storedName(of: .gitLab)
+        #expect(controller.needsTokenAgain(draft.accounts[1]))
+        #expect(controller.acceptsEdits(in: draft))
+        controller.apply(draft)
+
+        let after = try #require(controller.settingsAccount(work))
+        #expect(after.knownPlatform == .gitLab)
+        #expect(controller.model.states[work] == nil)
+        #expect(controller.model.states[.primary] != nil)
+        #expect(!controller.hasToken(for: work))
+        #expect(tokens.token(for: TokenKey(after)) == nil)
+        #expect(tokens.storedToken(for: TokenKey(before)) == "placeholder-token-for-test")
+        let resolver = AppController.resolver(for: after, dependencies: controller.dependencies)
+        await #expect(throws: AdapterError.auth) { try await resolver.resolve() }
+    }
+
     @Test("adding an account clears the typed token")
     func addClearsToken() {
         let controller = makeController()
