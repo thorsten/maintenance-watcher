@@ -74,6 +74,11 @@ Mock mode keeps nothing: no settings file, keychain, cache or log is touched.
 - [ ] Close with unsaved changes (change something, then use the close button, and Command-W in a second run): a sheet asks "Save the changes to the settings?" with Save, Discard and Cancel. Save saves and closes. Discard closes and the change is gone. Cancel keeps the window open with the change still there. Command-W also works with Caps Lock on.
 - [ ] Close without any change (close button, Command-W): no question.
 - [ ] Change a setting, choose Quit: the question appears; Cancel keeps the app running; Discard quits.
+- [ ] Change a setting, choose Quit, then Save in the question: the setting is saved and the app quits.
+- [ ] Change an account so that Save refuses it (a duplicate account), choose Quit, then Save in the question: the app keeps running, the window stays open on the Accounts pane with the reason shown.
+- [ ] Change a setting, choose Quit twice (for example the menu item, then Command-Q) while the question is open: one question only; its answer decides both.
+- [ ] Open the Add Account sheet, change a setting, choose Quit: the app does not quit, does not hang, and the Add Account sheet stays as it was. Close the sheet, choose Quit again: the question appears.
+- [ ] Change a setting, minimise the Settings window, choose Quit: the window comes back to the front with the question.
 - [ ] Type a token for an account without one, Save: the list of that account appears without a manual refresh.
 - [ ] Save with a duplicate account (same platform, host and login as another one, edited in the form): the window stays open on the Accounts pane, that account is selected, and the refusal shows under the field it is about. Fix it and Save works.
 - [ ] Type a token into the Accounts pane without saving it, choose Cancel, and open Settings again: the token field is empty. The same after selecting another account.

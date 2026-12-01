@@ -24,7 +24,7 @@ Since M4, Settings was a panel inside the popover: eight groups in one scrolling
 - `SettingsWindowController` (AppKit) holds one `NSWindow` with the SwiftUI `SettingsView`. It is created at the first use and kept. It is titled "Maintenance Watcher Settings" / "Maintenance Watcher – Einstellungen", in the language of the app. Its frame is saved under the name `SettingsWindow`.
 - Opened by the gear in the popover, by "Settings…" in the status item's menu and by Command-comma. SwiftUI's own Settings command is replaced so that the shortcut opens this window. Command-comma is no global shortcut: it works only while the app is active, that is while the popover or the Settings window has the focus. In the popover it is the gear's shortcut. Opening activates the app, because it has no Dock icon, and brings the window to the front. Opening it again keeps the draft.
 - The popover shows the list only. `AppController.Screen` and the settings case are gone.
-- "Save" is the default button. "Cancel" drops the draft and closes without asking. The close button, Command-W and Escape take one way, the window's close path: they close at once when nothing is unsaved, and with unsaved changes they ask: Save, Discard, Cancel. Command-W and Escape also work with Caps Lock on. While the add-account sheet or a confirmation is shown, Escape belongs to that sheet. Quitting the app drops the draft without asking.
+- "Save" is the default button. "Cancel" drops the draft and closes without asking. The close button, Command-W and Escape take one way, the window's close path: they close at once when nothing is unsaved, and with unsaved changes they ask: Save, Discard, Cancel. Command-W and Escape also work with Caps Lock on. While the add-account sheet or a confirmation is shown, Escape belongs to that sheet. Quitting the app asks in the same way (call 5).
 - The sidebar is pinned open. Its toggle is removed, so a sidebar dragged shut could not come back.
 - A draft that cannot be saved keeps the window open, switches to the accounts pane, selects the refused account and shows the reason under the field it is about: the host, the login, or after both for a duplicate. A saved draft closes the window and starts a refresh when the change affects what is fetched.
 - The problem line for an unreadable or newer `settings.json` is shown above every pane.
@@ -62,7 +62,7 @@ Since M4, Settings was a panel inside the popover: eight groups in one scrolling
 2. Save closes the window. There is no separate Apply.
 3. Closing with unsaved changes asks, also by Escape; Cancel discards without asking. (After the review: Escape used to discard without asking, while the old panel applied the changes on Escape. Asking loses nothing either way.)
 4. The sizes above, found by looking at the form.
-5. Quitting with unsaved changes asks like closing does (Save, Discard, Cancel); Cancel, or a Save that is refused, keeps the app running. A stored token refreshes the list, since the account can be read now.
+5. Quitting with unsaved changes asks like closing does (Save, Discard, Cancel); Cancel, or a Save that is refused, keeps the app running. While another sheet is open on the Settings window (Add Account, a confirmation), a quit is refused at once and that sheet is left alone: the app answers AppKit with `.terminateCancel` before it returns, and only a question that is shown or joined makes it wait for `reply(toApplicationShouldTerminate:)`. A stored token refreshes the list, since the account can be read now.
 
 ## Consequences
 
