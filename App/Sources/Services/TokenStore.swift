@@ -172,16 +172,21 @@ struct KeychainTokenStore: TokenStoring {
         add(token, for: key, retiring: { TokenLayout.isRemoved($0, deleting: key.account) })
     }
 
-    /// Removes the entries `retiring` names, then adds the token under the key's entry.
+    /// Adds the token under the key's entry, then removes the other entries `retiring` names. They stay when
+    /// the token could not be stored, so a token that is taken over from another entry is never lost.
     @discardableResult
     private func add(_ token: String, for key: TokenKey, retiring: (String) -> Bool) -> Bool {
         let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let data = trimmed.data(using: .utf8) else { return false }
-        _ = remove(where: retiring)
-        var attributes = query(TokenLayout.attribute(for: key))
+        let target = TokenLayout.attribute(for: key)
+        // An entry of the same name has to go first; the keychain refuses a duplicate.
+        _ = remove { $0 == target }
+        var attributes = query(target)
         attributes[kSecValueData as String] = data
         attributes[kSecAttrLabel as String] = "Maintenance Watcher token (\(key.host.lowercased()))"
-        return SecItemAdd(attributes as CFDictionary, nil) == errSecSuccess
+        guard SecItemAdd(attributes as CFDictionary, nil) == errSecSuccess else { return false }
+        _ = remove { $0 != target && retiring($0) }
+        return true
     }
 
     @discardableResult

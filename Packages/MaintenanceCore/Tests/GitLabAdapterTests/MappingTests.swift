@@ -211,7 +211,7 @@ struct MappingTests {
         #expect(
             Mapping.reviewState(viewer: "Owner", approvedBy: [], reviewerStates: changes, approved: true)
                 == .changesRequested)
-        // 3. Required approvals are missing.
+        // 3. GitLab says "not approved": required approvals are missing, or nobody has approved yet.
         #expect(
             Mapping.reviewState(
                 viewer: "owner", approvedBy: [], reviewerStates: ["owner": "UNREVIEWED"], approved: false)
