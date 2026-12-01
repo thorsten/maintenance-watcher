@@ -7,6 +7,8 @@ import SwiftUI
 
 enum PreviewData {
     static let pullRequests = MockData.pullRequests(now: Date())
+    /// The states of the agent's status comment that the standard list does not have.
+    static let agentStates = MockData.agentStates(now: Date())
 }
 
 /// A cache that already holds the mock list, twenty minutes old: what the app shows after a restart.
@@ -54,14 +56,17 @@ extension AppController {
 /// Shows the popover for an adapter and refreshes once, as the app does at launch.
 struct PreviewHost: View {
     @State private var controller: AppController
+    private let expandsAgentRows: Bool
 
     init(
         adapter: MockAdapter,
         cached: Bool = false,
         language: AppSettings.Language = .en,
         filter: ListFilter = .none,
-        screen: AppController.Screen = .list
+        screen: AppController.Screen = .list,
+        expandsAgentRows: Bool = false
     ) {
+        self.expandsAgentRows = expandsAgentRows
         var settings = AppSettings()
         settings.general.language = language
         settings.filters = filter
@@ -74,6 +79,12 @@ struct PreviewHost: View {
 
     var body: some View {
         PopoverView(controller: controller)
-            .task { await controller.model.refresh() }
+            .task {
+                await controller.model.refresh()
+                guard expandsAgentRows else { return }
+                for row in controller.model.visibleRows where row.origin == .agent {
+                    controller.model.toggleExpanded(row)
+                }
+            }
     }
 }

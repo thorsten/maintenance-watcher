@@ -213,3 +213,15 @@ private struct Badge: View {
 #Preview("Every mock row") {
     PreviewHost(adapter: MockAdapter())
 }
+
+#Preview("Agent: ready, needs attention, failed") {
+    PreviewHost(adapter: MockAdapter(pullRequests: PreviewData.agentStates))
+}
+
+#Preview("Agent: status and replaced pull requests") {
+    PreviewHost(adapter: MockAdapter(pullRequests: PreviewData.agentStates), expandsAgentRows: true)
+}
+
+#Preview("Agent: status and replaced pull requests, German") {
+    PreviewHost(adapter: MockAdapter(pullRequests: PreviewData.agentStates), language: .de, expandsAgentRows: true)
+}

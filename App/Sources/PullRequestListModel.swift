@@ -211,8 +211,15 @@ final class PullRequestListModel {
         expanded.contains(pullRequest.id)
     }
 
+    /// True when the row has something to show under it: several packages, the agent's status, or pull
+    /// requests folded under it.
+    func canExpand(_ pullRequest: UpdatePullRequest) -> Bool {
+        pullRequest.updates.count > 1 || pullRequest.agent?.hasDetails == true
+            || superseded[pullRequest.id]?.isEmpty == false
+    }
+
     func toggleExpanded(_ pullRequest: UpdatePullRequest) {
-        guard pullRequest.updates.count > 1 else { return }
+        guard canExpand(pullRequest) else { return }
         expanded.formSymmetricDifference([pullRequest.id])
     }
 
