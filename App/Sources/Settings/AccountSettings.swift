@@ -37,18 +37,6 @@ extension AppSettings {
     func canAdd(_ account: Account) -> Bool {
         !accounts.contains { $0.identity == account.identity }
     }
-
-    /// TRANSITIONAL, removed in Task 11: the first account, for call sites not yet converted.
-    var primaryAccount: Account {
-        get { accounts.first ?? .default }
-        set {
-            if accounts.isEmpty {
-                accounts = [newValue]
-            } else {
-                accounts[0] = newValue
-            }
-        }
-    }
 }
 
 extension AppSettings.Account {

@@ -32,7 +32,7 @@ struct PullRequestListModelTests {
         #expect(model.groups.isEmpty)
         #expect(model.counter == 0)
         #expect(model.lastRefresh == nil)
-        #expect(model.error == nil)
+        #expect(model.failures.isEmpty)
         #expect(!model.isRefreshing)
         #expect(model.status == .normal)
     }
@@ -47,7 +47,7 @@ struct PullRequestListModelTests {
         // F4 within a group: security, then agent-prepared, then CI green, then the oldest.
         #expect(model.groups.first?.pullRequests.map(\.number) == [412, 409, 405, 398])
         #expect(model.lastRefresh == testNow)
-        #expect(model.error == nil)
+        #expect(model.failures.isEmpty)
         #expect(!model.isRefreshing)
     }
 
@@ -60,7 +60,7 @@ struct PullRequestListModelTests {
         #expect(model.groups.isEmpty)
         #expect(model.counter == 0)
         #expect(model.lastRefresh == testNow)
-        #expect(model.error == nil)
+        #expect(model.failures.isEmpty)
         #expect(model.status == .normal)
     }
 
@@ -70,7 +70,7 @@ struct PullRequestListModelTests {
 
         await model.refresh()
 
-        #expect(model.error == .auth)
+        #expect(model.failures.map(\.error) == [.auth])
         #expect(model.groups.isEmpty)
         #expect(model.lastRefresh == nil)
         #expect(model.status == .error)
@@ -84,14 +84,14 @@ struct PullRequestListModelTests {
         await model.refresh()
         await model.refresh()
 
-        #expect(model.error == .network)
+        #expect(model.failures.map(\.error) == [.network])
         #expect(model.counter == MockData.needsReviewCount)
         #expect(model.groups.count == 4)
         #expect(model.lastRefresh == testNow)
 
         await model.refresh()
 
-        #expect(model.error == nil)
+        #expect(model.failures.isEmpty)
         #expect(model.groups.isEmpty)
         #expect(model.counter == 0)
     }
@@ -153,7 +153,7 @@ struct PullRequestListModelTests {
 
         #expect(model.groups.count == 4)
         #expect(model.lastRefresh == savedAt)
-        #expect(model.error == .network)
+        #expect(model.failures.map(\.error) == [.network])
     }
 
     // MARK: Schedule

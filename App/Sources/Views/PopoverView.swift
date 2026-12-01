@@ -142,7 +142,7 @@ private struct ListScreen: View {
         var parts: [String] = []
         if let lastRefresh = model.lastRefresh {
             let age = RefreshAge.text(since: lastRefresh, strings: strings)
-            parts.append(strings(model.error == nil ? .headerLastRefresh : .headerListFrom, age))
+            parts.append(strings(model.failures.isEmpty ? .headerLastRefresh : .headerListFrom, age))
         } else {
             parts.append(strings(model.isRefreshing ? .headerRefreshing : .headerNever))
         }

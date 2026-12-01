@@ -50,8 +50,6 @@ final class PullRequestListModel {
     private(set) var states: [AccountID: AccountState] = [:]
     /// Accounts whose last pass failed, in account order.
     private(set) var failures: [AccountsOverview.Failure] = []
-    /// The first failure. TRANSITIONAL for the views that show one error, until they show every failure.
-    var error: AdapterError? { failures.first?.error }
 
     /// Repository groups the owner has collapsed.
     private(set) var collapsed: Set<RepositoryRef> = []

@@ -118,12 +118,12 @@ struct AppControllerTests {
     func rebuildsAdapter() {
         let controller = makeController()
 
-        #expect(controller.update { $0.primaryAccount.host = "github.example.com" })
+        #expect(controller.update { $0.accounts[0].host = "github.example.com" })
         #expect(controller.model.accounts.map(\.host) == ["github.example.com"])
         #expect(controller.update { $0.agent.label = "bot" })
-        #expect(controller.update { $0.primaryAccount.scope.excludedOwners = ["acme"] })
+        #expect(controller.update { $0.accounts[0].scope.excludedOwners = ["acme"] })
         #expect(controller.model.accounts.first?.source.scope.excludedOwners == ["acme"])
-        #expect(controller.update { $0.primaryAccount.scope.includeForks = true })
+        #expect(controller.update { $0.accounts[0].scope.includeForks = true })
         #expect(!controller.update { $0.scope.ignoredPackages = ["vite"] })
         #expect(!controller.update { $0.scope.ignoredPackages = ["vite"] })
 
@@ -170,12 +170,12 @@ struct AppControllerTests {
         controller.update { $0.refresh.intervalMinutes = 7 }
 
         #expect(controller.hasToken(for: .primary))
-        #expect(tokens.token(for: TokenKey(controller.settings.primaryAccount)) == "placeholder-token-for-test")
+        #expect(tokens.token(for: TokenKey(controller.settings.accounts[0])) == "placeholder-token-for-test")
         #expect(!(try String(contentsOf: store.fileURL, encoding: .utf8)).contains("placeholder-token-for-test"))
 
         controller.removeToken(for: .primary)
         #expect(!controller.hasToken(for: .primary))
-        #expect(tokens.token(for: TokenKey(controller.settings.primaryAccount)) == nil)
+        #expect(tokens.token(for: TokenKey(controller.settings.accounts[0])) == nil)
     }
 
     @Test("a token belongs to the host it was saved for")
@@ -183,7 +183,7 @@ struct AppControllerTests {
         let controller = makeController()
         controller.saveToken("placeholder-token-for-test", for: .primary)
 
-        controller.update { $0.primaryAccount.host = "github.example.com" }
+        controller.update { $0.accounts[0].host = "github.example.com" }
 
         #expect(!controller.hasToken(for: .primary))
     }
@@ -196,7 +196,7 @@ struct AppControllerTests {
         #expect(controller.connection[.primary] == .connected("octocat"))
 
         factory.adapter = MockAdapter.failing(.auth)
-        controller.update { $0.primaryAccount.host = "github.example.com" }
+        controller.update { $0.accounts[0].host = "github.example.com" }
         #expect(controller.connection[.primary] == nil)
         await controller.testConnection(for: .primary)
         // In the language of the app, which follows the system here.
@@ -212,7 +212,7 @@ struct AppControllerTests {
         controller.setOwner("widgets-inc", included: false, for: .primary)
         controller.setOwner("ACME", included: true, for: .primary)
 
-        #expect(controller.settings.primaryAccount.scope.excludedOwners == ["widgets-inc"])
+        #expect(controller.settings.accounts[0].scope.excludedOwners == ["widgets-inc"])
     }
 
     @Test("launch at login follows the system; a refusal is shown and the switch goes back")

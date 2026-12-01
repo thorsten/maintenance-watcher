@@ -14,7 +14,6 @@ struct DiagnosticsRunner: Sendable {
     var scope: Scope
     var ignoreList: IgnoreList
     var includeNames: Bool
-    var settingsProblem: SettingsStore.Problem?
     var lastError: AdapterError?
     var strings: Strings
 

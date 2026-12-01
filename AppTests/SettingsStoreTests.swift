@@ -36,7 +36,7 @@ struct SettingsStoreTests {
         #expect(loaded.problem == nil)
         #expect(loaded.settings == AppSettings())
         #expect(loaded.settings.accounts == [.default])
-        #expect(loaded.settings.primaryAccount.host == "github.com")
+        #expect(loaded.settings.accounts[0].host == "github.com")
         #expect(loaded.settings.refresh.intervalMinutes == 5)
         #expect(loaded.settings.agent.label == "maintenance-agent")
         #expect(loaded.settings.agent.branchPrefix == "maintenance/")
@@ -47,9 +47,9 @@ struct SettingsStoreTests {
     @Test("saved settings come back unchanged, and the file carries the schema version")
     func roundTrip() throws {
         var settings = AppSettings()
-        settings.primaryAccount.host = "github.example.com"
-        settings.primaryAccount.credentialSource = .token
-        settings.primaryAccount.scope.excludedOwners = ["acme"]
+        settings.accounts[0].host = "github.example.com"
+        settings.accounts[0].credentialSource = .token
+        settings.accounts[0].scope.excludedOwners = ["acme"]
         settings.scope.ignoredPackages = ["vite"]
         settings.refresh.intervalMinutes = 15
         settings.notifications.ciFailed = false
@@ -118,7 +118,7 @@ struct SettingsStoreTests {
         let loaded = store.load()
 
         #expect(loaded.problem == nil)
-        #expect(loaded.settings.primaryAccount.host == "github.com")
+        #expect(loaded.settings.accounts[0].host == "github.com")
         #expect(loaded.settings.refresh.intervalMinutes == 1)
         #expect(loaded.settings.refresh.onWake)
         #expect(loaded.settings.general.language == .system)
@@ -235,12 +235,12 @@ struct SettingsStoreTests {
 
     @Test("loading twice gives the same account id")
     func stableID() throws {
-        #expect(store.load().settings.primaryAccount.id == .primary)
-        #expect(store.load().settings.primaryAccount.id == .primary)
+        #expect(store.load().settings.accounts[0].id == .primary)
+        #expect(store.load().settings.accounts[0].id == .primary)
 
         try write(Self.versionOne)
-        #expect(store.load().settings.primaryAccount.id == .primary)
-        #expect(store.load().settings.primaryAccount.id == .primary)
+        #expect(store.load().settings.accounts[0].id == .primary)
+        #expect(store.load().settings.accounts[0].id == .primary)
     }
 
     @Test("the standard location is the app's Application Support directory")
@@ -257,9 +257,9 @@ struct SettingsStoreTests {
         settings.agent = AppSettings.Agent(label: "bot", branchPrefix: "upkeep/")
         settings.scope.ignoredRepositories = ["acme/infra"]
         settings.scope.ignoredPackages = ["vite"]
-        settings.primaryAccount.scope.excludedOwners = ["widgets-inc"]
-        settings.primaryAccount.scope.extraRepositories = ["vuejs/core", "not-a-repository", "a/b/c", "/x", "octo/"]
-        settings.primaryAccount.scope.includeForks = true
+        settings.accounts[0].scope.excludedOwners = ["widgets-inc"]
+        settings.accounts[0].scope.extraRepositories = ["vuejs/core", "not-a-repository", "a/b/c", "/x", "octo/"]
+        settings.accounts[0].scope.includeForks = true
         settings.notifications.agentPrepared = false
 
         #expect(settings.refreshInterval == 120)
@@ -267,7 +267,7 @@ struct SettingsStoreTests {
         #expect(settings.classificationRules.agentBranchPrefix == "upkeep/")
         #expect(settings.ignoreList == IgnoreList(repositories: ["acme/infra"], packages: ["vite"]))
         #expect(settings.enabledNotificationKinds == [.securityUpdate, .ciFailed])
-        let scope = settings.primaryAccount.adapterScope
+        let scope = settings.accounts[0].adapterScope
         #expect(scope.owners.isEmpty)
         #expect(scope.excludedOwners == ["widgets-inc"])
         #expect(scope.extraRepositories.map(\.fullName) == ["vuejs/core"])
