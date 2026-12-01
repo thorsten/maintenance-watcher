@@ -47,11 +47,14 @@ enum TokenLayout {
         [key.account.rawValue, key.platform, key.host.lowercased()].map(escaped).joined(separator: separator)
     }
 
-    /// The name of the old entry the key may fall back to: only for the account `primary`, only for the
-    /// host the entry is named after. Nil when there is no such fallback.
+    /// The name of the old entry the key may fall back to: only for the account `primary` on GitHub (the
+    /// single-account versions knew no other platform), only for the host the entry is named after. Nil when
+    /// there is no such fallback.
     static func legacyAttribute(for key: TokenKey) -> String? {
         let host = key.host.lowercased()
-        guard key.account == .primary, !host.isEmpty, !host.contains(separator) else { return nil }
+        guard key.account == .primary, key.platform.lowercased() == "github", !host.isEmpty,
+            !host.contains(separator)
+        else { return nil }
         return host
     }
 

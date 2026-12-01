@@ -185,6 +185,29 @@ struct CredentialTests {
         #expect(!tokens.hasToken(for: key(host: "ghe.example.com")))
     }
 
+    @Test("the old entry is not used for another platform")
+    func legacyOnlyGitHub() {
+        let tokens = MemoryTokenStore()
+        tokens.seedLegacy("placeholder-legacy-token", host: "github.com")
+        var other = account()
+        other.platform = "gitlab"
+
+        #expect(tokens.token(for: TokenKey(other)) == nil)
+        #expect(!tokens.hasToken(for: TokenKey(other)))
+        #expect(TokenLayout.legacyAttribute(for: TokenKey(other)) == nil)
+        #expect(tokens.storedToken(for: TokenKey(other)) == nil)
+    }
+
+    @Test("the primary account finds the old entry when its host is written in another case")
+    func legacyAnyCase() {
+        let tokens = MemoryTokenStore()
+        tokens.seedLegacy("placeholder-legacy-token", host: "github.com")
+
+        #expect(tokens.hasToken(for: key(host: "GitHub.com")))
+        #expect(tokens.token(for: key(host: "GitHub.com")) == "placeholder-legacy-token")
+        #expect(tokens.storedToken(for: key()) == "placeholder-legacy-token")
+    }
+
     @Test("saving a token for the primary account retires the old entry")
     func saveRetiresLegacy() {
         let tokens = MemoryTokenStore()
