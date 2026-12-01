@@ -299,7 +299,7 @@ struct SettingsPreview: View {
 
     var body: some View {
         SettingsView(controller: controller, onSave: {}, onCancel: {})
-            .frame(width: 820, height: 600)
+            .frame(width: 980, height: 680)
             .task { await prepare(controller) }
     }
 }

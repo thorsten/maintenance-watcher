@@ -48,7 +48,7 @@ struct SettingsView: View {
                 actions
             }
         }
-        .frame(minWidth: 720, minHeight: 520)
+        .frame(minWidth: 860, minHeight: 560)
     }
 
     @ViewBuilder private var pane: some View {
@@ -68,7 +68,7 @@ struct SettingsView: View {
             Button {
                 onCancel()
             } label: {
-                Text(verbatim: strings(.accountRemoveCancel))
+                Text(verbatim: strings(.actionCancel))
             }
             .keyboardShortcut(.cancelAction)
             Button {

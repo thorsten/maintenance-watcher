@@ -19,6 +19,16 @@ extension AppController {
         return draft != settings
     }
 
+    /// What the settings window does when it is asked to close.
+    enum SettingsClose: Equatable {
+        /// Close, and drop the draft: nothing in it is unsaved.
+        case close
+        /// Ask whether to save, discard or keep editing.
+        case ask
+    }
+
+    var settingsCloseBehaviour: SettingsClose { hasUnsavedSettings ? .ask : .close }
+
     /// Starts a draft from the saved settings; keeps an existing draft.
     func beginSettings() {
         if settingsDraft == nil {

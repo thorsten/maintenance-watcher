@@ -56,7 +56,7 @@ struct AccountsPane: View {
             }
             Button(role: .cancel) {
             } label: {
-                Text(verbatim: strings(.accountRemoveCancel))
+                Text(verbatim: strings(.actionCancel))
             }
         }
     }
@@ -166,7 +166,7 @@ struct AddAccountSheet: View {
                 Button(role: .cancel) {
                     onClose()
                 } label: {
-                    Text(verbatim: strings(.accountRemoveCancel))
+                    Text(verbatim: strings(.actionCancel))
                 }
                 .keyboardShortcut(.cancelAction)
                 Button {

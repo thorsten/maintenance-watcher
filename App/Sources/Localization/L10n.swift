@@ -38,6 +38,10 @@ enum L10n: String, CaseIterable, Sendable {
     case actionDone = "action.done"
     /// Save
     case actionSave = "action.save"
+    /// Cancel
+    case actionCancel = "action.cancel"
+    /// Discard (the unsaved changes of Settings)
+    case actionDiscard = "action.discard"
     /// GitHub's rate limit is low. Refreshing less often.
     case noteRateLimit = "note.rateLimit"
     /// No open dependency updates.
@@ -154,6 +158,12 @@ enum L10n: String, CaseIterable, Sendable {
     case filterAll = "filter.all"
     /// Settings
     case settingsTitle = "settings.title"
+    /// Maintenance Watcher Settings (the title of the settings window)
+    case settingsWindowTitle = "settings.window.title"
+    /// Save the changes to the settings?
+    case settingsUnsavedTitle = "settings.unsaved.title"
+    /// If you do not save, your changes are lost.
+    case settingsUnsavedText = "settings.unsaved.text"
     /// Account
     case settingsAccount = "settings.account"
     /// Scope
@@ -232,8 +242,6 @@ enum L10n: String, CaseIterable, Sendable {
     case accountRemove = "account.remove"
     /// Remove %@? Its token is deleted from the keychain.
     case accountRemoveConfirm = "account.remove.confirm"
-    /// Cancel
-    case accountRemoveCancel = "account.remove.cancel"
     /// Login (optional)
     case accountLogin = "account.login"
     /// Only needed for a second account on the same host.

@@ -7,16 +7,29 @@ struct MaintenanceWatcherApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
 
     var body: some Scene {
-        // The app lives in the menu bar; the delegate owns its only item. A scene is required all the same.
+        // The app lives in the menu bar; the delegate owns its only item and the settings window. A scene is
+        // required all the same; its own Settings command is replaced, so that Command-comma opens the window.
         Settings {
             EmptyView()
+        }
+        .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button {
+                    delegate.openSettings()
+                } label: {
+                    Text(verbatim: delegate.settingsCommandTitle)
+                }
+                .keyboardShortcut(",")
+            }
         }
     }
 }
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var controller: AppController?
     private var statusItem: StatusItemController?
+    private var settingsWindow: SettingsWindowController?
     private var scheduler: RefreshScheduler?
     private var notifier: SystemNotifier?
 
@@ -26,6 +39,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard !options.isRunningTests else { return }
 
         let controller = options.useMock ? AppDelegate.mockController() : liveController()
+        self.controller = controller
+        let settingsWindow = SettingsWindowController(controller: controller)
+        self.settingsWindow = settingsWindow
+        controller.openSettings = { [weak settingsWindow] in settingsWindow?.show() }
         statusItem = StatusItemController(controller: controller)
         let scheduler = RefreshScheduler(model: controller.model)
         scheduler.start()
@@ -34,6 +51,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         scheduler?.stop()
+        // Quitting with the settings window open drops its draft without asking.
+        controller?.discardSettings()
+    }
+
+    func openSettings() {
+        controller?.openSettings()
+    }
+
+    /// The name of the Settings command; the app's menu is not shown, but its shortcut works.
+    var settingsCommandTitle: String {
+        (controller?.strings ?? Strings(language: .system))(.actionSettings)
     }
 
     /// The real thing: settings file, keychain, cache, ledger, log file, system notifications.

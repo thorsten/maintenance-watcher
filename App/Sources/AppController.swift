@@ -69,6 +69,8 @@ final class AppController {
             }
         }
     }
+    /// Set by the app to open the settings window; the popover's gear and the status item's menu call it.
+    @ObservationIgnored var openSettings: @MainActor () -> Void = {}
     private(set) var owners: [AccountID: [String]] = [:]
     private(set) var isLoadingOwners = false
     private(set) var connection: [AccountID: ConnectionResult] = [:]

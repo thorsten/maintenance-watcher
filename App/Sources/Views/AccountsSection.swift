@@ -73,7 +73,7 @@ struct AccountsSection: View {
                 Button {
                     confirmsRemoval = false
                 } label: {
-                    Text(verbatim: strings(.accountRemoveCancel))
+                    Text(verbatim: strings(.actionCancel))
                 }
             }
         } else {

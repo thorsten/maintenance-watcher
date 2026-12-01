@@ -121,7 +121,14 @@ struct LocalizationTests {
         ),
         // Existing keys that already have the wanted text and are reused by the settings window.
         (.settingsScope, ["Scope", "Umfang"]),
-        (.accountRemoveCancel, ["Cancel", "Abbrechen"]),
+        (.actionCancel, ["Cancel", "Abbrechen"]),
+        (.settingsWindowTitle, ["Maintenance Watcher Settings", "Maintenance Watcher – Einstellungen"]),
+        (.settingsUnsavedTitle, ["Save the changes to the settings?", "Änderungen an den Einstellungen sichern?"]),
+        (
+            .settingsUnsavedText,
+            ["If you do not save, your changes are lost.", "Ohne Sichern gehen deine Änderungen verloren."]
+        ),
+        (.actionDiscard, ["Discard", "Verwerfen"]),
     ]
 
     @Test("the settings window's texts exist in both languages")

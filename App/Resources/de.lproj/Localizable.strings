@@ -16,6 +16,8 @@
 "action.filter" = "Filter";
 "action.done" = "Fertig";
 "action.save" = "Sichern";
+"action.cancel" = "Abbrechen";
+"action.discard" = "Verwerfen";
 "note.rateLimit" = "Das Rate Limit von GitHub ist fast erreicht. Es wird seltener aktualisiert.";
 "empty.none" = "Keine offenen Dependency-Updates.";
 "empty.loading" = "Lade …";
@@ -64,6 +66,9 @@
 "filter.clear" = "Zurücksetzen";
 "filter.all" = "Alle";
 "settings.title" = "Einstellungen";
+"settings.window.title" = "Maintenance Watcher – Einstellungen";
+"settings.unsaved.title" = "Änderungen an den Einstellungen sichern?";
+"settings.unsaved.text" = "Ohne Sichern gehen deine Änderungen verloren.";
 "settings.account" = "Konto";
 "settings.scope" = "Umfang";
 "settings.refresh" = "Aktualisierung";
@@ -98,7 +103,6 @@
 "account.add" = "Konto hinzufügen";
 "account.remove" = "Konto entfernen";
 "account.remove.confirm" = "%@ entfernen? Der Token wird aus dem Schlüsselbund gelöscht.";
-"account.remove.cancel" = "Abbrechen";
 "account.login" = "Login (optional)";
 "account.login.hint" = "Nur für ein zweites Konto auf demselben Host nötig.";
 "account.duplicate" = "Dieses Konto gibt es schon.";

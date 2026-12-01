@@ -108,8 +108,8 @@ private struct ListScreen: View {
             }
             .keyboardShortcut("f")
             iconButton(strings(.actionSettings), "gearshape") {
-                controller.beginSettings()
-                controller.screen = .settings
+                close()
+                controller.openSettings()
             }
             .keyboardShortcut(",")
             iconButton(strings(.actionRefresh) + " (⌘R)", "arrow.clockwise") {

@@ -122,12 +122,8 @@ final class StatusItemController: NSObject {
     }
 
     @objc private func openSettings() {
-        controller.beginSettings()
-        controller.screen = .settings
-        guard !popover.isShown, let button = statusItem.button else { return }
-        showPopover(from: button)
-        NSApp.activate()
-        popover.contentViewController?.view.window?.makeKey()
+        popover.performClose(nil)
+        controller.openSettings()
     }
 
     @objc private func quit() {

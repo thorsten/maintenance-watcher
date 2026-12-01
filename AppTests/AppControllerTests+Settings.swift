@@ -259,4 +259,31 @@ extension AppControllerTests {
         #expect(controller.settingsDraft == nil)
         #expect(controller.settings.accounts[0].login != "other")
     }
+
+    @Test("the window closes without asking while nothing is unsaved, and asks after an edit")
+    func closeBehaviour() {
+        let controller = makeSettingsController()
+        #expect(controller.settingsCloseBehaviour == .close)
+
+        controller.beginSettings()
+        #expect(controller.settingsCloseBehaviour == .close)
+
+        controller.settingsDraft?.refresh.intervalMinutes = 30
+        #expect(controller.settingsCloseBehaviour == .ask)
+
+        controller.discardSettings()
+        #expect(controller.settingsCloseBehaviour == .close)
+    }
+
+    @Test("opening Settings calls what the app set, and does nothing before that")
+    func opensSettings() {
+        let controller = makeSettingsController()
+        controller.openSettings()
+
+        var opened = 0
+        controller.openSettings = { opened += 1 }
+        controller.openSettings()
+
+        #expect(opened == 1)
+    }
 }
