@@ -2,6 +2,25 @@
 
 Generated from the commit history by `scripts/changelog.sh`. Do not edit by hand.
 
+## v0.6.0 (2026-12-01)
+
+### Features
+
+- **core:** add a mock list with every agent result (fc79722)
+- **app:** show the agent's status and the pull requests it replaces (45296f4)
+- **github:** read the comments of agent pull requests (b8bde65)
+- **core:** fold pull requests that an agent pull request replaces (b3e2bb7)
+- **core:** read the agent's status comment (a6821ad)
+- **site:** add a light and dark switch and a GitHub link to the header (810e03a)
+
+### Fixes
+
+- **core:** take the attention state from the rows of the list (4958841)
+- **app:** expand agent rows that update a single package (a2a294c)
+- **github:** read agent comments safely and within one request limit (e6f2db6)
+- **core:** fold only under a ready agent pull request (18627cb)
+- **core:** bound the agent's cost and keep its summary on one line (84aefda)
+
 ## v0.5.3 (2026-11-30)
 
 ### Features
