@@ -19,7 +19,7 @@ extension AppController {
     func addAccount(host: String, login: String) -> AccountChange {
         let account = AppSettings.Account(
             id: dependencies.makeAccountID(),
-            host: host.trimmingCharacters(in: .whitespaces),
+            host: AppSettings.Account.normalizedHost(host),
             login: login.trimmingCharacters(in: .whitespaces)
         )
         if let refusal = refusal(of: account, among: settings.accounts) { return refusal }
@@ -46,6 +46,7 @@ extension AppController {
         guard let index = settings.accounts.firstIndex(where: { $0.id == id }) else { return nil }
         var account = settings.accounts[index]
         change(&account)
+        account = account.normalized
         if let refusal = refusal(of: account, among: settings.accounts) { return refusal }
         update { $0.accounts[index] = account }
         return nil

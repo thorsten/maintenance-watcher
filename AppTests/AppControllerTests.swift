@@ -15,11 +15,13 @@ struct AppControllerTests {
         var adapter: any PlatformAdapter = MockAdapter(now: testNow)
         /// Adapters for single accounts; every other account gets `adapter`.
         var adapters: [AccountID: any PlatformAdapter] = [:]
+        /// When set, builds every adapter from the account, as the real one takes its host from the account.
+        var adapterForAccount: ((AppSettings.Account) -> any PlatformAdapter)?
 
         func make(_ account: AppSettings.Account, _ settings: AppSettings) -> any PlatformAdapter {
             built.append(settings)
             builtAccounts.append(account.id)
-            return adapters[account.id] ?? adapter
+            return adapterForAccount?(account) ?? adapters[account.id] ?? adapter
         }
 
         /// Fixed ids for new accounts: `added-1`, `added-2`, …

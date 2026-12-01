@@ -144,9 +144,12 @@ final class AppController {
     // MARK: Changing settings
 
     /// Applies new settings: saves them, reconfigures the model, and refreshes when the change affects
-    /// what is fetched. Returns true when a refresh is needed; the caller starts it.
+    /// what is fetched. Returns true when a refresh is needed; the caller starts it. Hosts are kept in lower
+    /// case, so an edit of a host's case alone changes nothing.
     @discardableResult
     func apply(_ new: AppSettings) -> Bool {
+        var new = new
+        new.accounts = new.accounts.map(\.normalized)
         let old = settings
         guard new != old else { return false }
         settings = new

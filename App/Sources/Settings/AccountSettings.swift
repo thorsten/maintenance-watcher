@@ -16,6 +16,19 @@ extension AppSettings {
         var scope = FetchScope()
 
         static let `default` = Account(id: .primary)
+
+        /// A host as the settings hold it: trimmed and in lower case. The host goes into every pull request's
+        /// id, so two spellings of one host would list one pull request twice.
+        static func normalizedHost(_ host: String) -> String {
+            host.trimmingCharacters(in: .whitespaces).lowercased()
+        }
+
+        /// The account with its host as the settings hold it.
+        var normalized: Self {
+            var account = self
+            account.host = Self.normalizedHost(host)
+            return account
+        }
     }
 
     /// What is fetched for one account.
@@ -113,7 +126,7 @@ extension AppSettings.Account {
     private init(id: AccountID, connection container: KeyedDecodingContainer<CodingKeys>?) {
         self.init(id: id)
         guard let container else { return }
-        let host = container.value(.host, or: self.host).trimmingCharacters(in: .whitespaces)
+        let host = Self.normalizedHost(container.value(.host, or: self.host))
         if !host.isEmpty { self.host = host }
         credentialSource = container.value(.credentialSource, or: credentialSource)
         ghPath = container.value(.ghPath, or: ghPath)
