@@ -320,6 +320,12 @@ enum L10n: String, CaseIterable, Sendable {
     case diagTokenCli = "diag.token.cli"
     /// valid, own token from the keychain, account %@
     case diagTokenOwn = "diag.token.own"
+    /// valid, from the GitHub CLI (without the account name)
+    case diagTokenCliAnonymous = "diag.token.cli.anonymous"
+    /// valid, own token from the keychain (without the account name)
+    case diagTokenOwnAnonymous = "diag.token.own.anonymous"
+    /// Account %d
+    case diagAccountNumbered = "diag.account.numbered"
     /// no token available
     case diagTokenNone = "diag.token.none"
     /// the hosting platform rejected the token

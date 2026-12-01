@@ -54,20 +54,29 @@ struct DiagnosticsSection: View {
                 }
             }
             if let report = controller.report {
-                ForEach(report.checks) { check in
-                    HStack(alignment: .firstTextBaseline, spacing: 6) {
-                        Image(systemName: check.result.symbolName)
-                            .accessibilityLabel(strings(check.result.key))
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(verbatim: check.title)
-                                .font(.callout.weight(.medium))
-                            Text(verbatim: check.detail)
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
-                                .textSelection(.enabled)
-                        }
-                    }
+                ForEach(report.accounts) { block in
+                    Text(verbatim: block.title)
+                        .font(.callout.weight(.semibold))
+                    checks(block.checks, strings: strings)
+                }
+                checks(report.general, strings: strings)
+            }
+        }
+    }
+
+    private func checks(_ checks: [DiagnosticCheck], strings: Strings) -> some View {
+        ForEach(checks) { check in
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: check.result.symbolName)
+                    .accessibilityLabel(strings(check.result.key))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(verbatim: check.title)
+                        .font(.callout.weight(.medium))
+                    Text(verbatim: check.detail)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
                 }
             }
         }
@@ -91,4 +100,40 @@ extension DiagnosticCheck.Result {
         case .info: .diagInfo
         }
     }
+}
+
+// MARK: Previews
+
+/// The checks of two accounts, run against the mock adapters as the button would.
+private struct DiagnosticsPreview: View {
+    @State private var controller: AppController
+    @State private var includeNames: Bool
+
+    init(includeNames: Bool, language: AppSettings.Language = .en) {
+        var settings = AppSettings()
+        settings.general.language = language
+        settings.general.diagnosticsIncludeNames = includeNames
+        _controller = State(
+            initialValue: AppController.inMemory(accounts: PreviewData.twoAccounts(), settings: settings))
+        _includeNames = State(initialValue: includeNames)
+    }
+
+    var body: some View {
+        DiagnosticsSection(controller: controller, includeNames: $includeNames)
+            .padding(10)
+            .frame(width: PopoverLayout.width)
+            .task { await controller.runDiagnostics() }
+    }
+}
+
+#Preview("Diagnostics, two accounts") {
+    DiagnosticsPreview(includeNames: true)
+}
+
+#Preview("Diagnostics, two accounts, without names") {
+    DiagnosticsPreview(includeNames: false)
+}
+
+#Preview("Diagnostics, two accounts, German") {
+    DiagnosticsPreview(includeNames: false, language: .de)
 }

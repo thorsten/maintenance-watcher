@@ -147,6 +147,9 @@
 "diag.token" = "Token";
 "diag.token.cli" = "gültig, aus der GitHub CLI, Konto %@";
 "diag.token.own" = "gültig, eigener Token aus dem Schlüsselbund, Konto %@";
+"diag.token.cli.anonymous" = "gültig, aus der GitHub CLI";
+"diag.token.own.anonymous" = "gültig, eigener Token aus dem Schlüsselbund";
+"diag.account.numbered" = "Konto %d";
 "diag.token.none" = "kein Token verfügbar";
 "diag.token.invalid" = "die Hosting-Plattform hat den Token abgelehnt";
 "diag.host" = "Host";

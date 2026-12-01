@@ -39,16 +39,16 @@ actor ExplainingAdapter: PlatformAdapter, RateLimitReporting, DiagnosticsReporti
 
 @Suite("Diagnostics")
 struct DiagnosticsTests {
-    private let directory: URL
-    private let list = MockData.pullRequests(now: testNow)
-    private let secret = "placeholder-token-must-not-appear"
+    let directory: URL
+    let list = MockData.pullRequests(now: testNow)
+    let secret = "placeholder-token-must-not-appear"
 
     init() throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("gh-stub-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
     }
 
-    private func cli(loggedIn: Bool?) throws -> GitHubCLI {
+    func cli(loggedIn: Bool?) throws -> GitHubCLI {
         guard let loggedIn else { return GitHubCLI(locations: []) }
         let url = directory.appendingPathComponent(loggedIn ? "gh-in" : "gh-out")
         try "#!/bin/sh\n\(loggedIn ? "echo \(secret)" : "exit 1")\n".write(to: url, atomically: true, encoding: .utf8)
@@ -56,7 +56,7 @@ struct DiagnosticsTests {
         return GitHubCLI(locations: [url.path])
     }
 
-    private var details: RefreshDiagnostics {
+    var details: RefreshDiagnostics {
         var details = RefreshDiagnostics()
         details.owners = ["octocat", "acme-secret-org"]
         details.requestCount = 14
@@ -68,7 +68,28 @@ struct DiagnosticsTests {
         return details
     }
 
-    private func run(
+    func account(
+        _ id: String = "primary", host: String = "github.com", login: String = "",
+        source: AppSettings.CredentialSource = .automatic
+    ) -> AppSettings.Account {
+        var account = AppSettings.Account(id: AccountID(id), host: host, login: login)
+        account.credentialSource = source
+        return account
+    }
+
+    func runner(
+        _ account: AppSettings.Account, adapter: any PlatformAdapter, cli: GitHubCLI, store: MemoryTokenStore,
+        title: String = "Account 1", includeNames: Bool = false, ignoreList: IgnoreList = .empty,
+        lastError: AdapterError? = nil, strings: Strings = .english
+    ) -> DiagnosticsRunner {
+        DiagnosticsRunner(
+            resolver: CredentialResolver(account: account, cli: cli, store: store), title: title,
+            adapter: adapter, scope: .default, ignoreList: ignoreList, includeNames: includeNames,
+            lastError: lastError, strings: strings
+        )
+    }
+
+    func run(
         adapter: any PlatformAdapter,
         cli: GitHubCLI,
         source: AppSettings.CredentialSource = .automatic,
@@ -79,19 +100,17 @@ struct DiagnosticsTests {
         lastError: AdapterError? = nil,
         strings: Strings = .english
     ) async -> DiagnosticsReport {
-        var account = AppSettings.Account.default
-        account.credentialSource = source
+        let account = account(source: source)
         let store = MemoryTokenStore()
         if ownToken { store.save(secret, for: TokenKey(account)) }
-        let runner = DiagnosticsRunner(
-            resolver: CredentialResolver(account: account, cli: cli, store: store),
-            adapter: adapter, scope: .default, ignoreList: ignoreList, includeNames: includeNames,
-            settingsProblem: problem, lastError: lastError, strings: strings
-        )
-        return await runner.run()
+        let runner = runner(
+            account, adapter: adapter, cli: cli, store: store, includeNames: includeNames, ignoreList: ignoreList,
+            lastError: lastError, strings: strings)
+        return await DiagnosticsRunner.report(
+            runners: [runner], general: GeneralChecks(settingsProblem: problem, updates: nil, strings: strings))
     }
 
-    private func line(_ report: DiagnosticsReport, _ title: String) -> String? {
+    func line(_ report: DiagnosticsReport, _ title: String) -> String? {
         report.text(.english).split(separator: "\n").map(String.init).first { $0.contains("] \(title):") }
     }
 
@@ -103,9 +122,10 @@ struct DiagnosticsTests {
 
         #expect(
             report.text(.english) == """
+                Account 1
                 [pass] GitHub CLI: found and logged in
-                [pass] Token: valid, from the GitHub CLI, account octocat
-                [pass] Host: github.com is reachable
+                [pass] Token: valid, from the GitHub CLI
+                [pass] Host: Account 1 is reachable
                 [pass] Owners: 2 searched
                 [info] Repositories: 4 with open updates
                 [pass] Pull requests: 236 open, 10 classified as updates, 1 skipped
@@ -113,6 +133,7 @@ struct DiagnosticsTests {
                 [pass] Security alerts: readable
                 [info] Token permissions: the token can also write; a read-only token is sufficient
                 [pass] Last error: none
+
                 [pass] Settings file: readable
                 [info] Updates: not set up in this build (no public key)
                 """)
@@ -180,7 +201,7 @@ struct DiagnosticsTests {
             line(report, "GitHub CLI")
                 == "[FAIL] GitHub CLI: not found at the Homebrew locations or the configured path")
         #expect(line(report, "Token") == "[FAIL] Token: no token available")
-        #expect(line(report, "Host") == "[info] Host: github.com was not checked, because no token is available")
+        #expect(line(report, "Host") == "[info] Host: Account 1 was not checked, because no token is available")
         #expect(line(report, "Pull requests") == "[info] Pull requests: not checked, because the refresh failed")
     }
 
@@ -191,7 +212,7 @@ struct DiagnosticsTests {
         let report = await run(adapter: adapter, cli: try cli(loggedIn: false), ownToken: true)
 
         #expect(line(report, "GitHub CLI") == "[FAIL] GitHub CLI: found, but not logged in for this host")
-        #expect(line(report, "Token") == "[pass] Token: valid, own token from the keychain, account octocat")
+        #expect(line(report, "Token") == "[pass] Token: valid, own token from the keychain")
     }
 
     @Test("own token only: the CLI is not part of the picture")
@@ -211,7 +232,7 @@ struct DiagnosticsTests {
         let report = await run(adapter: adapter, cli: try cli(loggedIn: true))
 
         #expect(line(report, "Token") == "[FAIL] Token: the hosting platform rejected the token")
-        #expect(line(report, "Host") == "[pass] Host: github.com is reachable")
+        #expect(line(report, "Host") == "[pass] Host: Account 1 is reachable")
         #expect(line(report, "Last error")?.hasPrefix("[FAIL] Last error: Not signed in.") == true)
     }
 
@@ -221,7 +242,7 @@ struct DiagnosticsTests {
 
         let report = await run(adapter: adapter, cli: try cli(loggedIn: true))
 
-        #expect(line(report, "Host") == "[FAIL] Host: github.com cannot be reached")
+        #expect(line(report, "Host") == "[FAIL] Host: Account 1 cannot be reached")
         #expect(line(report, "Last error") == "[FAIL] Last error: The hosting platform cannot be reached.")
     }
 
@@ -276,7 +297,7 @@ struct DiagnosticsTests {
 
         let report = await run(adapter: adapter, cli: try cli(loggedIn: true), strings: german)
 
-        #expect(report.text(german).contains("[ok] Token: gültig, aus der GitHub CLI, Konto octocat"))
+        #expect(report.text(german).contains("[ok] Token: gültig, aus der GitHub CLI"))
         #expect(report.text(german).contains("[ok] Rate Limit: 4900 von 5000 übrig"))
     }
 }

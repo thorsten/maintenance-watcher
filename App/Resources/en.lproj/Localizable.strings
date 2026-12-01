@@ -147,6 +147,9 @@
 "diag.token" = "Token";
 "diag.token.cli" = "valid, from the GitHub CLI, account %@";
 "diag.token.own" = "valid, own token from the keychain, account %@";
+"diag.token.cli.anonymous" = "valid, from the GitHub CLI";
+"diag.token.own.anonymous" = "valid, own token from the keychain";
+"diag.account.numbered" = "Account %d";
 "diag.token.none" = "no token available";
 "diag.token.invalid" = "the hosting platform rejected the token";
 "diag.host" = "Host";

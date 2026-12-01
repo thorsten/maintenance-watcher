@@ -101,7 +101,7 @@ final class AppController {
     var strings: Strings { model.strings }
 
     /// The resolver of one account: its own `gh` path and login, its own token.
-    private static func resolver(
+    static func resolver(
         for account: AppSettings.Account, dependencies: Dependencies
     ) -> CredentialResolver {
         CredentialResolver(account: account, cli: GitHubCLI(customPath: account.ghPath), store: dependencies.tokenStore)
@@ -290,29 +290,17 @@ final class AppController {
 
     // MARK: Diagnostics
 
-    /// TRANSITIONAL until diagnostics run per account: checks the selected account, or the first one in use.
+    /// Runs the checks of every account in use at the same time, and those of the app once.
     func runDiagnostics() async {
-        guard !isRunningDiagnostics,
-            let used = model.accounts.first(where: { $0.id == selectedAccount }) ?? model.accounts.first,
-            let account = settingsAccount(used.id)
-        else { return }
+        guard !isRunningDiagnostics else { return }
         isRunningDiagnostics = true
         defer { isRunningDiagnostics = false }
         dependencies.logger.log(.diagnosticsRun)
-        let adapter = used.source.adapter
-        let runner = DiagnosticsRunner(
-            resolver: AppController.resolver(for: account, dependencies: dependencies),
-            adapter: adapter,
-            scope: account.adapterScope,
-            ignoreList: settings.ignoreList,
-            includeNames: settings.general.diagnosticsIncludeNames,
-            settingsProblem: settingsProblem,
-            lastError: model.states[account.id]?.error,
-            updates: updatesAvailable ? checksForUpdatesAutomatically : nil,
-            strings: strings
-        )
-        report = await runner.run()
-        tokenCanWrite = await (adapter as? any DiagnosticsReporting)?.refreshDiagnostics()?.tokenCanWrite
+        let general = GeneralChecks(
+            settingsProblem: settingsProblem, updates: updatesAvailable ? checksForUpdatesAutomatically : nil,
+            strings: strings)
+        report = await DiagnosticsRunner.report(runners: diagnosticsRunners(), general: general)
+        tokenCanWrite = await anyTokenCanWrite()
     }
 
     func copyDiagnostics() {

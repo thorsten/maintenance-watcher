@@ -1,62 +1,30 @@
 import Foundation
 import MaintenanceCore
 
-/// One line of the Diagnostics panel: what was checked, whether it passed, and one line of explanation.
-struct DiagnosticCheck: Equatable, Identifiable {
-    enum Result: Equatable {
-        case pass, fail
-        /// Information without a verdict.
-        case info
-    }
-
-    var title: String
-    var result: Result
-    var detail: String
-
-    var id: String { title }
-}
-
-/// The answer to "why do no pull requests show up?" (specification, "Diagnostics").
-///
-/// It never contains a token or a pull request body. Owner and repository names appear only when the
-/// owner opted in.
-struct DiagnosticsReport: Equatable {
-    var checks: [DiagnosticCheck]
-
-    /// The report as plain text, for copying into an issue.
-    func text(_ strings: Strings) -> String {
-        checks.map { check in
-            let mark: String
-            switch check.result {
-            case .pass: mark = strings(.diagPass)
-            case .fail: mark = strings(.diagFail)
-            case .info: mark = strings(.diagInfo)
-            }
-            return "[\(mark)] \(check.title): \(check.detail)"
-        }
-        .joined(separator: "\n")
-    }
-}
-
-/// Runs the checks. It reads; it changes nothing.
-struct DiagnosticsRunner {
+/// Runs the checks of one account. It changes nothing on the hosting platform and nothing in the settings; the
+/// one thing it can write is the copy of an old keychain entry to the new one when the token is resolved (the
+/// take-over).
+struct DiagnosticsRunner: Sendable {
     /// Knows the account, its `gh` and its own token.
     var resolver: CredentialResolver
+    /// What the account is called in the report: its name with "include names", otherwise "Account 2". Without
+    /// names it also stands for the host in the details, which never print a host or a login then.
+    var title: String
     var adapter: any PlatformAdapter
     var scope: Scope
     var ignoreList: IgnoreList
     var includeNames: Bool
     var settingsProblem: SettingsStore.Problem?
     var lastError: AdapterError?
-    /// Whether the automatic update check is on; `nil` when this build has no updater.
-    var updates: Bool?
     var strings: Strings
 
     private var host: String { resolver.account.host }
+    /// How the details name the host.
+    private var hostName: String { includeNames ? host : title }
     private var credentialSource: AppSettings.CredentialSource { resolver.account.credentialSource }
     private var cli: GitHubCLI { resolver.cli }
 
-    func run() async -> DiagnosticsReport {
+    func run() async -> [DiagnosticCheck] {
         var checks: [DiagnosticCheck] = [await cliCheck()]
 
         let origin = try? await resolver.resolve().origin
@@ -90,9 +58,25 @@ struct DiagnosticsRunner {
         checks.append(await rateLimitCheck())
         checks += permissionChecks(details: updates == nil ? nil : details)
         checks.append(lastErrorCheck(refreshError ?? authError ?? lastError))
-        checks.append(settingsCheck())
-        checks.append(updatesCheck())
-        return DiagnosticsReport(checks: checks)
+        return checks
+    }
+
+    /// The checks of every account at the same time; the blocks keep the order of `runners`.
+    static func report(runners: [DiagnosticsRunner], general: GeneralChecks) async -> DiagnosticsReport {
+        let results = await withTaskGroup(of: (Int, [DiagnosticCheck]).self) { group in
+            for (index, runner) in runners.enumerated() {
+                group.addTask { (index, await runner.run()) }
+            }
+            var results = [[DiagnosticCheck]](repeating: [], count: runners.count)
+            for await (index, checks) in group {
+                results[index] = checks
+            }
+            return results
+        }
+        let blocks = zip(runners, results).map { runner, checks in
+            DiagnosticsReport.AccountBlock(id: runner.resolver.account.id, title: runner.title, checks: checks)
+        }
+        return DiagnosticsReport(accounts: blocks, general: general.checks())
     }
 
     // MARK: Checks
@@ -118,8 +102,12 @@ struct DiagnosticsRunner {
         let title = strings(.diagToken)
         guard let origin else { return DiagnosticCheck(title: title, result: .fail, detail: strings(.diagTokenNone)) }
         if let account {
-            let key: L10n = origin == .githubCLI ? .diagTokenCli : .diagTokenOwn
-            return DiagnosticCheck(title: title, result: .pass, detail: strings(key, account.login))
+            let fromCLI = origin == .githubCLI
+            let detail =
+                includeNames
+                ? strings(fromCLI ? .diagTokenCli : .diagTokenOwn, account.login)
+                : strings(fromCLI ? .diagTokenCliAnonymous : .diagTokenOwnAnonymous)
+            return DiagnosticCheck(title: title, result: .pass, detail: detail)
         }
         if error == .auth {
             return DiagnosticCheck(title: title, result: .fail, detail: strings(.diagTokenInvalid))
@@ -132,13 +120,13 @@ struct DiagnosticsRunner {
     ) -> DiagnosticCheck {
         let title = strings(.diagHost)
         if origin == nil {
-            return DiagnosticCheck(title: title, result: .info, detail: strings(.diagHostUnknown, host))
+            return DiagnosticCheck(title: title, result: .info, detail: strings(.diagHostUnknown, hostName))
         }
         // Any answer from the platform, even a refusal, proves that it can be reached.
         let reachable = account != nil || (error != nil && error != .network)
         return DiagnosticCheck(
             title: title, result: reachable ? .pass : .fail,
-            detail: strings(reachable ? .diagHostOk : .diagHostFailed, host)
+            detail: strings(reachable ? .diagHostOk : .diagHostFailed, hostName)
         )
     }
 
@@ -245,26 +233,5 @@ struct DiagnosticsRunner {
             detail = error.message(strings)
         }
         return DiagnosticCheck(title: strings(.diagLastError), result: .fail, detail: detail)
-    }
-
-    private func updatesCheck() -> DiagnosticCheck {
-        let detail: L10n
-        switch updates {
-        case true?: detail = .diagUpdatesOn
-        case false?: detail = .diagUpdatesOff
-        case nil: detail = .diagUpdatesUnavailable
-        }
-        return DiagnosticCheck(title: strings(.diagUpdates), result: .info, detail: strings(detail))
-    }
-
-    private func settingsCheck() -> DiagnosticCheck {
-        let title = strings(.diagSettingsFile)
-        switch settingsProblem {
-        case nil: return DiagnosticCheck(title: title, result: .pass, detail: strings(.diagSettingsFileOk))
-        case .unreadable:
-            return DiagnosticCheck(title: title, result: .fail, detail: strings(.settingsProblemUnreadable))
-        case .newerVersion(let version):
-            return DiagnosticCheck(title: title, result: .fail, detail: strings(.settingsProblemNewer, version))
-        }
     }
 }

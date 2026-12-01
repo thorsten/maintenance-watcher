@@ -33,7 +33,7 @@ struct AppControllerTests {
     let store: SettingsStore
     let tokens = MemoryTokenStore()
     private let loginItem = MemoryLoginItem()
-    private let logger = RecordingLogger()
+    let logger = RecordingLogger()
     let factory = Factory()
 
     init() {
@@ -64,7 +64,7 @@ struct AppControllerTests {
             makeAccountID: { [factory] in factory.makeAccountID() }
         )
         return AppController(dependencies: dependencies) { accounts, _ in
-            PullRequestListModel(accounts: accounts, isMock: true, now: { testNow })
+            PullRequestListModel(accounts: accounts, isMock: true, logger: logger, now: { testNow })
         }
     }
 
@@ -288,7 +288,7 @@ struct AppControllerTests {
         await controller.runDiagnostics()
         controller.copyDiagnostics()
 
-        #expect(controller.report?.checks.isEmpty == false)
+        #expect(controller.report?.accounts.first?.checks.isEmpty == false)
         #expect(copied.count == 1)
         #expect(copied.first?.contains("Pull requests:") == true)
         #expect(logger.events.contains(.diagnosticsRun))

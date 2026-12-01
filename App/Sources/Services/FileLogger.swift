@@ -21,7 +21,8 @@ enum LogEvent: Equatable {
     case started(version: String, mock: Bool)
     case refreshStarted
     case refreshFinished(updates: Int, counter: Int, seconds: Double)
-    /// `account` is the account's 1-based position in the settings, never its host or login.
+    /// `account` is the account's 1-based position among the accounts in use (those of a platform this version
+    /// knows), never its host or login. Diagnostics number their blocks the same way.
     case refreshFailed(account: Int, AdapterError)
     case rateLimitLow(account: Int, remaining: Int)
     case notificationsPosted(Int)
