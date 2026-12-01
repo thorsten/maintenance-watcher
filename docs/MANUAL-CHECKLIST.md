@@ -65,24 +65,35 @@ Mock mode keeps nothing: no settings file, keychain, cache or log is touched.
 - [ ] The menus Type, CI and Origin each narrow the list and show how many values are on, for example "CI (2)". "Security only" leaves one row. Clear resets everything.
 - [ ] A filter that matches nothing shows "No update matches the filter."
 - [ ] A right click on a single-package row offers "Ignore Repository" and "Ignore Package …"; on a grouped row only "Ignore Repository". Choosing one removes the rows and lowers the counter.
-- [ ] The gear, Cmd+Comma and "Settings…" in the right-click menu open Settings inside the popover; Done and Esc return to the list.
-- [ ] Settings > General > Language: German, then Done. Every text in the popover, the right-click menu and the tooltip is German. Back to English works without a restart.
-- [ ] Settings > General > Appearance: Light and Dark change the popover at once after Done; System follows macOS.
-- [ ] Settings > Scope: the entries ignored above are listed and can be removed; after Done the rows are back.
-- [ ] Run Diagnostics lists the checks with a symbol each; Copy as Text puts them on the clipboard.
+- [ ] The gear, "Settings…" in the right-click menu and Cmd+Comma each open the Settings window (not a panel in the popover), and the popover closes. The popover shows the list only.
+- [ ] Command-comma works with the app running and no Dock icon, also when the popover is closed and another app is in front.
+- [ ] Open Settings from another app (for example Finder in front): the window comes to the front and has the focus.
+- [ ] Open Settings, type something into the Agent pane's label, close nothing, and open Settings again by the gear: the same window comes to the front and the typed text is still there.
+- [ ] Cancel discards a change: change the label in the Agent pane, choose Cancel, open Settings again. The old label is back. Escape does the same. Escape also works while the cursor is in a multi-line field (Accounts > Scope > Extra repositories).
+- [ ] Close with unsaved changes (change something, then use the close button, and Command-W in a second run): a sheet asks "Save the changes to the settings?" with Save, Discard and Cancel. Save saves and closes. Discard closes and the change is gone. Cancel keeps the window open with the change still there. Command-W also works with Caps Lock on.
+- [ ] Close without any change (close button, Command-W): no question.
+- [ ] Save with a duplicate account (same platform, host and login as another one, edited in the form): the window stays open on the Accounts pane, that account is selected, and the refusal shows under the field it is about. Fix it and Save works.
+- [ ] Type a token into the Accounts pane without saving it, choose Cancel, and open Settings again: the token field is empty. The same after selecting another account.
+- [ ] The selected row of the sidebar is readable in light and dark.
+- [ ] Make the window as small as it goes (860 by 560) and as large as the screen, in English and in German: nothing is cut off, the Accounts form and the lists stay usable, the buttons Cancel and Save stay visible.
+- [ ] Move and resize the window, quit the app and start it again: the window opens with the same frame.
+- [ ] Settings window > General > Language: German, then Save. Every text in the popover, the right-click menu, the tooltip and the window and its title is German. Back to English works without a restart.
+- [ ] Settings window > General > Appearance: Light and Dark change the popover and the window after Save; System follows macOS.
+- [ ] Settings window > Refresh > Hidden: the entries ignored above are listed and can be removed; after Save the rows are back. With the window open, ignore a repository from the popover list: the entry shows in the list at once and is still there after Save.
+- [ ] Settings window > Diagnostics > Run Diagnostics lists the checks with a symbol each; Copy as Text puts them on the clipboard.
 
 ## Settings that touch the system (live mode)
 
 - [ ] After changing a setting, `~/Library/Application Support/info.rinne.maintenance-watcher/settings.json` exists, has `"schema_version" : 2` and contains no token.
-- [ ] Add a key by hand to that file, change a setting in the app, and check that the key is still there.
+- [ ] Add a key by hand to that file, change a setting in the Settings window and save, and check that the key is still there.
 - [ ] Write `{` into the file and start the app: one line says the file cannot be read, the app works on defaults, and the file is unchanged after changing a setting.
-- [ ] Settings > Accounts: save a token. "A token is stored in the keychain." appears, the field is empty again, and Keychain Access shows an entry for the account. Remove Token deletes it.
+- [ ] Settings window > Accounts: save a token. "A token is stored in the keychain." appears, the field is empty again, and Keychain Access shows an entry for the account. Remove Token deletes it.
 - [ ] With "Own token only" and no token stored, a refresh says "Not signed in …".
-- [ ] Test Connection shows "Connected as <your login>".
-- [ ] Settings > Scope > Load Owners lists your account and organisations. Switch one off, Done: its repositories are gone after the refresh.
-- [ ] Settings > Refresh: set 1 min and watch "Last refresh" renew every minute.
-- [ ] Notifications: with the app running, wait for a new security update or a CI failure on an update pull request (or change the agent label in Settings to one that an open pull request carries). One notification appears, names repository and package, and a click opens the pull request. A restart does not repeat it.
-- [ ] Launch at login: switch it on. Either it stays on and the app is listed in System Settings > General > Login Items, or the switch goes back with a line explaining why.
+- [ ] Settings window > Accounts > Connection > Test Connection shows "Connected as <your login>".
+- [ ] Settings window > Accounts > Scope > Load Owners lists your account and organisations. Switch one off, Save: its repositories are gone after the refresh.
+- [ ] Settings window > Refresh > Schedule: set 1 min and watch "Last refresh" renew every minute.
+- [ ] Notifications: with the app running, wait for a new security update or a CI failure on an update pull request (or change the agent label in Settings window > Agent to one that an open pull request carries). One notification appears, names repository and package, and a click opens the pull request. A restart does not repeat it.
+- [ ] Settings window > General > Launch at login: switch it on. Either it stays on and the app is listed in System Settings > General > Login Items, or the switch goes back with a line explaining why.
 - [ ] Run Diagnostics against your account: every line makes sense, and the copied text contains neither a token nor, without the opt-in, a name of an organisation or repository.
 - [ ] `~/Library/Logs/info.rinne.maintenance-watcher/maintenance-watcher.log` has lines with times and counts, and no repository name, title or token.
 
@@ -90,12 +101,12 @@ Mock mode keeps nothing: no settings file, keychain, cache or log is touched.
 
 Needs a second account: another login on github.com, or a GitHub Enterprise Server. Nothing in the automated tests runs against a real second account or the real keychain, so this section is the only check of both.
 
-- [ ] Settings > Accounts > Add: enter the second account's host (and login) and save its token. Done. Both lists appear in one list, and the counter adds them up.
-- [ ] Settings > Diagnostics > Run Diagnostics shows "Account 1" and "Account 2", each with its own checks.
+- [ ] Settings window > Accounts > Add account: enter the second account's host (and login) and save its token. Save. Both lists appear in one list, and the counter adds them up.
+- [ ] Settings window > Diagnostics > Run Diagnostics shows "Account 1" and "Account 2", each with its own checks.
 - [ ] Break the second account's token (save a wrong one). After a refresh its line appears in the popover with "list from … ago", its pull requests stay, the first account's list is fresh, and the glyph shows the error state.
 - [ ] Fix the token. After the next refresh the line goes, and no notification appears.
 - [ ] Add a second account on the same host with a login. Both work; Test Connection shows each login.
-- [ ] Remove an account in Settings. Its rows are gone from the list at once, and Keychain Access no longer shows its entry. With one account left, its remove button is disabled.
+- [ ] Settings window > Accounts > Remove account. Its rows are gone from the list at once, and Keychain Access no longer shows its entry. With one account left, its remove button is disabled.
 - [ ] Add an account, and check that its first list raises no notification.
 - [ ] Start once with a version 1 `settings.json` (the old `account` key, schema 1) and an own token saved by the earlier version. The backup `settings.backup-v1.json` exists, the file now has `accounts` and schema 2, and the token still works without being entered again.
 
@@ -104,9 +115,9 @@ Needs a second account: another login on github.com, or a GitHub Enterprise Serv
 Run by the owner on his instances, on Community Edition and on Enterprise Edition where he has both. Nothing was run against a real GitLab instance, and no person has looked at the GitLab previews, so this section is the acceptance of the GitLab adapter. Use a token with the scope `read_api` only. Write no host name or token into a document.
 
 - [ ] Create a personal access token with the scope `read_api` and nothing else.
-- [ ] Settings > Accounts > Add, choose GitLab, enter the host name only. A host with a port or a path is refused with a text that says so. Save the token. The form shows no credential source and no `gh` path.
-- [ ] Test Connection shows "Connected as <your user name>".
-- [ ] After Done and a refresh, compare the list with the instance, merge request by merge request:
+- [ ] Settings window > Accounts > Add account, choose GitLab, enter the host name only. A host with a port or a path is refused with a text that says so. Save the token. The form shows no credential source and no `gh` path.
+- [ ] Settings window > Accounts > Connection > Test Connection shows "Connected as <your user name>".
+- [ ] After Save and a refresh, compare the list with the instance, merge request by merge request:
   - [ ] A Renovate merge request is listed with package, versions, update type and origin.
   - [ ] A draft is listed and not counted.
   - [ ] A merge request with a failed pipeline shows failing CI.
@@ -119,8 +130,8 @@ Run by the owner on his instances, on Community Edition and on Enterprise Editio
   - [ ] A project in a subgroup is listed under its full path (`group/subgroup/project`).
 - [ ] The counter equals the open, non-draft update merge requests you have not approved, plus those of the other accounts.
 - [ ] A click on a row opens the merge request in the browser, on the account's host.
-- [ ] Ignore a three-part project (right click > Ignore Repository). Its rows go and the counter falls. Settings > Scope lists it with its full path; removing it brings the rows back.
-- [ ] Settings > Scope > Load Owners lists your user name and the top-level groups. Switch one off, Done: its projects are gone after the refresh. An extra repository of that group (full path) is still listed.
+- [ ] Ignore a three-part project (right click > Ignore Repository). Its rows go and the counter falls. Settings window > Refresh > Hidden lists it with its full path; removing it brings the rows back.
+- [ ] Settings window > Accounts > Scope > Load Owners lists your user name and the top-level groups. Switch one off, Save: its projects are gone after the refresh. An extra repository of that group (full path) is still listed.
 - [ ] Run Diagnostics: no GitHub CLI row; the token line says the token comes from the keychain; the security line, the budget line and the permission line use GitLab wording; the counts of projects, merge requests and requests make sense. The copied text contains no token and, without the opt-in, no host, group or project name.
 - [ ] Remove the account. Its rows go at once, and Keychain Access no longer shows its entry.
 - [ ] Add it again with a wrong token. After a refresh the popover shows the account's error line, and Diagnostics says the token was rejected. No token appears in the log.
@@ -139,10 +150,10 @@ The mock list has no replaced pull requests; these items need real data that fol
 
 ## Updates and release (only with a signed release)
 
-- [ ] In a build without a public key, "Check for Updates…" in the right-click menu is greyed out and Settings > General says updates are not set up.
+- [ ] In a build without a public key, "Check for Updates…" in the right-click menu is greyed out and Settings window > General says updates are not set up.
 - [ ] In a released build, "Check for Updates…" opens Sparkle's window and reports either "up to date" or the new version with its release notes.
 - [ ] With an older released version installed, the update downloads, installs and restarts the app, and the new version number shows in the log's "started" line.
-- [ ] Settings > General > "Check for updates automatically" can be switched off and stays off after a restart.
+- [ ] Settings window > General > "Check for updates automatically" can be switched off and stays off after a restart.
 - [ ] The downloaded disk image opens without a Gatekeeper warning (`spctl --assess --type open --context context:primary-signature -v <dmg>` says "accepted").
 - [ ] `brew install --cask thorsten/tap/maintenance-watcher` installs the same version.
 - [ ] The project site shows the page and the legal notice, the download button leads to the latest release, and `appcast.xml` names the released version.

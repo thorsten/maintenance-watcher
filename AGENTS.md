@@ -25,7 +25,7 @@ Maintenance Watcher is a read-only macOS menu bar app that shows every open depe
 | `Packages/MaintenanceCore/Sources/GitLabAdapter` | The GitLab adapter, with its own GraphQL client: queries (recorded in `docs/GITLAB-QUERIES.md`), mapping, error handling. All GitLab knowledge lives here. |
 | `Packages/MaintenanceCore/Tests` | Unit tests and fixtures: recorded pull requests in `MaintenanceCoreTests/Fixtures`, later recorded API responses. |
 | `App/Resources` | Asset catalogue (app icon, menu bar glyphs) and the texts in `en.lproj` and `de.lproj`. |
-| `App/Sources` | The app target: status item, popover, view model, controller, scheduler, per-account cache, `gh` lookup. `Settings` holds `settings.json` and its accounts, `Services` the keychain (one entry per account), notifications, login item, log and diagnostics (one block per account), `Localization` the text keys. No business logic. |
+| `App/Sources` | The app target: status item, popover, the settings window (`SettingsWindowController`, with the draft in the controller and the panes in `Views/Settings`), view model, controller, scheduler, per-account cache, `gh` lookup. `Settings` holds `settings.json` and its accounts, `Services` the keychain (one entry per account), notifications, login item, log and diagnostics (one block per account), `Localization` the text keys. No business logic. |
 | `AppTests` | View model tests, driven by the mock adapter. |
 | `project.yml` | Source of the Xcode project. `MaintenanceWatcher.xcodeproj` is generated and not committed. |
 | `scripts` | Checks, git hooks, the changelog generator, the release command, and the release steps in `scripts/release`. |

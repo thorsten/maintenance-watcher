@@ -2,6 +2,7 @@
 
 - Status: accepted
 - The account settings, the keychain layout and the settings schema are changed by ADR 0021.
+- Settings is a window of its own with Save and Cancel instead of a panel with Done: ADR 0023.
 
 ## Context
 

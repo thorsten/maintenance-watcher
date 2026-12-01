@@ -253,13 +253,13 @@ The app talks to the hosting platforms of the configured accounts and to GitHub 
 
 ## UI
 
-The app lives in the menu bar and has no Dock icon. One popover carries the whole product; Settings is a panel inside it.
+The app lives in the menu bar and has no Dock icon. One popover carries the list. Settings is a window of its own (ADR 0023).
 
 ### Menu bar icon
 
 - Template icon that adapts to light and dark menu bars, with the counter as text next to it.
 - States: normal, attention (a security update or failed CI is in the list), error (last refresh failed), refreshing.
-- Left click toggles the popover. Right click opens a menu: Refresh, Settings, Check for Updates…, Quit.
+- Left click toggles the popover. Right click opens a menu: Refresh, Settings…, Check for Updates…, Quit.
 
 ### Popover
 
@@ -272,14 +272,18 @@ The app lives in the menu bar and has no Dock icon. One popover carries the whol
 
 ### Settings
 
-| Group | Options |
+Settings is a window with a sidebar and one pane per area (ADR 0023). It opens from the gear in the popover, from "Settings…" in the right-click menu and with Command-comma. The app has no Dock icon, so opening it activates the app and brings the window to the front. Opening it again keeps what was typed. The default size is 980 by 680 points, the minimum 860 by 560; the window can be resized and remembers its frame.
+
+Changes are collected in a draft and applied together. "Save" (Return) checks the draft and closes the window; if an account cannot be saved, the window stays open on the Accounts pane with that account selected and the reason under the field it is about. "Cancel" and Escape discard the draft. The close button and Command-W close at once when nothing is unsaved, and otherwise ask: Save, Discard, Cancel. Adding or removing an account, saving or removing a token and the update switch apply at once. The filter and the ignore actions of the list apply at once too, also while Settings is open. A typed token is never kept after Cancel, after another account is selected or after the window is closed. The problem line for an unreadable or newer `settings.json` shows above every pane.
+
+| Pane | Options |
 | --- | --- |
-| Accounts | A list of accounts; add and remove apply at once, and the last one cannot be removed. Per account: host, login (optional), credential source, `gh` path, connection test with the account name, owners and organisations, extra repositories, include forks, include archived |
-| Scope | Ignored repositories and packages, for all accounts |
-| Refresh | Interval, refresh on wake |
+| Accounts | A list of accounts with add and remove; the last one cannot be removed. For the selected account, "Connection": platform, host, login (optional), credential source and `gh` path (GitHub), the token, connection test with the account name. "Scope": owners and organisations, extra repositories, include forks, include archived. An account of an unknown platform shows one line that this version cannot use it. |
+| Refresh | "Schedule": interval, refresh on wake. "Hidden": ignored repositories and packages, for all accounts |
 | Notifications | Security updates, CI failed, agent-prepared; each on or off |
 | Agent | Label name, branch prefix |
-| General | Language (system, English, German), theme, launch at login, update check |
+| General | Language (system, English, German), theme, launch at login, update check, log level |
+| Diagnostics | Run diagnostics, copy the report, the names switch, the report per account |
 
 Settings are stored as `settings.json` in the app's config directory. Unknown keys are preserved on write. The file carries `accounts`, a list; each entry has `id`, `platform`, `host`, `login`, `credential_source`, `gh_path` and its own `scope` (`excluded_owners`, `extra_repositories`, `include_forks`, `include_archived`). The ignore list, filters, notifications, agent rules and interval are global.
 
@@ -299,7 +303,7 @@ System notifications with repository and package in the text. A click opens the 
 
 ### Diagnostics
 
-Settings has a Diagnostics panel with a "Run diagnostics" button, as Sandbox Watcher does. It answers why no pull requests show up.
+The Settings window has a Diagnostics pane with a "Run diagnostics" button, as Sandbox Watcher does. It answers why no pull requests show up.
 
 - One block of checks per usable account, named "Account 1", "Account 2" in order (the number the log uses), or by host and login with "include names". The checks: `gh` found and logged in, token valid and for which account, host reachable, owners discovered, repositories found, pull requests fetched and how many were classified as updates, rate limit remaining, last error.
 - The result can be copied as text. It contains no token, no pull request body and no private repository name unless the owner opts in.

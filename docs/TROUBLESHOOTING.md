@@ -1,6 +1,6 @@
 # Troubleshooting
 
-Start with the Diagnostics panel: open the popover, click the gear, scroll to **Diagnostics** and choose **Run Diagnostics**. Each check says pass or fail and one line why. **Copy as Text** copies the result; it contains no token and no pull request text, and it names owners and repositories only when "Include owner and repository names" is switched on and applied with Done.
+Start with the Diagnostics panel: open Settings (the gear in the popover, "Settings…" in the right-click menu, or Command-comma), select **Diagnostics** in the sidebar and choose **Run Diagnostics**. Each check says pass or fail and one line why. **Copy as Text** copies the result; it contains no token and no pull request text, and it names owners and repositories only when "Include owner and repository names" is switched on and applied with Save.
 
 Each account has its own block in Diagnostics, headed "Account 1", "Account 2" and so on. The number counts the accounts in use, in order, and is the same as `account=N` in the log. Switch on "Include owner and repository names" to see host and login instead.
 
@@ -15,12 +15,12 @@ The app only reads. Nothing here can change a pull request.
 | Token: no token available | Neither the CLI nor the keychain has a token for the host. | One of the two rows above, or save a token in Settings > Accounts. |
 | Token: the hosting platform rejected the token | The token is expired, revoked, or not authorised for single sign-on. | Log in again or create a new token. For an organisation with SSO, authorise the token for it. |
 | Host: cannot be reached | No answer from the host. | Check the network and the host name in Settings > Accounts. |
-| Owners: 0 searched | Every owner is switched off. | Settings > Scope > Load Owners, and switch at least one on. |
+| Owners: 0 searched | Every owner is switched off. | Settings > Accounts > Scope > Load Owners, and switch at least one on. |
 | Pull requests: … 0 classified as updates | Pull requests were found, but none is a dependency update by the rules: Dependabot or Renovate author or branch, the agent label or branch prefix, or the label `dependencies`. | Check the agent label and branch prefix in Settings > Agent. Renovate's "Configure Renovate" pull request is left out on purpose. |
-| Pull requests: … hidden by the ignore list | The updates are there, but ignored. | Settings > Scope: remove entries from the ignored repositories or packages. |
+| Pull requests: … hidden by the ignore list | The updates are there, but ignored. | Settings > Refresh > Hidden: remove entries from the ignored repositories or packages. |
 | Partial errors | GitHub answered for some owners only, typically because an organisation requires single sign-on. | Authorise the token for that organisation. |
 
-Also check the list itself: an active filter hides rows. The header then says "… of … shown"; Clear in the filter bar resets it. Forks and archived repositories are left out unless switched on in Settings > Scope.
+Also check the list itself: an active filter hides rows. The header then says "… of … shown"; Clear in the filter bar resets it. Forks and archived repositories are left out unless switched on in Settings > Accounts > Scope.
 
 ## A GitLab account
 
@@ -33,10 +33,10 @@ The app reads GitLab with a personal access token that has the scope `read_api`,
 | Host: cannot be reached, and the host is an internal one | The certificate of the instance is not trusted by this Mac. The app never weakens the certificate check. | Put the certificate authority into the system keychain and trust it for SSL. |
 | "Enter the host name only …" | The host has a port or a path, for example `gitlab.example.com:8443` or `example.com/gitlab`. Only HTTPS on port 443 without a path prefix is supported. | Use an instance at the root of its host name. The form does not cut the entry for you. |
 | `Field '…' doesn't exist on type …` in the last error | The instance is older than GitLab 18.0, so a field the app asks for is missing. Diagnostics shows this text only with "Include owner and repository names" switched on; without it the last error says `unexpected`. The popover's line for the account shows the text either way. | Update the instance to 18.0 or later. |
-| A project is missing from the list | The account is no member of it. The app reads member projects only, not projects it can merely see. It also leaves out archived projects and forks unless Settings > Scope includes them. | Make the account a member, or add the project under extra repositories with its full path (`group/subgroup/project`). |
-| Merge requests of an owner are missing | The owner is the top-level group in the project's path. It may be switched off in Settings > Scope. An extra repository is read even then. | Switch the owner on. |
+| A project is missing from the list | The account is no member of it. The app reads member projects only, not projects it can merely see. It also leaves out archived projects and forks unless Settings > Accounts > Scope includes them. | Make the account a member, or add the project under extra repositories with its full path (`group/subgroup/project`). |
+| Merge requests of an owner are missing | The owner is the top-level group in the project's path. It may be switched off in Settings > Accounts > Scope. An extra repository is read even then. | Switch the owner on. |
 | The list is empty, and Diagnostics says "N open, 0 classified as updates, N skipped" | The instance calls itself by another host name than the one entered (an alias), so every merge request link points to that other host. The app opens links only on the account's host and skips every merge request whose link is elsewhere. | Enter the host the instance uses in its links (the host in a merge request's address in the browser) in Settings > Accounts. |
-| Owners: 0 searched, as info | The account is a member of no project, or every owner is switched off. For a GitLab account this is no error. | Make the account a member of the projects, or switch an owner on in Settings > Scope. |
+| Owners: 0 searched, as info | The account is a member of no project, or every owner is switched off. For a GitLab account this is no error. | Make the account a member of the projects, or switch an owner on in Settings > Accounts > Scope. |
 | Diagnostics: "GitLab reports no request budget." | GitLab tells no budget in GraphQL, so none is shown. The app slows down only after GitLab answers with 429. | Nothing. This is not an error. |
 | Partial errors: "GitLab refused a query as too complex; smaller requests were used." | The instance has a lower complexity limit than expected. The app switched to one project per request. The refresh is slower but complete. Diagnostics shows this text only with "Include owner and repository names" switched on; without it the line says "The platform sent errors together with data." | Nothing, unless the refresh fails with "GitLab refused the query as too complex." Then report it. |
 | An account with many projects refreshes slowly | The cost grows with the member projects and their open merge requests. Diagnostics shows the line "Requests: N for M projects" and the number of merge requests. | Switch off owners or move projects out of the account's membership. |
@@ -71,7 +71,9 @@ A refresh takes about ten seconds for 200 open pull requests. "Rate limit: … l
 
 ## Settings are not saved
 
-The popover shows one of these lines:
+A change in the Settings window is applied with **Save**. **Cancel**, Escape and **Discard** in the close question drop it. If Save leaves the window open, the Accounts pane shows the refused account and the reason under the field it is about.
+
+The Settings window shows one of these lines above every pane:
 
 - **settings.json cannot be read.** The file is not valid JSON. The app runs on defaults and does not touch the file. Fix it or remove it: `~/Library/Application Support/info.rinne.maintenance-watcher/settings.json`.
 - **settings.json was written by a newer version.** An older app is running against a newer file. It uses what it understands and writes nothing.

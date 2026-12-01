@@ -3,6 +3,7 @@
 - Status: accepted
 - Supersedes the `MenuBarExtra` part of ADR 0005.
 - The cache and the error line are changed by ADR 0021.
+- Settings is no longer a panel of the popover: ADR 0023.
 
 ## Context
 
