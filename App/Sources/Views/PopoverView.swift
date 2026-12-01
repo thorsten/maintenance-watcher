@@ -241,7 +241,7 @@ private struct RepositorySection: View {
     let showsHost: Bool
 
     private var title: String {
-        showsHost ? "\(group.repository.host)/\(group.repository.fullName)" : group.repository.fullName
+        group.repository.groupTitle(showsHost: showsHost)
     }
 
     var body: some View {
@@ -323,6 +323,14 @@ private struct RepositorySection: View {
 
 #Preview("Two accounts, one failed, German") {
     PreviewHost(accounts: PreviewData.twoAccounts(second: .failing(.network)), language: .de)
+}
+
+#Preview("Popover with a GitLab account") {
+    PreviewHost(accounts: PreviewData.withGitLab())
+}
+
+#Preview("GitLab account") {
+    PreviewHost(accounts: PreviewData.withGitLab(), screen: .settings, selected: 1)
 }
 
 #Preview("All accounts failed") {

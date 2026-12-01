@@ -168,6 +168,16 @@ enum L10n: String, CaseIterable, Sendable {
     case settingsProblemUnreadable = "settings.problem.unreadable"
     /// settings.json was written by a newer version (schema %d). Changes are not saved.
     case settingsProblemNewer = "settings.problem.newer"
+    /// Platform
+    case accountPlatform = "account.platform"
+    /// GitHub
+    case platformGitHub = "platform.github"
+    /// GitLab
+    case platformGitLab = "platform.gitlab"
+    /// gitlab.example.com
+    case accountHostPromptGitLab = "account.host.prompt.gitlab"
+    /// A personal access token with the scope read_api. It can only read.
+    case accountTokenHelpGitLab = "account.token.help.gitlab"
     /// Host
     case accountHost = "account.host"
     /// Credential source
@@ -220,6 +230,8 @@ enum L10n: String, CaseIterable, Sendable {
     case accountInvalidLogin = "account.invalidLogin"
     /// This is not a host name.
     case accountInvalidHost = "account.invalidHost"
+    /// Enter the host name only, for example gitlab.example.com. A port or a path is not supported.
+    case accountInvalidHostGitLab = "account.invalidHost.gitlab"
     /// The host changed: enter the token again.
     case accountTokenNeeded = "account.tokenNeeded"
     /// This version cannot use this account.

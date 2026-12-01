@@ -25,14 +25,33 @@ extension UpdatePullRequest {
 }
 
 extension AppController.AccountChange {
-    /// Why an account was refused; nil when it was added.
-    var messageKey: L10n? {
+    /// Why an account was refused; nil when it was added. A host that was refused is explained for the platform.
+    func messageKey(for platform: Platform?) -> L10n? {
         switch self {
         case .added: nil
         case .duplicate: .accountDuplicate
         case .invalidLogin: .accountInvalidLogin
-        case .invalidHost: .accountInvalidHost
+        case .invalidHost: platform == .gitLab ? .accountInvalidHostGitLab : .accountInvalidHost
         }
+    }
+}
+
+extension Platform {
+    /// The grey example in an empty host field.
+    func hostPrompt(_ strings: Strings) -> String {
+        self == .gitLab ? strings(.accountHostPromptGitLab) : "github.com"
+    }
+
+    /// The name in the platform picker.
+    func displayName(_ strings: Strings) -> String {
+        self == .gitLab ? strings(.platformGitLab) : strings(.platformGitHub)
+    }
+}
+
+extension RepositoryRef {
+    /// The title of a group header: the full path, with the host in front when another host has the same path.
+    func groupTitle(showsHost: Bool) -> String {
+        showsHost ? "\(host)/\(fullName)" : fullName
     }
 }
 

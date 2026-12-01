@@ -8,16 +8,21 @@ struct AccountsSection: View {
     let controller: AppController
     @Binding var draft: AppSettings
 
+    @State private var platform = Platform.gitHub
     @State private var host = ""
     @State private var login = ""
     @State private var refusal: AppController.AccountChange?
     /// The removal asks inline, not in an alert: an alert would close the popover.
     @State private var confirmsRemoval: Bool
 
-    init(controller: AppController, draft: Binding<AppSettings>, confirmsRemoval: Bool = false) {
+    init(
+        controller: AppController, draft: Binding<AppSettings>, confirmsRemoval: Bool = false,
+        platform: Platform = .gitHub
+    ) {
         self.controller = controller
         _draft = draft
         _confirmsRemoval = State(initialValue: confirmsRemoval)
+        _platform = State(initialValue: platform)
     }
 
     private var strings: Strings { controller.strings }
@@ -85,8 +90,15 @@ struct AccountsSection: View {
 
     private var adding: some View {
         VStack(alignment: .leading, spacing: 4) {
+            Picker(selection: $platform) {
+                ForEach([Platform.gitHub, .gitLab], id: \.self) { platform in
+                    Text(verbatim: platform.displayName(strings)).tag(platform)
+                }
+            } label: {
+                Text(verbatim: strings(.accountPlatform))
+            }
             HStack {
-                textField(strings(.accountHost), text: $host, prompt: "github.com")
+                textField(strings(.accountHost), text: $host, prompt: platform.hostPrompt(strings))
                 textField(strings(.accountLogin), text: $login, prompt: strings(.accountLogin))
                 Button {
                     add()
@@ -96,7 +108,7 @@ struct AccountsSection: View {
                 .disabled(host.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             hint(strings(.accountLoginHint))
-            if let key = refusal?.messageKey {
+            if let key = refusal?.messageKey(for: platform) {
                 hint(strings(key), symbolName: "exclamationmark.triangle")
             }
         }
@@ -105,7 +117,7 @@ struct AccountsSection: View {
     // MARK: Actions
 
     private func add() {
-        let change = controller.addAccount(host: host, login: login)
+        let change = controller.addAccount(platform: platform, host: host, login: login)
         guard case .added = change else {
             refusal = change
             return
@@ -155,8 +167,12 @@ private struct AccountsPreview: View {
     @State private var controller: AppController
     @State private var draft: AppSettings
     private let confirmsRemoval: Bool
+    private let platform: Platform
 
-    init(accounts: [AppSettings.Account], language: AppSettings.Language = .en, confirmsRemoval: Bool = false) {
+    init(
+        accounts: [AppSettings.Account], language: AppSettings.Language = .en, confirmsRemoval: Bool = false,
+        platform: Platform = .gitHub
+    ) {
         var settings = AppSettings()
         settings.general.language = language
         settings.accounts = accounts
@@ -167,10 +183,11 @@ private struct AccountsPreview: View {
         _controller = State(initialValue: controller)
         _draft = State(initialValue: controller.settings)
         self.confirmsRemoval = confirmsRemoval
+        self.platform = platform
     }
 
     var body: some View {
-        AccountsSection(controller: controller, draft: $draft, confirmsRemoval: confirmsRemoval)
+        AccountsSection(controller: controller, draft: $draft, confirmsRemoval: confirmsRemoval, platform: platform)
             .padding(10)
             .frame(width: PopoverLayout.width)
     }
@@ -201,4 +218,8 @@ private enum AccountsPreviewData {
 
 #Preview("Account with unknown platform") {
     AccountsPreview(accounts: AccountsPreviewData.unknownPlatform)
+}
+
+#Preview("Add account, GitLab") {
+    AccountsPreview(accounts: AccountsPreviewData.two, platform: .gitLab)
 }

@@ -201,3 +201,9 @@
 "diag.agent" = "Agent-Status";
 "diag.agent.count" = "%d von %d Agent-Pull-Requests haben einen Status-Kommentar";
 "diag.agent.failed" = "die Kommentare der Agent-Pull-Requests waren nicht lesbar; sie werden ohne Status gezeigt";
+"account.platform" = "Plattform";
+"platform.github" = "GitHub";
+"platform.gitlab" = "GitLab";
+"account.host.prompt.gitlab" = "gitlab.example.com";
+"account.token.help.gitlab" = "Ein persönliches Zugriffstoken mit dem Scope read_api. Es kann nur lesen.";
+"account.invalidHost.gitlab" = "Nur den Hostnamen eingeben, zum Beispiel gitlab.example.com. Ein Port oder ein Pfad wird nicht unterstützt.";

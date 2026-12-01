@@ -201,3 +201,9 @@
 "diag.agent" = "Agent status";
 "diag.agent.count" = "%d of %d agent pull requests carry a status comment";
 "diag.agent.failed" = "the comments of agent pull requests could not be read; they are shown without a status";
+"account.platform" = "Platform";
+"platform.github" = "GitHub";
+"platform.gitlab" = "GitLab";
+"account.host.prompt.gitlab" = "gitlab.example.com";
+"account.token.help.gitlab" = "A personal access token with the scope read_api. It can only read.";
+"account.invalidHost.gitlab" = "Enter the host name only, for example gitlab.example.com. A port or a path is not supported.";

@@ -91,4 +91,14 @@ struct ListFilterTests {
 
         #expect(try JSONDecoder().decode(ListFilter.self, from: JSONEncoder().encode(filter)) == filter)
     }
+
+    @Test("the text finds a nested path by a part of it")
+    func nestedPath() {
+        let gitLab = MockData.gitLabAccount(now: Fixtures.now)
+        let found = ListFilter(text: "tools/cli").apply(to: gitLab)
+
+        #expect(!found.isEmpty)
+        #expect(found.allSatisfy { $0.repository.fullName == "platform/tools/cli" })
+        #expect(found.count < gitLab.count)
+    }
 }

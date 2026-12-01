@@ -20,6 +20,17 @@ enum PreviewData {
             PreviewAccount(name: "client", host: "ghe.example.com", adapter: second),
         ]
     }
+
+    /// A GitHub account and a GitLab account on `gitlab.example.com`, whose project `platform/tools/cli` has a
+    /// three-part path.
+    static func withGitLab() -> [PreviewAccount] {
+        [
+            PreviewAccount(name: "work", host: "github.com", adapter: MockAdapter()),
+            PreviewAccount(
+                name: "client", host: "gitlab.example.com",
+                adapter: MockAdapter(pullRequests: MockData.gitLabAccount(now: Date())), platform: "gitlab"),
+        ]
+    }
 }
 
 /// One account of a preview: its login, its host and the mock adapter behind it.
@@ -27,6 +38,7 @@ struct PreviewAccount {
     var name: String
     var host: String
     var adapter: MockAdapter
+    var platform = "github"
 }
 
 /// A cache that already holds the mock list, twenty minutes old: what the app shows after a restart.
@@ -63,7 +75,8 @@ extension AppController {
     ) -> AppController {
         var settings = settings
         settings.accounts = accounts.enumerated().map { index, account in
-            AppSettings.Account(id: previewID(index), host: account.host, login: account.name)
+            AppSettings.Account(
+                id: previewID(index), platform: account.platform, host: account.host, login: account.name)
         }
         let adapters = Dictionary(
             uniqueKeysWithValues: accounts.enumerated().map { (previewID($0.offset), $0.element.adapter) })
@@ -131,7 +144,9 @@ struct PreviewHost: View {
     init(
         accounts: [PreviewAccount],
         kept: [Int: [UpdatePullRequest]] = [:],
-        language: AppSettings.Language = .en
+        language: AppSettings.Language = .en,
+        screen: AppController.Screen = .list,
+        selected: Int = 0
     ) {
         expandsAgentRows = false
         var settings = AppSettings()
@@ -143,6 +158,8 @@ struct PreviewHost: View {
             })
         let controller = AppController.inMemory(
             accounts: accounts, settings: settings, cache: PreviewCache(states: states))
+        controller.screen = screen
+        controller.selectedAccount = AppController.previewID(selected)
         _controller = State(initialValue: controller)
     }
 

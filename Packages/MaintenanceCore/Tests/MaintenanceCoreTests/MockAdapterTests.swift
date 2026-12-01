@@ -109,4 +109,20 @@ struct MockAdapterTests {
         await #expect(throws: AdapterError.auth) { try await failing.checkAuth() }
         await #expect(throws: AdapterError.auth) { try await failing.listUpdatePullRequests(in: .default) }
     }
+
+    @Test("the GitLab account has merge requests on its own host, one in a nested group")
+    func gitLabAccount() {
+        let list = MockData.gitLabAccount(now: Fixtures.now)
+
+        #expect(!list.isEmpty)
+        #expect(Set(list.map(\.id.platform)) == [.gitLab])
+        #expect(
+            list.allSatisfy { $0.id.host == "gitlab.example.com" && $0.id.description.contains("gitlab.example.com") })
+        #expect(
+            list.allSatisfy {
+                $0.webURL.host == "gitlab.example.com" && $0.repository.webURL.host == "gitlab.example.com"
+            })
+        #expect(list.contains { $0.repository.owner.contains("/") && $0.repository.fullName == "platform/tools/cli" })
+        #expect(Set(list.map(\.id)).count == list.count)
+    }
 }

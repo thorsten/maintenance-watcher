@@ -69,4 +69,28 @@ struct LocalizationTests {
         #expect(english(.accountInvalidHost) == "This is not a host name.")
         #expect(german(.accountInvalidHost) == "Das ist kein Hostname.")
     }
+
+    @Test("the GitLab account texts exist in both languages")
+    func gitLabTexts() {
+        let english = Strings(language: .en)
+        let german = Strings(language: .de)
+
+        #expect(english(.accountPlatform) == "Platform")
+        #expect(german(.accountPlatform) == "Plattform")
+        #expect(english(.platformGitHub) == "GitHub")
+        #expect(english(.platformGitLab) == "GitLab")
+        #expect(english(.accountHostPromptGitLab) == "gitlab.example.com")
+        #expect(
+            english(.accountTokenHelpGitLab) == "A personal access token with the scope read_api. It can only read.")
+        #expect(
+            german(.accountTokenHelpGitLab)
+                == "Ein persönliches Zugriffstoken mit dem Scope read_api. Es kann nur lesen.")
+        #expect(
+            english(.accountInvalidHostGitLab)
+                == "Enter the host name only, for example gitlab.example.com. A port or a path is not supported.")
+        #expect(
+            german(.accountInvalidHostGitLab)
+                == "Nur den Hostnamen eingeben, zum Beispiel gitlab.example.com. "
+                + "Ein Port oder ein Pfad wird nicht unterstützt.")
+    }
 }

@@ -12,19 +12,27 @@ extension SettingsScreen {
 
     private var accountControls: some View {
         Section(strings(.settingsAccount)) {
+            Picker(selection: selected.platform) {
+                Text(verbatim: Platform.gitHub.displayName(strings)).tag("github")
+                Text(verbatim: Platform.gitLab.displayName(strings)).tag("gitlab")
+            } label: {
+                Text(verbatim: strings(.accountPlatform))
+            }
             field(strings(.accountHost), text: selected.host)
             field(strings(.accountLogin), text: selected.login)
             hint(strings(.accountLoginHint))
-            if let key = controller.accountRefusal?.messageKey {
+            if let key = controller.accountRefusal?.messageKey(for: selected.wrappedValue.knownPlatform) {
                 hint(strings(key), symbolName: "exclamationmark.triangle")
             }
-            Picker(selection: selected.credentialSource) {
-                Text(verbatim: strings(.accountSourceAutomatic)).tag(AppSettings.CredentialSource.automatic)
-                Text(verbatim: strings(.accountSourceToken)).tag(AppSettings.CredentialSource.token)
-            } label: {
-                Text(verbatim: strings(.accountSource))
+            if selected.wrappedValue.usesCLI {
+                Picker(selection: selected.credentialSource) {
+                    Text(verbatim: strings(.accountSourceAutomatic)).tag(AppSettings.CredentialSource.automatic)
+                    Text(verbatim: strings(.accountSourceToken)).tag(AppSettings.CredentialSource.token)
+                } label: {
+                    Text(verbatim: strings(.accountSource))
+                }
+                field(strings(.accountGhPath), text: selected.ghPath, prompt: "/opt/homebrew/bin/gh")
             }
-            field(strings(.accountGhPath), text: selected.ghPath, prompt: "/opt/homebrew/bin/gh")
 
             // The token goes straight to the keychain. It is never part of the draft or of settings.json,
             // and it is never shown again. The controller keeps it for the selected account only.
@@ -59,7 +67,7 @@ extension SettingsScreen {
             if controller.tokenSaveFailed {
                 hint(strings(.accountTokenFailed), symbolName: "exclamationmark.triangle")
             }
-            hint(strings(.accountTokenPermissions))
+            hint(strings(selected.wrappedValue.usesCLI ? .accountTokenPermissions : .accountTokenHelpGitLab))
             if controller.tokenCanWrite == true {
                 hint(strings(.accountWriteHint), symbolName: "info.circle")
             }

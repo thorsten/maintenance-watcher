@@ -82,4 +82,37 @@ struct RepositoryGroupTests {
 
         #expect(RepositoryGroup.ambiguous(groups).isEmpty)
     }
+
+    private static func gitLabPullRequest(path: String, number: Int) -> UpdatePullRequest {
+        let parts = path.split(separator: "/").map(String.init)
+        let owner = parts.dropLast().joined(separator: "/")
+        let repository = RepositoryRef(
+            host: "gitlab.example.com", owner: owner, name: parts[parts.count - 1],
+            webURL: URL(fileURLWithPath: "/\(path)"))
+        return UpdatePullRequest(
+            id: PullRequestID(platform: .gitLab, repository: repository, number: number), repository: repository,
+            number: number, title: "Update dependency example to v1.0.1", webURL: repository.webURL,
+            author: "renovate-bot", createdAt: Fixtures.now, updatedAt: Fixtures.now, isDraft: false,
+            origin: .renovate, updates: [], updateType: .patch, isSecurity: false, ci: .passing,
+            review: .reviewRequired, mergeable: .clean, agent: nil)
+    }
+
+    @Test("a nested GitLab path is one group, named by its full path, ordered by it")
+    func nestedPath() {
+        let gitLab = MockData.gitLabAccount(now: Fixtures.now)
+        let groups = RepositoryGroup.grouping(gitLab + [Fixtures.pullRequest(number: 1, repository: "zulu")])
+        let names = groups.map(\.repository.fullName)
+
+        #expect(names.contains("platform/tools/cli"))
+        #expect(Set(names).count == names.count)
+        #expect(groups.first { $0.repository.fullName == "platform/tools/cli" }?.repository.name == "cli")
+        // Equal on every rule, two repositories are ordered by their full path, case aside.
+        let tied = ["platform/tools/cli", "platform/api", "Docs/site"].enumerated().map { index, path in
+            Self.gitLabPullRequest(path: path, number: index + 1)
+        }
+        #expect(
+            RepositoryGroup.grouping(tied).map(\.repository.fullName) == [
+                "Docs/site", "platform/api", "platform/tools/cli",
+            ])
+    }
 }

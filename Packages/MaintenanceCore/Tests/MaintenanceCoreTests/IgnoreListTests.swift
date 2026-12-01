@@ -85,4 +85,14 @@ struct IgnoreListTests {
 
         #expect(try JSONDecoder().decode(IgnoreList.self, from: data) == ignoreList)
     }
+
+    @Test("an ignore entry with a three-part path hides that repository, whatever its case")
+    func nestedRepository() {
+        let list = MockData.gitLabAccount(now: Fixtures.now)
+        let hidden = IgnoreList(repositories: ["Platform/Tools/CLI"]).visible(list)
+
+        #expect(hidden.count < list.count)
+        #expect(!hidden.contains { $0.repository.fullName == "platform/tools/cli" })
+        #expect(IgnoreList(repositories: ["tools/cli"]).visible(list).count == list.count)
+    }
 }

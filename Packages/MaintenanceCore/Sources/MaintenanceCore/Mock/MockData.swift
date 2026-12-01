@@ -217,15 +217,18 @@ public enum MockData {
         var review = ReviewState.reviewRequired
         var mergeable = Mergeable.clean
         var agent: AgentInfo?
+        var platform = Platform.gitHub
 
         func pullRequest(in repository: RepositoryRef, now: Date) -> UpdatePullRequest {
             let createdAt = now.addingTimeInterval(-hoursOld * 3600)
             return UpdatePullRequest(
-                id: PullRequestID(platform: .gitHub, repository: repository, number: number),
+                id: PullRequestID(platform: platform, repository: repository, number: number),
                 repository: repository,
                 number: number,
                 title: title,
-                webURL: MockData.url("\(repository.webURL.absoluteString)/pull/\(number)"),
+                webURL: MockData.url(
+                    "\(repository.webURL.absoluteString)/\(platform == .gitLab ? "-/merge_requests" : "pull")/\(number)"
+                ),
                 author: author,
                 createdAt: createdAt,
                 updatedAt: createdAt,
@@ -240,5 +243,44 @@ public enum MockData {
                 agent: agent
             )
         }
+    }
+}
+
+extension MockData {
+    /// A GitLab account on `gitlab.example.com`: merge requests that Renovate opened, three of them in
+    /// `platform/tools/cli`, a project in the nested group `platform/tools`. Previews and tests use it.
+    public static func gitLabAccount(now: Date) -> [UpdatePullRequest] {
+        let host = "gitlab.example.com"
+        func project(_ owner: String, _ name: String) -> RepositoryRef {
+            RepositoryRef(host: host, owner: owner, name: name, webURL: url("https://\(host)/\(owner)/\(name)"))
+        }
+        func request(_ number: Int, _ title: String, hoursOld: Double, _ update: PackageUpdate, ci: CIStatus) -> Sample
+        {
+            Sample(
+                number: number, title: title, hoursOld: hoursOld, author: "renovate-bot", origin: .renovate,
+                updates: [update], updateType: .minor, ci: ci, platform: .gitLab)
+        }
+        let cli = project("platform/tools", "cli")
+        let shop = project("acme", "shop")
+        return [
+            request(
+                31, "Update dependency cobra to v1.9.1", hoursOld: 6,
+                PackageUpdate(ecosystem: "go", name: "github.com/spf13/cobra", from: "1.8.1", to: "1.9.1"),
+                ci: .passing),
+            request(
+                29, "Update module golang.org/x/sys to v0.30.0", hoursOld: 50,
+                PackageUpdate(ecosystem: "go", name: "golang.org/x/sys", from: "0.29.0", to: "0.30.0"),
+                ci: .failing),
+            request(
+                27, "Update golang Docker tag to v1.24", hoursOld: 120,
+                PackageUpdate(ecosystem: "docker", name: "golang", from: "1.23", to: "1.24"),
+                ci: .pending),
+        ].map { $0.pullRequest(in: cli, now: now) }
+            + [
+                request(
+                    112, "Update dependency vite to v7.2.0", hoursOld: 30,
+                    PackageUpdate(ecosystem: "npm", name: "vite", from: "7.1.0", to: "7.2.0"),
+                    ci: .passing)
+            ].map { $0.pullRequest(in: shop, now: now) }
     }
 }

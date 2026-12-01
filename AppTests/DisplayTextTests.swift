@@ -185,4 +185,30 @@ struct DisplayTextTests {
         // A message from the platform is shown as it came.
         #expect(AdapterError.unexpected("GitHub answered with HTTP status 418.").message(german).contains("418"))
     }
+
+    @Test("the group header of a three-part path, with and without the host")
+    func groupTitle() throws {
+        let cli = try #require(
+            MockData.gitLabAccount(now: Date()).first { $0.repository.fullName == "platform/tools/cli" })
+
+        #expect(cli.repository.groupTitle(showsHost: false) == "platform/tools/cli")
+        #expect(cli.repository.groupTitle(showsHost: true) == "gitlab.example.com/platform/tools/cli")
+    }
+
+    @Test("a refused host is explained for the platform of the account")
+    func refusalWording() {
+        let refusal = AppController.AccountChange.invalidHost
+
+        #expect(refusal.messageKey(for: .gitHub) == .accountInvalidHost)
+        #expect(refusal.messageKey(for: .gitLab) == .accountInvalidHostGitLab)
+        #expect(refusal.messageKey(for: nil) == .accountInvalidHost)
+        #expect(AppController.AccountChange.duplicate.messageKey(for: .gitLab) == .accountDuplicate)
+        #expect(AppController.AccountChange.added(AccountID("x")).messageKey(for: .gitLab) == nil)
+    }
+
+    @Test("the host prompt names an example for GitLab")
+    func hostPrompt() {
+        #expect(Platform.gitHub.hostPrompt(english) == "github.com")
+        #expect(Platform.gitLab.hostPrompt(english) == "gitlab.example.com")
+    }
 }
