@@ -2,6 +2,17 @@
 
 Generated from the commit history by `scripts/changelog.sh`. Do not edit by hand.
 
+## v0.7.1 (2026-12-01)
+
+### Fixes
+
+- **app:** decide a refused quit before AppKit is told to wait (b06b720)
+- **app:** refresh after a token stored with the Save Token button (6c6f0c4)
+- **app:** say in Settings why a control is off (16af3cd)
+- **app:** refuse a quit while another settings sheet is open (df7c990)
+- **app:** ask before quitting with unsaved settings, refresh after token (b6fddf3)
+- **app:** keep a refresh pass alive and run a refresh asked during it (a7288b1)
+
 ## v0.7.0 (2026-12-01)
 
 ### Features
