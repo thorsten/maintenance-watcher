@@ -76,7 +76,7 @@ Mock mode keeps nothing: no settings file, keychain, cache or log is touched.
 - [ ] After changing a setting, `~/Library/Application Support/info.rinne.maintenance-watcher/settings.json` exists, has `"schema_version" : 2` and contains no token.
 - [ ] Add a key by hand to that file, change a setting in the app, and check that the key is still there.
 - [ ] Write `{` into the file and start the app: one line says the file cannot be read, the app works on defaults, and the file is unchanged after changing a setting.
-- [ ] Settings > Account: save a token. "A token is stored in the keychain." appears, the field is empty again, and Keychain Access shows an entry for the account. Remove Token deletes it.
+- [ ] Settings > Accounts: save a token. "A token is stored in the keychain." appears, the field is empty again, and Keychain Access shows an entry for the account. Remove Token deletes it.
 - [ ] With "Own token only" and no token stored, a refresh says "Not signed in …".
 - [ ] Test Connection shows "Connected as <your login>".
 - [ ] Settings > Scope > Load Owners lists your account and organisations. Switch one off, Done: its repositories are gone after the refresh.
@@ -95,7 +95,7 @@ Needs a second account: another login on github.com, or a GitHub Enterprise Serv
 - [ ] Break the second account's token (save a wrong one). After a refresh its line appears in the popover with "list from … ago", its pull requests stay, the first account's list is fresh, and the glyph shows the error state.
 - [ ] Fix the token. After the next refresh the line goes, and no notification appears.
 - [ ] Add a second account on the same host with a login. Both work; Test Connection shows each login.
-- [ ] Remove an account in Settings. Its rows are gone from the list at once, and Keychain Access no longer shows its entry. The last account has no remove button.
+- [ ] Remove an account in Settings. Its rows are gone from the list at once, and Keychain Access no longer shows its entry. With one account left, its remove button is disabled.
 - [ ] Add an account, and check that its first list raises no notification.
 - [ ] Start once with a version 1 `settings.json` (the old `account` key, schema 1) and an own token saved by the earlier version. The backup `settings.backup-v1.json` exists, the file now has `accounts` and schema 2, and the token still works without being entered again.
 

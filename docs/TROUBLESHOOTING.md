@@ -24,7 +24,7 @@ Also check the list itself: an active filter hides rows. The header then says "â
 
 ## One account fails
 
-The popover shows one line for each failed account: its name, the error and the age of its list ("list from 5 min ago", or "no list yet"). The list of that account stays; the other accounts are fresh. The menu bar glyph shows the error state while any account fails. When the account works again, the line goes and nothing notifies.
+The popover shows one line for each failed account: its name, the error and the age of its list ("list from 5 min ago", or "no list yet"). The list of that account stays; the other accounts are fresh. The menu bar glyph shows the error state while any account fails. When the account works again, the line goes. Pull requests that were already known do not notify again; a real change during the outage, such as a new security update or a CI run that failed, notifies as usual.
 
 - A refresh that is cancelled marks every account with "unexpected error" until the next pass. The app restarts a refresh on wake, so this can show after sleep. The next scheduled refresh clears it.
 - A refresh asked for while another one runs is ignored. After you edit or add an account, its first list can wait for the next scheduled refresh.

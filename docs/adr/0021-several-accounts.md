@@ -27,6 +27,8 @@ The owner has more than one GitHub account and uses GitHub Enterprise Server nex
 - Two accounts may not share platform, host and login, compared without case. Settings refuses the duplicate.
 - A login must start with a letter or a digit and contain only letters, digits, hyphens and underscores, at most 100 characters. Settings refuses anything else. With a login, the app runs `gh auth token --user <login>`; without one it takes the host's active `gh` account.
 - Settings has a list of accounts. Adding and removing apply at once: removing deletes the account's token and its cached list. Field edits stay in the draft until Done. The last account cannot be removed. An invalid host and an invalid login are refused.
+- A host is stored trimmed and in lower case: when the settings file is read, when an account is added and when one is edited (review). The host goes into every pull request's id; written in two cases, it listed and notified one pull request twice, and an edit of the case alone changed every id.
+- A token typed in Settings and the reason Done refused an edit belong to the selected account. Both are emptied whenever another account is selected, also through adding, removing or a refused Done, and the token after it was saved (review). Before, a token typed for one account could be saved for another.
 
 **Settings file, schema 2**
 
@@ -37,7 +39,7 @@ The owner has more than one GitHub account and uses GitHub Enterprise Server nex
 **Keychain**
 
 - One entry per account under `<id>|<platform>|<host, lowercased>`. The parts escape `%` and `|`. A token is found only for the platform and host it was saved for, so it never travels to another host.
-- Only the account `primary` reads the old per-host entry, and it copies it to the new entry on the first read. Saving a token for `primary`, removing its token and removing the account delete the old entry too (review). Without that, a replaced token came back after the host was switched away and back.
+- Only the account `primary` on GitHub reads the old per-host entry (review: the single-account versions stored GitHub tokens only), and it copies it to the new entry on the first read. Saving a token for `primary`, removing its token and removing the account delete the old entry too (review). Without that, a replaced token came back after the host was switched away and back.
 
 **Cache, schema 2**
 
@@ -50,7 +52,7 @@ The owner has more than one GitHub account and uses GitHub Enterprise Server nex
 - Merge: fresh before old, earlier account on equal times, approved when any account approved.
 - A rate-limited account is skipped until its reset. The interval is stretched only when every asked account is low on budget.
 - The first list of an account is recorded without notifications, so a new account does not flood the owner.
-- Links are opened only on the host of a configured account.
+- A pull request's link is opened only when its repository's host is the host of a configured account and the link is on that same host (review: before, any configured host was accepted). A link from a notification is opened only on the host of a configured account.
 
 **Popover**
 
