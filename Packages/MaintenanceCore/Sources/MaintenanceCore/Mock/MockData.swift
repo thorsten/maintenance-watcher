@@ -13,6 +13,70 @@ public enum MockData {
         storefront(now: now) + billingAPI(now: now) + docsSite(now: now) + infra(now: now)
     }
 
+    /// A second, small list for the states of the agent convention's level 2 that the standard list does
+    /// not have: a ready agent pull request with two replaced pull requests that are still open (one of
+    /// them a security update), one that needs attention, and one that failed. Previews and tests use
+    /// it; `--mock` does not, so the counts of the standard list stay as documented.
+    public static func agentStates(now: Date) -> [UpdatePullRequest] {
+        let repository = repository("storefront")
+        func run(_ result: AgentInfo.Result, hoursAgo: Double, supersedes: [Int], summary: String) -> AgentInfo {
+            agentRun(result, finishedAt: now.addingTimeInterval(-hoursAgo * 3600), supersedes, summary)
+        }
+        return [
+            Sample(
+                number: 510, title: "Weekly maintenance: 2 updates", hoursOld: 3, author: "maintenance-bot",
+                origin: .agent,
+                updates: [
+                    PackageUpdate(ecosystem: "composer", name: "guzzlehttp/guzzle", from: "7.9.2", to: "7.9.3"),
+                    PackageUpdate(ecosystem: "composer", name: "symfony/console", from: "7.3.1", to: "7.3.2"),
+                ],
+                updateType: .patch, ci: .passing,
+                agent: run(.ready, hoursAgo: 3, supersedes: [505, 498], summary: "Merged two updates. All tests pass.")
+            ),
+            Sample(
+                number: 505, title: "Bump guzzlehttp/guzzle from 7.9.2 to 7.9.3", hoursOld: 30,
+                updates: [PackageUpdate(ecosystem: "composer", name: "guzzlehttp/guzzle", from: "7.9.2", to: "7.9.3")],
+                updateType: .patch, isSecurity: true, ci: .passing
+            ),
+            Sample(
+                number: 498, title: "Bump symfony/console from 7.3.1 to 7.3.2", hoursOld: 52,
+                updates: [PackageUpdate(ecosystem: "composer", name: "symfony/console", from: "7.3.1", to: "7.3.2")],
+                updateType: .patch, ci: .failing
+            ),
+            Sample(
+                number: 511, title: "Update phpunit/phpunit to 12.0.0", hoursOld: 2, author: "maintenance-bot",
+                origin: .agent,
+                updates: [PackageUpdate(ecosystem: "composer", name: "phpunit/phpunit", from: "11.5.0", to: "12.0.0")],
+                updateType: .major, ci: .failing,
+                agent: run(
+                    .needsAttention, hoursAgo: 2, supersedes: [507],
+                    summary: "Updated PHPUnit; four tests use a removed assertion and still fail.")
+            ),
+            Sample(
+                number: 507, title: "Bump phpunit/phpunit from 11.5.0 to 12.0.0", hoursOld: 20,
+                updates: [PackageUpdate(ecosystem: "composer", name: "phpunit/phpunit", from: "11.5.0", to: "12.0.0")],
+                updateType: .major, ci: .failing
+            ),
+            Sample(
+                number: 512, title: "Update twig/twig to 3.22.0", hoursOld: 1, author: "maintenance-bot", isDraft: true,
+                origin: .agent,
+                updates: [PackageUpdate(ecosystem: "composer", name: "twig/twig", from: "3.21.0", to: "3.22.0")],
+                updateType: .minor, ci: CIStatus.none,
+                agent: run(
+                    .failed, hoursAgo: 1, supersedes: [], summary: "The run stopped: composer could not resolve.")
+            ),
+        ].map { $0.pullRequest(in: repository, now: now) }
+    }
+
+    private static func agentRun(
+        _ result: AgentInfo.Result, finishedAt: Date, _ supersedes: [Int], _ summary: String
+    ) -> AgentInfo {
+        AgentInfo(
+            result: result, runID: "mock-run-\(result.rawValue)", supersedes: supersedes,
+            startedAt: finishedAt.addingTimeInterval(-448), finishedAt: finishedAt, costUSD: 0.42, summary: summary
+        )
+    }
+
     private static func storefront(now: Date) -> [UpdatePullRequest] {
         let repository = repository("storefront")
         return [

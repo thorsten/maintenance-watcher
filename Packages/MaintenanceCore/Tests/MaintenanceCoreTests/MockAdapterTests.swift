@@ -48,6 +48,21 @@ struct MockAdapterTests {
         #expect(ReviewCounter.count(try await fetch()) == MockData.needsReviewCount)
     }
 
+    @Test("the agent states cover every result, and only the ready one folds what it replaces")
+    func agentStates() throws {
+        let list = MockData.agentStates(now: Fixtures.now)
+        let overview = PullRequestOverview(pullRequests: list)
+
+        #expect(Set(list.compactMap { $0.agent?.result }) == Set(AgentInfo.Result.allCases))
+        #expect(Set(list.map(\.id)).count == list.count)
+        let ready = try #require(list.first { $0.agent?.result == .ready })
+        #expect(overview.superseded[ready.id]?.map(\.number) == [505, 498])
+        #expect(overview.superseded.count == 1)
+        // The ready one inherits the security mark of what it replaces; 507 stays a row.
+        #expect(overview.pullRequests.first { $0.id == ready.id }?.isSecurity == true)
+        #expect(overview.pullRequests.map(\.number).sorted() == [507, 510, 511, 512])
+    }
+
     @Test("only links to https URLs on its host")
     func httpsOnly() async throws {
         for pullRequest in try await fetch() {
