@@ -67,12 +67,14 @@ extension AppController {
         return nil
     }
 
-    /// Saves the typed token for the selected account; the field is emptied once the token is stored.
-    func saveDraftToken() {
+    /// Saves the typed token for the selected account; the field is emptied once the token is stored. True when
+    /// the token was stored: the account is to be fetched again with it, so a refresh is due.
+    @discardableResult
+    func saveDraftToken() -> Bool {
         saveToken(draftToken, for: selectedAccount)
-        if !tokenSaveFailed {
-            draftToken = ""
-        }
+        guard !tokenSaveFailed else { return false }
+        draftToken = ""
+        return true
     }
 
     /// False when an account in `draft` was edited into one that cannot be saved: that account is selected,

@@ -141,4 +141,22 @@ extension AppControllerTests {
         #expect(controller.settingsDraft?.refresh.intervalMinutes == 30)
         #expect(controller.settings.refresh.intervalMinutes != 30)
     }
+
+    @Test("Save Token reports a refresh is due once the token is stored")
+    func saveTokenAsksForRefresh() {
+        let controller = makeTokenController()
+        controller.draftToken = typed
+
+        #expect(controller.saveDraftToken())
+    }
+
+    @Test("Save Token reports no refresh when the store refuses the token")
+    func refusedSaveTokenAsksForNoRefresh() {
+        let controller = makeTokenController()
+        tokens.refusesSaves = true
+        controller.draftToken = typed
+
+        #expect(!controller.saveDraftToken())
+        #expect(controller.tokenSaveFailed)
+    }
 }

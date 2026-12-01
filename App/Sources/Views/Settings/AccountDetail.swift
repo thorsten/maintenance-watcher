@@ -120,7 +120,9 @@ struct AccountDetail: View {
             }
         }
         Button {
-            controller.saveDraftToken()
+            if controller.saveDraftToken() {
+                Task { await controller.model.refresh() }
+            }
         } label: {
             Text(verbatim: strings(.accountTokenSave))
         }
