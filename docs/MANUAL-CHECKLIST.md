@@ -219,3 +219,4 @@ The mock list has no replaced pull requests; these items need real data that fol
 | 2026-12-01 | `8f8e2bf` (before v0.7.1) | 27.2.1 | Thorsten Rinne | Pass |
 | 2026-12-02 | `2654f57` | 27.2.1 | Thorsten Rinne | Pass, section "GitLab (live mode)" on an Enterprise Edition instance; the Community Edition item was not run |
 | 2026-12-02 | `156bb1a` (v0.8.0) | 27.2.1 | Thorsten Rinne | Pass, section "Azure DevOps (live mode)"; the output of the owner checks script was not recorded |
+| 2026-12-02 | `196ceed` (v0.8.2) | 27.2.1 | Thorsten Rinne | Pass, section "Updates and release": the installed 0.8.1 updated itself to 0.8.2 through the app. The other items of the section were not reported |
