@@ -19,7 +19,7 @@ Maintenance Watcher is a read-only menu bar app that shows every open dependency
 
 - No approving, merging, closing, commenting or rebasing from the app. The app never writes to a hosting platform.
 - No triggering of agent runs in v1.
-- No GitLab or Azure DevOps in v1. The architecture must allow both later. GitLab came with M7, delivery 2 (ADR 0022); Azure DevOps is delivery 3.
+- No GitLab or Azure DevOps in v1. The architecture must allow both later. GitLab came with M7, delivery 2 (ADR 0022); Azure DevOps with delivery 3 (ADR 0024). Not supported: Azure DevOps Server (self-hosted).
 - No team features, no server component, no telemetry.
 - No general pull request inbox. Only dependency updates are shown.
 
@@ -115,7 +115,8 @@ Maintenance Watcher is a native Swift app for macOS. It keeps the split that [Sa
 | --- | --- |
 | `Packages/MaintenanceCore` | Swift package, target `MaintenanceCore`: domain model, `PlatformAdapter` protocol, classification and parsing, sorting, counter logic, change detection for notifications, mock adapter. Foundation only; no AppKit, no SwiftUI. |
 | `Packages/MaintenanceCore`, target `GitHubAdapter` | GitHub adapter (v1). |
-| `Packages/MaintenanceCore`, target `GitLabAdapter` | GitLab adapter (M7, delivery 2), with its own GraphQL client. Azure DevOps gets a sibling target later. |
+| `Packages/MaintenanceCore`, target `GitLabAdapter` | GitLab adapter (M7, delivery 2), with its own GraphQL client. |
+| `Packages/MaintenanceCore`, target `AzureDevOpsAdapter` | Azure DevOps adapter (M7, delivery 3), with its own REST client that sends GET only. |
 | `App` | Xcode app target: menu bar item and counter, popover, settings, keychain and `gh` lookup, scheduler, notifications, updater. Uses the package and holds no business logic. |
 | `Packages/MaintenanceCore/Tests` | Unit tests and recorded API responses as fixtures. |
 | `site` | Website and the update feed. |
@@ -173,6 +174,33 @@ Added in M7, delivery 2 (ADR 0022). The target `GitLabAdapter` has its own Graph
 - **Errors:** 401 and 403 are `auth`; 429 is `rateLimited`, with the reset from `Retry-After` or `RateLimit-Reset` when plausible and at most one hour; no connection, a timeout and a TLS failure are `network`; anything else is `unexpected`, without a token and without a response body. The client follows no redirect.
 - **No budget and no token rights:** GitLab reports neither in GraphQL. The adapter is no `RateLimitReporting`, and the hint "token can also write" does not appear.
 - **Nested groups:** a repository's full name is its full path, with two or more parts. Wherever a full name is split, it is split at the last slash. Extra repositories of a GitLab account are full project paths.
+
+## Azure DevOps adapter
+
+Added in M7, delivery 3 (ADR 0024). The target `AzureDevOpsAdapter` has its own REST client that can send a GET and nothing else. It reads `https://dev.azure.com/<organisation>/`, with the token as HTTP Basic (`:<token>`) and `api-version` in every query. Only organisations in the cloud are supported, one account per organisation; the organisation is the account's login. The requests are recorded in [AZURE-DEVOPS-REQUESTS.md](AZURE-DEVOPS-REQUESTS.md). **The adapter was built from Microsoft's REST reference, version 7.1; nothing was run against a real organisation.** The assumptions that are still unconfirmed are listed in ADR 0024, and the owner's checklist run is the acceptance.
+
+- **Discovery:** the repository list of the organisation, one request. An owner is a project. Projects can be switched off individually. An extra repository is entered as `project/repository` and is read even when its project is off. Disabled repositories (what "archived" means here) and forks are dropped unless the scope includes them.
+- **Pull requests:** the active pull requests of each project, in pages. `OriginClassifier` drops what is no dependency update before details are read. For each update pull request the adapter reads the pull request itself and its policy evaluations; for agent pull requests that do not come from a fork it reads the threads. Diagnostics shows the counts and the request count.
+- **Mapping:**
+
+| Snapshot | Azure DevOps |
+| --- | --- |
+| owner, name | `<organisation>/<project>`, the repository's name; the full name has three parts |
+| number | `pullRequestId` |
+| title, body | `title`; `description` from the detail request (the list cuts it) |
+| link | built from organisation, project, repository and id, each part percent-encoded |
+| author, branch | `createdBy.displayName`; `sourceRefName` without `refs/heads/` |
+| labels, draft | the label names; `isDraft` |
+| CI | from the policy evaluations of a build validation: failing when one is rejected or broken, else pending when one is queued or running, else passing when one is approved, else none. Status checks do not count yet (their policy type id is unconfirmed) |
+| review | approved when the account's id voted 10 or 5; changes requested when it voted -5 or -10; review required when a reviewer policy is not met; else none. A vote through a group is not looked at |
+| conflicts | `mergeStatus`: `conflicts` conflicting, `succeeded` clean, else unknown |
+| security | the label `security` and `[security]` in a Renovate title; there are no linked alerts |
+| comments | the text comments of the pull request's creator, matched by identity id, for agent pull requests not from a fork |
+
+- **Errors:** 401, 203 and every redirect are `auth` and end the refresh; so is a 403 on the identity or the repository list. A 403 on one project, one detail or one thread request is a partial error. A 404 for a pull request leaves it out; a 404 for the organisation is `unexpected` and names it. 429 is `rateLimited`, with the reset from `Retry-After` when plausible and at most one hour. No connection, a timeout and a TLS failure are `network`. The client follows no redirect.
+- **Budget:** the `X-RateLimit-*` headers are reported when they arrive, so the scheduler can stretch its interval. The adapter never waits. No token rights are reported.
+- **Names and links:** a full name is split at the last slash. The ignore list takes `organisation/project/repository`. A link is opened only when it is on `dev.azure.com` and its first path segment is the organisation of a configured account.
+- **Not supported:** Azure DevOps Server, `visualstudio.com` addresses, Microsoft Entra sign-in, TFVC, Dependabot, Advanced Security alerts and build results from the Build API.
 
 ## Agent convention
 
@@ -237,9 +265,11 @@ Recommended permissions for an own token: read-only access to metadata, pull req
 
 A GitLab account uses an own token only: a personal access token with the scope `read_api`. It is stored like any own token and never goes to another host. `gh` is never started for it.
 
+An Azure DevOps account uses an own token only: a personal access token for the one organisation with the scope "Code (Read)" and nothing else. It is stored like any own token and goes to `dev.azure.com` only. `gh` is never started for it.
+
 ### Rules
 
-- The adapter sends only read queries. No GraphQL mutation and no REST write method may appear in the code base. A test or lint rule checks this.
+- The adapter sends only read queries. No GraphQL mutation and no REST write method may appear in the code base. A test or lint rule checks this. The Azure DevOps client can send only a GET.
 - If the token has write scopes, the app works but shows a hint that a read-only token is sufficient.
 - Tokens never appear in logs, error messages, crash output or the UI.
 - Pull request titles, bodies, labels and comments are untrusted input. Render them as plain text; never as HTML and never as Markdown with raw HTML enabled.
@@ -429,7 +459,7 @@ Each milestone ends with a working, tested state and a tagged release. Do them i
 8. **M7, more hosting platforms.** Three deliveries, each with its own release:
     1. **Several accounts, GitHub only.** Built (ADR 0021).
     2. **GitLab adapter, including self-hosted instances.** Built (ADR 0022); accepted when the owner has run the section "GitLab" of the manual checklist.
-    3. Azure DevOps adapter.
+    3. **Azure DevOps adapter, cloud organisations.** Built (ADR 0024); accepted when the owner has run the section "Azure DevOps" of the manual checklist.
 
 ## Decisions
 
