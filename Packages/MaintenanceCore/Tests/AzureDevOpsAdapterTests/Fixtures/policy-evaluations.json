@@ -1,0 +1,24 @@
+{
+  "count": 3,
+  "value": [
+    {
+      "evaluationId": "dddddddd-0000-0000-0000-000000000001",
+      "status": "approved",
+      "configuration": {
+        "isEnabled": true,
+        "isBlocking": true,
+        "type": { "id": "0609b952-1397-4640-95ec-e00a01b2c241", "displayName": "Build" }
+      }
+    },
+    { "status": 7 },
+    {
+      "evaluationId": "dddddddd-0000-0000-0000-000000000002",
+      "status": "queued",
+      "configuration": {
+        "isEnabled": true,
+        "isBlocking": true,
+        "type": { "id": "FA4E907D-C16B-4A4C-9DFA-4906E5D171DD", "displayName": "Minimum approval count" }
+      }
+    }
+  ]
+}

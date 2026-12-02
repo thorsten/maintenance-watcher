@@ -1,0 +1,27 @@
+{
+  "count": 4,
+  "value": [
+    {
+      "id": "aaaaaaaa-0000-0000-0000-000000000001",
+      "name": "web-shop",
+      "url": "https://dev.azure.com/contoso/p1/_apis/git/repositories/aaaaaaaa-0000-0000-0000-000000000001",
+      "webUrl": "https://dev.azure.com/contoso/Fabrikam%20Shop/_git/web-shop",
+      "isFork": false,
+      "isDisabled": false,
+      "project": { "id": "bbbbbbbb-0000-0000-0000-000000000001", "name": "Fabrikam Shop", "state": "wellFormed" }
+    },
+    {
+      "id": "aaaaaaaa-0000-0000-0000-000000000002",
+      "name": "no-optional-fields",
+      "project": { "id": "bbbbbbbb-0000-0000-0000-000000000001", "name": "Fabrikam Shop" }
+    },
+    { "id": 42, "name": "malformed" },
+    {
+      "id": "aaaaaaaa-0000-0000-0000-000000000003",
+      "name": "old-fork",
+      "isFork": true,
+      "isDisabled": true,
+      "project": { "id": "bbbbbbbb-0000-0000-0000-000000000001", "name": "Fabrikam Shop" }
+    }
+  ]
+}

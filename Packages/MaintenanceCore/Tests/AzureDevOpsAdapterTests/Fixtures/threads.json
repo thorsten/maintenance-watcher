@@ -1,0 +1,41 @@
+{
+  "count": 3,
+  "value": [
+    {
+      "id": 1,
+      "status": "active",
+      "isDeleted": false,
+      "comments": [
+        {
+          "id": 1,
+          "author": { "id": "11111111-2222-3333-4444-555555555555", "displayName": "Renovate Bot" },
+          "content": "Renovate status: all checks passed.",
+          "commentType": "text",
+          "isDeleted": false,
+          "lastUpdatedDate": "2026-12-01T09:30:00.25Z"
+        },
+        {
+          "id": 2,
+          "author": { "id": "11111111-2222-3333-4444-555555555555" },
+          "commentType": "text",
+          "isDeleted": true,
+          "lastUpdatedDate": "2026-12-01T09:31:00Z"
+        }
+      ]
+    },
+    { "id": "malformed", "comments": 3 },
+    {
+      "id": 2,
+      "isDeleted": false,
+      "comments": [
+        {
+          "id": 1,
+          "author": { "id": "66666666-2222-3333-4444-555555555555" },
+          "content": "Looks good to me.",
+          "commentType": "system",
+          "lastUpdatedDate": "2026-12-01T09:32:00Z"
+        }
+      ]
+    }
+  ]
+}

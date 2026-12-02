@@ -1,0 +1,42 @@
+{
+  "count": 3,
+  "value": [
+    {
+      "pullRequestId": 7,
+      "title": "Update dependency lodash to v4.17.21",
+      "description": "This PR updates lodash. The text is truncated by the list at 400 symbols.",
+      "sourceRefName": "refs/heads/renovate/lodash-4.x",
+      "targetRefName": "refs/heads/main",
+      "status": "active",
+      "isDraft": false,
+      "mergeStatus": "succeeded",
+      "creationDate": "2026-11-30T08:15:30.1234567Z",
+      "createdBy": { "id": "11111111-2222-3333-4444-555555555555", "displayName": "Renovate Bot" },
+      "reviewers": [
+        { "id": "11111111-2222-3333-4444-555555555555", "displayName": "Ada Fabrikam", "vote": 10, "isRequired": false }
+      ],
+      "repository": {
+        "id": "aaaaaaaa-0000-0000-0000-000000000001",
+        "name": "web-shop",
+        "project": { "id": "bbbbbbbb-0000-0000-0000-000000000001", "name": "Fabrikam Shop" }
+      }
+    },
+    { "pullRequestId": "not a number", "title": "malformed" },
+    {
+      "pullRequestId": 8,
+      "title": "Bump left-pad",
+      "sourceRefName": "refs/heads/dependabot/npm/left-pad-2",
+      "isDraft": true,
+      "mergeStatus": "conflicts",
+      "creationDate": "2026-12-01T10:00:00Z",
+      "createdBy": { "id": "66666666-2222-3333-4444-555555555555", "displayName": "Dependabot" },
+      "labels": [ { "id": "cccccccc-0000-0000-0000-000000000001", "name": "dependencies", "active": true } ],
+      "forkSource": { "repository": { "id": "aaaaaaaa-0000-0000-0000-0000000000ff", "name": "web-shop" } },
+      "repository": {
+        "id": "aaaaaaaa-0000-0000-0000-000000000001",
+        "name": "web-shop",
+        "project": { "id": "bbbbbbbb-0000-0000-0000-000000000001", "name": "Fabrikam Shop" }
+      }
+    }
+  ]
+}

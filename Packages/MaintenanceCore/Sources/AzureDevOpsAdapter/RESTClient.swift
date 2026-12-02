@@ -19,7 +19,11 @@ actor RESTClient {
     private let tokenProvider: TokenProvider
     private let session: URLSession
     private let now: @Sendable () -> Date
-    private let decoder = JSONDecoder()
+    private let decoder: JSONDecoder = {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .custom(AzureDate.decode)
+        return decoder
+    }()
 
     private(set) var requestCount = 0
     /// After a rate-limit answer no request is sent before this time.
