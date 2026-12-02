@@ -9,7 +9,8 @@ Maintenance Watcher is a read-only macOS menu bar app that shows every open depe
 ## Hard boundaries
 
 - **The app never writes to a hosting platform.** No GraphQL mutation and no REST write may appear in the code base. GraphQL reads use POST; that method is set in exactly one place per adapter target, its GraphQL client, which sends only the query documents in that target's `Queries.swift`. `PlatformAdapter` has no write methods and must not get any. `scripts/check-read-only.sh` and the adapter's `ReadOnlyTests` check this.
-- **Requests leave the app in two ways only:** through the adapters' GraphQL clients, and Sparkle for update checks. The app starts no process other than `gh auth token`. The read-only check enforces both.
+- **The Azure DevOps adapter reads with GET only.** Its `Endpoint` has no method and no body, and `httpMethod`, `httpBody` and upload calls do not occur in its target. `scripts/check-read-only.sh` checks this and `scripts/test-read-only.sh` tests the check.
+- **Requests leave the app in three ways only:** through the GitHub and GitLab GraphQL clients, through the Azure DevOps REST client (`RESTClient.swift`), and Sparkle for update checks. The app starts no process other than `gh auth token`. The read-only check enforces both.
 - **Platform knowledge lives only in adapters.** The core and the UI use the domain model and nothing else.
 - **`MaintenanceCore` imports neither AppKit nor SwiftUI.** Foundation only. It must build and pass `swift test` on Linux.
 - **Tokens never reach logs, error messages, settings files or the UI.**
@@ -23,6 +24,7 @@ Maintenance Watcher is a read-only macOS menu bar app that shows every open depe
 | `Packages/MaintenanceCore/Sources/MaintenanceCore` | Domain model, `PlatformAdapter` protocol, classification, parsing, sorting, counter, change detection, mock adapter. Foundation only. |
 | `Packages/MaintenanceCore/Sources/GitHubAdapter` | The GitHub adapter: GraphQL queries (recorded in `docs/GITHUB-QUERIES.md`), mapping, error handling. |
 | `Packages/MaintenanceCore/Sources/GitLabAdapter` | The GitLab adapter, with its own GraphQL client: queries (recorded in `docs/GITLAB-QUERIES.md`), mapping, error handling. All GitLab knowledge lives here. |
+| `Packages/MaintenanceCore/Sources/AzureDevOpsAdapter` | The Azure DevOps adapter, with its own read-only REST client (GET only). All Azure DevOps knowledge lives here. |
 | `Packages/MaintenanceCore/Tests` | Unit tests and fixtures: recorded pull requests in `MaintenanceCoreTests/Fixtures`, later recorded API responses. |
 | `App/Resources` | Asset catalogue (app icon, menu bar glyphs) and the texts in `en.lproj` and `de.lproj`. |
 | `App/Sources` | The app target: status item, popover, the settings window (`SettingsWindowController`, with the draft in the controller and the panes in `Views/Settings`), view model, controller, scheduler, per-account cache, `gh` lookup. `Settings` holds `settings.json` and its accounts, `Services` the keychain (one entry per account), notifications, login item, log and diagnostics (one block per account), `Localization` the text keys. No business logic. |

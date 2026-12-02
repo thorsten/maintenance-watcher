@@ -12,6 +12,9 @@ sh scripts/test-commit-msg.sh
 step "read-only check"
 sh scripts/check-read-only.sh
 
+step "read-only check test"
+sh scripts/test-read-only.sh
+
 step "swift test (MaintenanceCore package)"
 swift test --package-path Packages/MaintenanceCore
 

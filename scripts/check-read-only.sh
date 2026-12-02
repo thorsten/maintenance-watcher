@@ -6,7 +6,9 @@
 #   - an HTTP method other than GET,
 #   - a POST anywhere but in the GraphQL clients (one per adapter). GraphQL reads with POST; a client sends
 #     only the documents in its Queries.swift, and the adapter's ReadOnlyTests prove that all of them are queries,
-#   - a network request anywhere but in the GraphQL clients, or Sparkle anywhere but in the updater,
+#   - a method, a body or an upload in the Azure DevOps adapter, which reads with GET only,
+#   - a network request anywhere but in the GraphQL clients and the Azure DevOps REST client, or Sparkle anywhere
+#     but in the updater,
 #   - a started process anywhere but in the GitHub CLI lookup.
 set -eu
 cd "$(dirname "$0")/.."
@@ -16,6 +18,10 @@ graphql_clients="Packages/MaintenanceCore/Sources/GitHubAdapter/GraphQLClient.sw
 Packages/MaintenanceCore/Sources/GitLabAdapter/GraphQLClient.swift"
 # Matches a line that starts with one of the client paths, as grep -n prints it.
 not_client_pattern="^($(echo "$graphql_clients" | paste -sd"|" -)):"
+# The files that may send a request: the GraphQL clients and the Azure DevOps REST client (GET only).
+request_senders="$graphql_clients
+Packages/MaintenanceCore/Sources/AzureDevOpsAdapter/RESTClient.swift"
+not_sender_pattern="^($(echo "$request_senders" | paste -sd"|" -)):"
 failed=0
 
 report() {
@@ -41,11 +47,18 @@ for client in $graphql_clients; do
     fi
 done
 
-# Requests leave the app in exactly two places: the GraphQL clients, and Sparkle for update checks.
+# The Azure DevOps adapter sets no method and sends no body: its requests are GET.
+if grep -rnE --include='*.swift' 'httpMethod|httpBody|"(POST|PUT|PATCH|DELETE)"|\.upload\(|uploadTask' \
+    Packages/MaintenanceCore/Sources/AzureDevOpsAdapter; then
+    report "the Azure DevOps adapter can only read: no method, no body."
+fi
+
+# Requests leave the app in exactly three places: the GraphQL clients, the Azure DevOps REST client, and Sparkle
+# for update checks.
 # shellcheck disable=SC2086
 if grep -rnE --include='*.swift' '\.(data|bytes|upload|download)\((for|from):|\.(dataTask|uploadTask|downloadTask|webSocketTask)\(' $sources \
-    | grep -vE "$not_client_pattern"; then
-    report "a network request is sent outside the GraphQL clients."
+    | grep -vE "$not_sender_pattern"; then
+    report "a network request is sent outside the GraphQL clients and the Azure DevOps REST client."
 fi
 # shellcheck disable=SC2086
 if grep -rlE --include='*.swift' '^import Sparkle' $sources | grep -v '^App/Sources/Services/Updater.swift$'; then
