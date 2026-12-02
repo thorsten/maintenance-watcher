@@ -88,4 +88,4 @@ The owner maintains at least fifteen projects on self-hosted GitLab, version 18,
 - A file that imports both adapters sees two public `TokenProvider` aliases. The app imports both in `App/Sources/AdapterFactory.swift`, but never names `TokenProvider`; it passes closures to the adapters' initialisers.
 - Fixtures were recorded on gitlab.com without a token, trimmed, with personal names replaced; some entries are hand-written and marked so. They are to be replaced by answers from the owner's instances if he provides them.
 - The previews of the GitLab states compile but no person has looked at them.
-- **Nothing was run against a real GitLab instance.** The section "GitLab" of the manual checklist is the acceptance by the owner.
+- **Nothing was run against a real GitLab instance during the build.** The section "GitLab" of the manual checklist is the acceptance by the owner. He ran it on 2 December 2026 on an Enterprise Edition instance and reported that it passed; the item for Community Edition was not run.

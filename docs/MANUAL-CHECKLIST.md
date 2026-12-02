@@ -125,7 +125,7 @@ Needs a second account: another login on github.com, or a GitHub Enterprise Serv
 
 ## GitLab (live mode)
 
-Run by the owner on his instances, on Community Edition and on Enterprise Edition where he has both. Nothing was run against a real GitLab instance, and no person has looked at the GitLab previews, so this section is the acceptance of the GitLab adapter. Use a token with the scope `read_api` only. Write no host name or token into a document.
+Run by the owner on his instances, on Community Edition and on Enterprise Edition where he has both. Nothing was run against a real GitLab instance during the build, so this section is the acceptance of the GitLab adapter; the owner's first run is in the table "Runs". Use a token with the scope `read_api` only. Write no host name or token into a document.
 
 - [ ] Create a personal access token with the scope `read_api` and nothing else.
 - [ ] Settings window > Accounts > Add account, choose GitLab, enter the host name only. A host with a port or a path is refused with a text that says so. Save the token. The form shows no credential source and no `gh` path.
@@ -217,3 +217,4 @@ The mock list has no replaced pull requests; these items need real data that fol
 | 2026-11-30 | `700e8b5` (v0.0.1) | 27.2.1 | Thorsten Rinne | Pass |
 | 2026-12-01 | `fddc343` (v0.7.0) | 27.2.1 | Thorsten Rinne | Pass |
 | 2026-12-01 | `8f8e2bf` (before v0.7.1) | 27.2.1 | Thorsten Rinne | Pass |
+| 2026-12-02 | `2654f57` | 27.2.1 | Thorsten Rinne | Pass, section "GitLab (live mode)" on an Enterprise Edition instance; the Community Edition item was not run |
