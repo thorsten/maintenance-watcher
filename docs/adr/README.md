@@ -30,3 +30,4 @@ Each record has: Status, Context, Decision, Consequences.
 | [0022](0022-gitlab-adapter.md) | GitLab adapter: own target and client, membership discovery, mapping, rule changes (M7, delivery 2) |
 | [0023](0023-settings-window.md) | Settings in its own window: sidebar, six panes, draft in the controller, Save and Cancel |
 | [0024](0024-azure-devops-adapter.md) | Azure DevOps adapter: own target, REST with GET only, CI from policy evaluations, unconfirmed assumptions (M7, delivery 3) |
+| [0025](0025-adapter-support.md) | Shared support code for the adapters: target `AdapterSupport`, what moved and what stayed |

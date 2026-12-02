@@ -84,7 +84,7 @@ The owner maintains at least fifteen projects on self-hosted GitLab, version 18,
 - No vulnerability reports; they need the Ultimate tier.
 - The 18.0 scores can differ a little from the gitlab.com measurement; 145 leaves 55 points under 200.
 - On Linux the redirect refusal is tested at the delegate only; the full path through `URLSession` runs on macOS. swift-corelibs-foundation stops when a protocol reports a redirect.
-- The client logic and the `concurrently` helper exist once per adapter target. Delivery 3 should extract what the two clients share, when Azure DevOps shows the third shape. Put off again: ADR 0024 builds a third client and leaves the extraction to a change of its own after the GitLab acceptance.
+- The client logic and the `concurrently` helper exist once per adapter target. Delivery 3 should extract what the two clients share, when Azure DevOps shows the third shape. Put off again: ADR 0024 builds a third client and leaves the extraction to a change of its own after the GitLab acceptance. Done in [ADR 0025](0025-adapter-support.md).
 - A file that imports both adapters sees two public `TokenProvider` aliases. The app imports both in `App/Sources/AdapterFactory.swift`, but never names `TokenProvider`; it passes closures to the adapters' initialisers.
 - Fixtures were recorded on gitlab.com without a token, trimmed, with personal names replaced; some entries are hand-written and marked so. They are to be replaced by answers from the owner's instances if he provides them.
 - The previews of the GitLab states compile but no person has looked at them.
