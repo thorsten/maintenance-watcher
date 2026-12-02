@@ -7,6 +7,7 @@
 #   - a POST anywhere but in the GraphQL clients (one per adapter). GraphQL reads with POST; a client sends
 #     only the documents in its Queries.swift, and the adapter's ReadOnlyTests prove that all of them are queries,
 #   - a method, a body or an upload in the Azure DevOps adapter, which reads with GET only,
+#   - a request body anywhere but in the two GraphQL clients (the rule covers the shared support code and the core),
 #   - a network request anywhere but in the GraphQL clients and the Azure DevOps REST client, or Sparkle anywhere
 #     but in the updater,
 #   - a started process anywhere but in the GitHub CLI lookup.
@@ -46,6 +47,12 @@ for client in $graphql_clients; do
         report "$client must set the HTTP method exactly once."
     fi
 done
+
+# A request body is set only by the GraphQL clients.
+# shellcheck disable=SC2086
+if grep -rnE --include='*.swift' 'httpBody' $sources | grep -vE "$not_client_pattern"; then
+    report "a request body is set outside the GraphQL clients."
+fi
 
 # The Azure DevOps adapter sets no method and sends no body: its requests are GET.
 if grep -rnE --include='*.swift' 'httpMethod|httpBody|"(POST|PUT|PATCH|DELETE)"|\.upload\(|uploadTask' \
