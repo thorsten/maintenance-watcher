@@ -34,7 +34,7 @@ enum PreviewData {
     static var gitLab: PreviewAccount {
         PreviewAccount(
             name: "client", host: "gitlab.example.com",
-            adapter: GitLabDiagnosticsPreviewAdapter(pullRequests: MockData.gitLabAccount(now: Date())),
+            adapter: DiagnosticsPreviewAdapter(pullRequests: MockData.gitLabAccount(now: Date())),
             platform: "gitlab")
     }
 
@@ -43,12 +43,13 @@ enum PreviewData {
         withGitLab() + [azureDevOps]
     }
 
-    /// An Azure DevOps account whose adapter explains itself with details, like the GitLab preview adapter.
+    /// An Azure DevOps account whose adapter explains itself with details and reports a request budget.
     static var azureDevOps: PreviewAccount {
         PreviewAccount(
             name: "contoso", host: "dev.azure.com",
-            adapter: GitLabDiagnosticsPreviewAdapter(
-                pullRequests: MockData.azureDevOpsAccount(now: Date()), platform: .azureDevOps),
+            adapter: DiagnosticsPreviewAdapter(
+                pullRequests: MockData.azureDevOpsAccount(now: Date()), platform: .azureDevOps,
+                budget: RateLimitStatus(limit: 200, remaining: 164, resetAt: Date().addingTimeInterval(300))),
             platform: "azuredevops")
     }
 
@@ -214,17 +215,21 @@ struct PreviewHost: View {
     }
 }
 
-/// The mock list of a GitLab account (or another platform's, for a preview), with the diagnostics the GitLab
-/// adapter reports: owners from the project paths, counts with the projects read (one of them without updates),
-/// no linked alerts, no token rights, and no `RateLimitReporting`.
-struct GitLabDiagnosticsPreviewAdapter: PlatformAdapter, DiagnosticsReporting {
+/// The mock list of a GitLab or Azure DevOps account, with the diagnostics those adapters report: owners from the
+/// project paths, counts with the repositories read (one of them without updates), no linked alerts, no token
+/// rights. The request budget is `budget`: none for GitLab, which reports none.
+struct DiagnosticsPreviewAdapter: PlatformAdapter, DiagnosticsReporting, RateLimitReporting {
     let platform: Platform
     private let mock: MockAdapter
+    private let budget: RateLimitStatus?
 
-    init(pullRequests: [UpdatePullRequest], platform: Platform = .gitLab) {
+    init(pullRequests: [UpdatePullRequest], platform: Platform = .gitLab, budget: RateLimitStatus? = nil) {
         mock = MockAdapter(pullRequests: pullRequests)
         self.platform = platform
+        self.budget = budget
     }
+
+    func rateLimitStatus() async -> RateLimitStatus? { budget }
 
     func checkAuth() async throws -> AccountInfo { try await mock.checkAuth() }
 

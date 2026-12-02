@@ -272,6 +272,20 @@ struct AddAccountSheet: View {
     SettingsPreview(savingEdit: { $0.accounts[1].login = "not a login" })
 }
 
+#Preview("Accounts, Azure DevOps, refused organisation") {
+    // The organisation edited into an address, then saved.
+    SettingsPreview(
+        accounts: PreviewData.withAzureDevOps(), selected: 2,
+        savingEdit: { $0.accounts[2].login = "https://dev.azure.com/contoso" })
+}
+
+#Preview("Accounts, Azure DevOps, token of another organisation") {
+    // A stored token, and the organisation edited: the hint says the token stays with the old one.
+    SettingsPreview(
+        accounts: PreviewData.withAzureDevOps(), selected: 2, tokenStore: PreviewTokenStore(),
+        editing: { $0.accounts[2].login = "fabrikam" })
+}
+
 #Preview("Accounts, long values") {
     SettingsPreview(
         accounts: [PreviewData.longValues], tokenStore: PreviewTokenStore(),
