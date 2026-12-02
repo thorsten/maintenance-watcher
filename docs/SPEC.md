@@ -142,7 +142,7 @@ The protocol has no write methods. This is deliberate and must stay so (see Auth
 - Swift 6 language mode with strict concurrency checking. Use async/await throughout.
 - Dependencies come through Swift Package Manager only and are pinned. Sparkle is the only expected runtime dependency; adding another needs an ADR.
 - Tooling: current Xcode, SwiftLint, swift-format, Conventional Commits checked by a `commit-msg` hook written as a shell script, GitHub Actions pinned to commit SHAs, Dependabot for actions and Swift packages.
-- Targets: macOS on Apple silicon only. The minimum macOS version is an open question.
+- Targets: macOS on Apple silicon only. The minimum macOS version is 26 (ADR 0001).
 - Build environment: the app target builds only on macOS with Xcode. The `MaintenanceCore` target must also build and pass `swift test` on Linux, so that an agent in a Linux container can work on it. The adapter target may be macOS-only if networking differences on Linux cost time.
 
 ## GitHub adapter
@@ -458,7 +458,7 @@ The owner decided these on 30 November 2026. Treat them as fixed; changing one n
 
 Decide these with the owner before the milestone named in brackets. Do not guess; ask.
 
-- [ ] **Name collisions.** A web search on 30 November 2026 found no app of this name. Repeat the check on the App Store, GitHub and Homebrew before the first public release. (M0)
-- [ ] **Minimum macOS version.** Which version must the app support? This decides which SwiftUI and Observation APIs are available. (M0)
-- [ ] **App icon.** The owner chooses between two icon directions and approves the menu bar glyph. (M3)
-- [ ] **Homebrew tap.** Agree the tap repository's name with the owner. (M5)
+- [x] **Name collisions.** A web search on 30 November 2026 found no app of this name. The owner confirmed on 2 December 2026 that the name stands. (M0)
+- [x] **Minimum macOS version.** macOS 26 (ADR 0001). (M0)
+- [x] **App icon.** The owner approved the app icon and the menu bar glyph as shipped, on 2 December 2026. (M3)
+- [x] **Homebrew tap.** `thorsten/homebrew-tap` (ADR 0016), confirmed by the owner on 2 December 2026. (M5)
