@@ -198,9 +198,15 @@ struct DiagnosticsRunner: Sendable {
             return DiagnosticCheck(title: title, result: .info, detail: strings(.diagUnavailable))
         }
         return DiagnosticCheck(
-            title: title, result: status.isLow ? .fail : .pass,
-            detail: strings(.diagRateLimitCount, status.remaining, status.limit)
+            title: title, result: status.isLow ? .fail : .pass, detail: budgetText(status)
         )
+    }
+
+    /// What is left of the budget; for Azure DevOps also the whole minutes until the service resets it.
+    private func budgetText(_ status: RateLimitStatus) -> String {
+        guard isAzureDevOps else { return strings(.diagRateLimitCount, status.remaining, status.limit) }
+        let minutes = max(0, Int((status.resetAt.timeIntervalSinceNow / 60).rounded(.up)))
+        return strings(.diagRateLimitCountReset, status.remaining, status.limit, minutes)
     }
 
     /// Level 2 of the agent convention: how many agent pull requests carry a status comment.

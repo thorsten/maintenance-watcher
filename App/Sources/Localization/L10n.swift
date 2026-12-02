@@ -420,6 +420,8 @@ enum L10n: String, CaseIterable, Sendable {
     case diagRateLimit = "diag.rateLimit"
     /// %d of %d left
     case diagRateLimitCount = "diag.rateLimit.count"
+    /// %d of %d left, resets in %d min
+    case diagRateLimitCountReset = "diag.rateLimit.countReset"
     /// Security alerts
     case diagAlerts = "diag.alerts"
     /// readable

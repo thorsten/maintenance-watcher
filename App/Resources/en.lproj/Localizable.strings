@@ -182,6 +182,7 @@
 "diag.requests.countRepositories" = "%d for %d repositories";
 "diag.rateLimit" = "Rate limit";
 "diag.rateLimit.count" = "%d of %d left";
+"diag.rateLimit.countReset" = "%d of %d left, resets in %d min";
 "diag.alerts" = "Security alerts";
 "diag.alerts.ok" = "readable";
 "diag.alerts.failed" = "not readable for every repository; the token may lack the permission. The security label is the fallback.";
