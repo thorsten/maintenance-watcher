@@ -107,7 +107,7 @@ Renovate is recognised by the core as before: the branch prefix `renovate/`, a b
 - The token is read from the keychain only; `gh` is never started. The keychain entry is `<id>|azuredevops|dev.azure.com`.
 - The owner switches are labelled as projects for this platform; extra repositories are entered as `project/repository`, split at the first slash, and every part is percent-encoded where it is used. Where the app or the core splits a full name it splits at the last slash (ADR 0022); tests use names with spaces.
 - Diagnostics for an Azure DevOps account shows no GitHub CLI row, and explains a rejected token, the budget when the adapter has one, and the permission and security lines with wording that fits.
-- Every new text has a key in `L10n` in English and German. The previews of the new states compile; no person has looked at them.
+- Every new text has a key in `L10n` in English and German. The previews of the new states compile; no person looked at them during the build. On 2 December 2026 the owner looked at the five that show states hard to reach in the running app (the refused organisation in the account and in the add sheet, the token of another organisation, the unknown platform, Diagnostics with three platforms) and found them right.
 
 **Rules that change**
 
