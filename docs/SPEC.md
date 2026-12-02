@@ -459,7 +459,7 @@ Each milestone ends with a working, tested state and a tagged release. Do them i
 8. **M7, more hosting platforms.** Three deliveries, each with its own release:
     1. **Several accounts, GitHub only.** Built (ADR 0021).
     2. **GitLab adapter, including self-hosted instances.** Built (ADR 0022); accepted by the owner on 2 December 2026, after he ran the section "GitLab" of the manual checklist on an Enterprise Edition instance.
-    3. **Azure DevOps adapter, cloud organisations.** Built (ADR 0024); accepted when the owner has run the section "Azure DevOps" of the manual checklist.
+    3. **Azure DevOps adapter, cloud organisations.** Built (ADR 0024); accepted by the owner on 2 December 2026, after he ran the section "Azure DevOps" of the manual checklist with v0.8.0.
 
 ## Decisions
 
