@@ -267,8 +267,14 @@ reviewer type as a check) is made for now: status checks are not recognised unti
 
 ## Checked on the owner's organisation
 
-Pending. The owner runs the five checks in his own terminal and reports the answers; they are recorded
-here without organisation, project, user names or ids (Microsoft's policy type ids may be recorded).
+The script's five answers are pending. The owner runs the checks in his own terminal and reports the answers;
+they are recorded here without organisation, project, user names or ids (Microsoft's policy type ids may be
+recorded).
+
+First use of the released app (v0.8.0) by the owner on one of his organisations, on 2 December 2026, with a
+token that has the scope "Code (Read)" and nothing else: Test Connection succeeds, and after a refresh the
+list matches what Azure DevOps shows. That is the owner's report of what the app shows, not the script's
+output; it does not say which fields each answer carries.
 
 One run with placeholder entries, on 2 December 2026: an invalid token, and a placeholder as organisation,
 project and pull request. Each of the four requests sent (identity, pull request list, policy evaluations,
@@ -278,7 +284,9 @@ accepted can be answered with a redirect to an HTML page instead of a 401; the c
 authentication error and follows no redirect.
 
 - (a) The identity: does `_apis/connectionData` answer for a token with "Code (Read)" only, with which
-  `api-version`, and which field of `authenticatedUser` holds the user's id? Pending.
+  `api-version`, and which field of `authenticatedUser` holds the user's id? Confirmed through the app on
+  2 December 2026: with `api-version=7.1-preview.1` and a token with "Code (Read)" only, the request answers
+  and the adapter reads `authenticatedUser.id` (Test Connection succeeds). The script's output is pending.
 - (b) Does the pull request list carry `labels`? Pending.
 - (c) Do the policy evaluations answer with "Code (Read)", and what does the record of a build validation look
   like (status, type id, type name, `isBlocking`)? Pending.
