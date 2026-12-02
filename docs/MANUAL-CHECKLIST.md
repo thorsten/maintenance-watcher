@@ -165,6 +165,7 @@ Run by the owner on his organisations, before the release. Nothing was run again
 - [ ] Settings window > Accounts > Add account, choose Azure DevOps. The form asks for the organisation and shows no host field, no credential source and no `gh` path. Enter an address (`https://dev.azure.com/contoso` or `contoso.visualstudio.com`): it is refused with a text that says to enter the name only. Enter the name and save the token.
 - [ ] Add a second account for a second organisation, in another tenant if you have one. Both work side by side, and Test Connection shows each.
 - [ ] Settings window > Accounts > Connection > Test Connection shows "Connected as" with the user's display name or id.
+- [ ] Test Connection with a wrong token must show a rejection. Unverified: the identity request might answer 200 with an anonymous identity for a wrong token; if it does, report it.
 - [ ] After Save and a refresh, compare the list with each organisation, pull request by pull request:
   - [ ] A Renovate pull request is listed with package, versions, update type and origin.
   - [ ] A draft is listed and not counted.

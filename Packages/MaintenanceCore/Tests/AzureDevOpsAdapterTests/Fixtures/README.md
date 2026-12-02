@@ -2,8 +2,8 @@
 
 Answers of Azure DevOps, replayed through a stubbed `URLProtocol`. No test touches the network.
 
-- `sign-in.html`: a short stand-in for the sign-in page that `dev.azure.com` serves with status 203 when a
-  request carries no valid credential. It is written by hand, not recorded, and keeps only what the client
+- `sign-in.html`: a short stand-in for the sign-in page that `dev.azure.com` is assumed to serve with status 203 when a
+  request carries no valid credential (documented or assumed, not observed; the owner's placeholder run answered 302). It is written by hand, not recorded, and keeps only what the client
   reacts to: the status and an HTML body.
 
 ## Written from the reference, not recorded

@@ -192,12 +192,13 @@ actor RESTClient {
     private func check(status http: HTTPURLResponse, readsForbidden: Bool) throws {
         switch http.statusCode {
         case 203:
-            // Azure DevOps answers a request without a valid credential with the sign-in page and this status.
+            // Documented or assumed, not observed: a request without a valid credential may get the sign-in page with
+            // this status (the owner's placeholder run answered 302; see docs/AZURE-DEVOPS-REQUESTS.md).
             throw AdapterError.auth
         case 200..<300:
             return
         case 300..<400:
-            // A redirect is not followed; the only one the service sends leads to the sign-in.
+            // A redirect is not followed; assumed to lead to the sign-in (the owner's placeholder run answered 302).
             throw AdapterError.auth
         case 403 where readsForbidden:
             throw ForbiddenError()

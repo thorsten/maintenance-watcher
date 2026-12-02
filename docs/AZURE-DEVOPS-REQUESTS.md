@@ -39,7 +39,25 @@ checked 2 December 2026.
   2 December 2026: `302` with `text/html` for an invalid token and a placeholder organisation (see "Checked on
   the owner's organisation"); which of the two caused it is not known. A 203 has not been observed. The client
   treats 203, every 3xx and 401 as `.auth` and follows no redirect. A run with a wrong token against a real
-  organisation is to become an item of the manual checklist.
+  organisation is an item of the manual checklist.
+
+## Failures of a request
+
+Which failure ends a refresh and which costs only the data of one request (a rule of the code, not a statement of
+the reference):
+
+- A 401, a 203 and every 3xx end the refresh with an authentication error, on every request. A 429 and a lost
+  connection end it too, as do 502, 503 and 504.
+- A 403 is an authentication error on the identity and the repository list; the refresh also fails when every
+  project's list answers 403. On a project's list, a pull request's detail, its policy evaluations and its threads
+  a 403 costs only that request's data (a partial error); the pull request stays listed from what was read.
+- A 404 is tolerated on the same four kinds of request: on a project list it is a partial error, on a detail the
+  pull request is left out without an error, on evaluations CI is none with a partial error, on threads the
+  pull request has no comments with a partial error.
+- Any other failure of a project list, a detail, an evaluations or a threads request (another status such as 500,
+  or an answer that does not decode) ends the refresh with an error. The app keeps its last list, so a transient
+  failure does not make rows disappear and notify again. Single malformed entries inside a list are skipped and
+  counted; that is not a failed request.
 
 ## Rate limits
 
@@ -73,7 +91,7 @@ Source: <https://learn.microsoft.com/en-us/azure/devops/integrate/concepts/rate-
 - Reference page: **not documented in the REST reference.** Neither the REST reference index pages searched
   nor the pages read for this document have a page for `connectionData`.
 - What was found, outside the reference, and what is only a report from a third party:
-  - <https://github.com/zloeber/SecretZero/pull/62> (a third-party project, read 2 December 2026) says that
+  - A third-party project (read 2 December 2026) reports that
     `connectionData` rejects `api-version=7.1` with HTTP 400 and that `7.1-preview.1` works. The page does not
     name the field with the user's id.
   - A web search result summary (not a page read in full) says that on Azure DevOps Server a request with
@@ -110,7 +128,7 @@ Source: <https://learn.microsoft.com/en-us/azure/devops/integrate/concepts/rate-
   `$skip` ("The number of pull requests to ignore. For example, to retrieve results 101-150, set top to 50 and
   skip to 100"), `api-version`. `project` is required here ("Project ID or project name").
 - Fields read, from `GitPullRequest`: `pullRequestId`, `title`, `description`, `createdBy` (`id`,
-  `displayName`), `creationDate`, `sourceRefName`, `targetRefName`, `isDraft`, `mergeStatus`, `status`,
+  `displayName`), `creationDate`, `sourceRefName`, `isDraft`, `mergeStatus`,
   `forkSource`, `labels`, `reviewers`, `repository` (`id`, `name`, `isFork`, `isDisabled`, `webUrl`,
   `project`).
 - Scope: `vso.code`.
@@ -140,8 +158,7 @@ Source: <https://learn.microsoft.com/en-us/azure/devops/integrate/concepts/rate-
   target branch"); `project` is optional. There is no variant without a repository on this page. Parameters
   that exist and are not used: `includeCommits`, `includeWorkItemRefs`; `$skip`, `$top` and
   `maxCommentLength` are "Not used".
-- Fields read, from `GitPullRequest`: `description` (full), `labels`, `reviewers` (`id`, `vote`, `isRequired`,
-  `votedFor`), `createdBy`, `mergeStatus`, `forkSource`, `isDraft`, `title`, `sourceRefName`.
+- Fields read, from `GitPullRequest`: `description` (full), `labels`, `reviewers` (`id`, `vote`), `createdBy`, `mergeStatus`, `forkSource`, `isDraft`, `title`, `sourceRefName`.
 - Scope: `vso.code`.
 - Reference: <https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-requests/get-pull-request?view=azure-devops-rest-7.1>
 - Checked: 2 December 2026.
@@ -164,8 +181,8 @@ Source: <https://learn.microsoft.com/en-us/azure/devops/integrate/concepts/rate-
   `projectId` is the project's id (a UUID), `pullRequestId` is the number. Not used: `includeNotApplicable`
   (default: not applicable records are left out), `$top`, `$skip`.
 - Fields read, from `PolicyEvaluationRecord`: `status`, `configuration` (`PolicyConfiguration`:
-  `isBlocking`, `isEnabled`, `type`), with `type` a `PolicyTypeRef` (`id`, `displayName`). Not read:
-  `context` ("Internal context data"), `settings`.
+  `type`), with `type` a `PolicyTypeRef` (only `id` is read). Not read: `isBlocking`, `isEnabled`,
+  `displayName`, `context` ("Internal context data"), `settings`.
 - `status` values (`PolicyEvaluationStatus`): `queued` ("either queued to run, or is waiting for some event
   before progressing"), `running`, `approved`, `rejected`, `notApplicable`, `broken`.
 - Scope: `vso.code`.
@@ -179,8 +196,8 @@ Source: <https://learn.microsoft.com/en-us/azure/devops/integrate/concepts/rate-
 
 - URL template: `GET https://dev.azure.com/{organization}/{project}/_apis/git/repositories/{repositoryId}/pullRequests/{pullRequestId}/threads?api-version=7.1`
 - Parameters used: `api-version`. Not used: `$iteration`, `$baseIteration`. The page documents no paging.
-- Fields read, from `GitPullRequestCommentThread`: `id`, `isDeleted` (thread), `status`, and from each
-  `Comment`: `id`, `author.id`, `content`, `isDeleted`, `commentType`, `lastUpdatedDate`.
+- Fields read, from `GitPullRequestCommentThread`: `isDeleted` (thread), `comments`, and from each
+  `Comment`: `author.id`, `content`, `isDeleted`, `commentType`, `lastUpdatedDate`.
 - `commentType` values: `unknown`, `text` ("a regular user comment"), `codeChange`, `system` ("a system
   message"). In the sample the status-update comments of the service are `system`, a user's remark is `text`.
   A deleted comment in the sample has `isDeleted: true` and no `content`.
@@ -220,7 +237,7 @@ Each id was seen together with its display name in the sample, and with the sett
   status check by id. The owner's check (c) prints the type ids and display names of one pull request's
   records; if that pull request has no status policy, the id stays unknown. The adapter decision
   (recognise a status check by id, or treat any record that is not one of the reviewer types as a check) is
-  open and goes to the owner with the report.
+  made for now: a status check is not recognised until its id is known.
 - A policy type that none of these ids matches is ignored by the CI rule.
 
 ## Unconfirmed assumptions

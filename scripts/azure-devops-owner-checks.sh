@@ -34,7 +34,7 @@ azstatus() { azget -o /dev/null -w '%{http_code} %{content_type}\n' "$1"; }
 
 echo "== a) identity"
 # api-version: NOT verified in Microsoft's REST reference (connectionData has no page there).
-# 7.1-preview.1 is what a third-party project reports as working (github.com/zloeber/SecretZero pull 62);
+# 7.1-preview.1 is what a third-party project reports as working (an unverified report);
 # the same report says plain 7.1 is rejected with HTTP 400. If this answers 400, try 7.1-preview or
 # no api-version at all and report which one worked.
 CD="$BASE/_apis/connectionData?api-version=7.1-preview.1"
