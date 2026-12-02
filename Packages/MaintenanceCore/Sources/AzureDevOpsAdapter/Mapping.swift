@@ -120,7 +120,8 @@ enum Mapping {
     }
 
     // swiftlint:disable function_parameter_count
-    /// `body` and `labels` come from the single pull request when there is one. `repository.owner` is
+    /// The single pull request, when there is one, wins for `body`, `labels`, `title`, `sourceRefName`, `isDraft`,
+    /// `reviewers` and `mergeStatus`; the list fills in what it lacks. `repository.owner` is
     /// `<organisation>/<project>`. Nil when the number is not positive or the link cannot be built.
     static func snapshot(
         list: PullRequest, detail: PullRequest?, repository: RepositoryRef, organization: String, me viewer: String,
@@ -136,18 +137,18 @@ enum Mapping {
             platform: .azureDevOps,
             repository: repository,
             number: list.pullRequestId,
-            title: list.title,
+            title: detail?.title ?? list.title,
             body: detail?.description ?? list.description ?? "",
             webURL: link,
             author: author,
-            headBranch: headBranch(list.sourceRefName),
+            headBranch: headBranch(detail?.sourceRefName ?? list.sourceRefName),
             labels: (detail?.labels ?? list.labels ?? []).map(\.name),
             createdAt: list.creationDate,
             updatedAt: list.creationDate,
-            isDraft: list.isDraft ?? false,
+            isDraft: detail?.isDraft ?? list.isDraft ?? false,
             ci: ci(records),
-            review: review(reviewers: list.reviewers ?? [], me: viewer, records: records),
-            mergeable: mergeable(list.mergeStatus),
+            review: review(reviewers: detail?.reviewers ?? list.reviewers ?? [], me: viewer, records: records),
+            mergeable: mergeable(detail?.mergeStatus ?? list.mergeStatus),
             commitMessages: [],
             hasLinkedSecurityAlert: false,
             comments: comments(threads, creatorID: list.createdBy?.id, author: author)

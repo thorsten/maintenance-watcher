@@ -165,4 +165,74 @@ struct FailureTests {
         #expect(updates.first?.repository.webURL.absoluteString == "https://dev.azure.com/contoso/Web/_git/plain")
         #expect(try #require(await adapter.refreshDiagnostics()).skippedPullRequests == 3)
     }
+
+    // MARK: Rejected token, failed refresh, failed detail
+
+    private static let rejections: [Stub.Answer] = [
+        .http(status: 401, body: Data()), .http(status: 203, body: Data("<html>sign in</html>".utf8)),
+        .redirect(status: 302, location: "https://dev.azure.com/signin"),
+    ]
+
+    @Test("a rejected token after the identity ends the refresh with .auth, whichever request it hits")
+    func rejectedInTheMiddle() async {
+        for kind in ["list:Web", "detail:5", "evaluations:5", "threads:5"] {
+            for rejection in Self.rejections {
+                let fake = Fake([Repo("app", in: "Web", pullRequests: [Fake.agent(5)])])
+                fake.intercept = { $0.kind == kind ? rejection : nil }
+                let adapter = makeAdapter(fake.stub())
+
+                let error = await adapterError { try await adapter.listUpdatePullRequests(in: .default) }
+
+                #expect(error == .auth, "\(kind)")
+            }
+        }
+    }
+
+    @Test("a 403 on detail, evaluations or threads is tolerated")
+    func forbiddenIsTolerated() async throws {
+        for kind in ["detail:5", "evaluations:5", "threads:5"] {
+            let fake = Fake([Repo("app", in: "Web", pullRequests: [Fake.agent(5)])])
+            fake.intercept = { [self] in $0.kind == kind ? answer(403) : nil }
+
+            let updates = try await makeAdapter(fake.stub()).listUpdatePullRequests(in: .default)
+
+            #expect(updates.map(\.number) == [5], "\(kind)")
+        }
+    }
+
+    @Test("when every project fails the refresh fails; with one left it lists that one")
+    func everyProjectFails() async throws {
+        let fake = instance()
+        fake.intercept = { [self] in $0.kind.hasPrefix("list:") ? answer(500) : nil }
+        let adapter = makeAdapter(fake.stub())
+
+        let error = await adapterError { try await adapter.listUpdatePullRequests(in: .default) }
+
+        guard case .unexpected = error else {
+            Issue.record("Expected .unexpected, got \(String(describing: error))")
+            return
+        }
+        let forbidden = instance()
+        forbidden.intercept = { [self] in $0.kind.hasPrefix("list:") ? answer(403) : nil }
+        let forbiddenError = await adapterError {
+            try await makeAdapter(forbidden.stub()).listUpdatePullRequests(in: .default)
+        }
+        #expect(forbiddenError == .auth)
+    }
+
+    @Test(
+        "a detail that fails other than with 404 keeps the pull request from the list, without threads",
+        arguments: [403, 500])
+    func detailFails(_ status: Int) async throws {
+        let fake = Fake([Repo("app", in: "Web", pullRequests: [Fake.agent(5), Pull(id: 6)])])
+        fake.intercept = { [self] in $0.kind.hasPrefix("detail:") ? answer(status) : nil }
+        let stub = fake.stub()
+        let adapter = makeAdapter(stub)
+
+        let updates = try await adapter.listUpdatePullRequests(in: .default)
+
+        #expect(updates.map(\.number) == [5, 6])
+        #expect(try #require(await adapter.refreshDiagnostics()).partialErrors.count == 2)
+        #expect(stub.kinds.filter { $0.hasPrefix("threads:") }.isEmpty)
+    }
 }

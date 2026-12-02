@@ -26,6 +26,8 @@ final class FakeAzureDevOps: @unchecked Sendable {
         var reviewers: [[String: Any]]? = []
         /// A pull request from a fork of the repository.
         var fromFork = false
+        /// The list leaves `forkSource` out; only the detail carries it (an unconfirmed assumption).
+        var forkOnlyInDetail = false
         var evaluations: [[String: Any]] = []
         var threads: [[String: Any]] = []
     }
@@ -145,7 +147,7 @@ final class FakeAzureDevOps: @unchecked Sendable {
 
     private func detail(_ repositoryID: String, _ id: Int?) -> Any? {
         guard let (found, repository) = find(id), repository.id == repositoryID else { return nil }
-        return Self.json(found, in: repository)
+        return Self.json(found, in: repository, isDetail: true)
     }
 
     private func evaluations(_ request: Stub.Request) -> Any? {
@@ -161,7 +163,7 @@ final class FakeAzureDevOps: @unchecked Sendable {
 
     // MARK: Building blocks
 
-    static func json(_ pull: PullRequest, in repository: Repository) -> [String: Any] {
+    static func json(_ pull: PullRequest, in repository: Repository, isDetail: Bool = false) -> [String: Any] {
         var value: [String: Any] = [
             "pullRequestId": pull.id, "title": pull.title, "description": pull.description,
             "sourceRefName": "refs/heads/\(pull.branch)", "isDraft": pull.isDraft,
@@ -180,7 +182,9 @@ final class FakeAzureDevOps: @unchecked Sendable {
         } else {
             value["createdBy"] = NSNull()
         }
-        if pull.fromFork { value["forkSource"] = ["repository": ["id": "fork-of-\(repository.id)"]] }
+        if pull.fromFork, isDetail || !pull.forkOnlyInDetail {
+            value["forkSource"] = ["repository": ["id": "fork-of-\(repository.id)"]]
+        }
         return value
     }
 

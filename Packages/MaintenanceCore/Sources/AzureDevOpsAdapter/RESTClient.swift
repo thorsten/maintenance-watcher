@@ -94,7 +94,14 @@ actor RESTClient {
 
     // MARK: Requests
 
-    func get<Payload: Decodable & Sendable>(_ endpoint: Endpoint, as type: Payload.Type) async throws -> Payload {
+    /// A 403: the token is accepted but may not read this. Only `get(_:as:readsForbidden:)` throws it, and only
+    /// when the caller asked, so that a refresh can tell it from a rejected token (401, 203, a redirect).
+    struct ForbiddenError: Error, Sendable {}
+
+    /// With `readsForbidden`, a 403 throws `ForbiddenError` instead of `.auth`.
+    func get<Payload: Decodable & Sendable>(
+        _ endpoint: Endpoint, as type: Payload.Type, readsForbidden: Bool = false
+    ) async throws -> Payload {
         if let blockedUntil, blockedUntil > now() {
             throw AdapterError.rateLimited(resetAt: blockedUntil)
         }
@@ -107,7 +114,7 @@ actor RESTClient {
         }
         let (data, http) = try await send(request)
         noteRateLimit(of: http)
-        try check(status: http)
+        try check(status: http, readsForbidden: readsForbidden)
         do {
             return try decoder.decode(Payload.self, from: data)
         } catch {
@@ -182,7 +189,7 @@ actor RESTClient {
         return false
     }
 
-    private func check(status http: HTTPURLResponse) throws {
+    private func check(status http: HTTPURLResponse, readsForbidden: Bool) throws {
         switch http.statusCode {
         case 203:
             // Azure DevOps answers a request without a valid credential with the sign-in page and this status.
@@ -192,6 +199,8 @@ actor RESTClient {
         case 300..<400:
             // A redirect is not followed; the only one the service sends leads to the sign-in.
             throw AdapterError.auth
+        case 403 where readsForbidden:
+            throw ForbiddenError()
         case 401, 403:
             throw AdapterError.auth
         case 404:

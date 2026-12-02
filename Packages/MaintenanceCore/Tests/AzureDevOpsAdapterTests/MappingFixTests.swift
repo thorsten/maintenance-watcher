@@ -1,4 +1,5 @@
 import Foundation
+import MaintenanceCore
 import Testing
 
 @testable import AzureDevOpsAdapter
@@ -64,5 +65,43 @@ struct MappingFixTests {
             id: "r", name: "r", webUrl: url, isFork: nil, isDisabled: nil, project: Project(id: "p", name: "p"))
 
         #expect(Mapping.repositoryRef(repository, organization: "contoso") == nil)
+    }
+
+    private func pull(_ json: String) throws -> PullRequest {
+        try decoder.decode(PullRequest.self, from: Data(json.utf8))
+    }
+
+    @Test("the detail's reviewers, merge status, draft flag, title and branch win; the list fills the gaps")
+    func detailWins() throws {
+        let head = #"{"pullRequestId": 7, "creationDate": "2026-12-01T10:00:00Z","#
+        let list = try pull(
+            head + #""title": "old", "sourceRefName": "refs/heads/old", "isDraft": true, "mergeStatus": "conflicts","#
+                + #""reviewers": [{"id": "ME", "vote": 0}]}"#)
+        let detail = try pull(
+            head + #""title": "new", "sourceRefName": "refs/heads/renovate/new", "isDraft": false,"#
+                + #""mergeStatus": "succeeded", "reviewers": [{"id": "ME", "vote": 10}]}"#)
+        let sparse = try pull(head + #""title": "new"}"#)
+        let url = try #require(URL(string: "https://dev.azure.com/contoso/p/_git/r"))
+        let ref = RepositoryRef(host: "dev.azure.com", owner: "contoso/p", name: "r", webURL: url)
+
+        let full = try #require(
+            Mapping.snapshot(
+                list: list, detail: detail, repository: ref, organization: "contoso", me: "me", records: [],
+                threads: []))
+        let partial = try #require(
+            Mapping.snapshot(
+                list: list, detail: sparse, repository: ref, organization: "contoso", me: "me", records: [],
+                threads: []))
+
+        #expect(full.title == "new")
+        #expect(full.headBranch == "renovate/new")
+        #expect(!full.isDraft)
+        #expect(full.mergeable == .clean)
+        #expect(full.review == .approved)
+        #expect(partial.title == "new")
+        #expect(partial.headBranch == "old")
+        #expect(partial.isDraft)
+        #expect(partial.mergeable == .conflicting)
+        #expect(partial.review == ReviewState.none)
     }
 }

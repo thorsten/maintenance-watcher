@@ -79,4 +79,17 @@ struct AgentStatusTests {
         #expect(stub.kinds.filter { $0.hasPrefix("threads:") }.isEmpty)
         #expect(updates.first { $0.number == 5 }?.agent == AgentInfo())
     }
+
+    @Test("a fork that only the detail reveals gets no threads request and no comments")
+    func forkOnlyInDetail() async throws {
+        var pull = Fake.agent(5, fromFork: true)
+        pull.forkOnlyInDetail = true
+        pull.threads = [Fake.thread([Fake.comment(by: Fake.agentID, Fake.status("ready"))])]
+
+        let (stub, updates) = try await read(pull)
+
+        #expect(updates.map(\.number) == [5])
+        #expect(stub.kinds.filter { $0.hasPrefix("threads:") }.isEmpty)
+        #expect(updates.first?.agent == AgentInfo())
+    }
 }

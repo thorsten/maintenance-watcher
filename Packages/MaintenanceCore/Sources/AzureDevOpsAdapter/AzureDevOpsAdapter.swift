@@ -90,6 +90,10 @@ public struct AzureDevOpsAdapter: PlatformAdapter, OwnerDiscovering, Diagnostics
         diagnostics.repositoriesRead = plan.keep.count
 
         let reads = try await concurrently(plan.projects) { try await pullRequests(of: $0) }
+        // Every project failed: that is a failed refresh, not an empty list.
+        if !reads.isEmpty, reads.allSatisfy({ $0.failure != nil }), let failure = reads.first?.failure {
+            throw failure
+        }
         let found = candidates(in: reads, plan: plan, catalog: catalog, diagnostics: &diagnostics)
 
         var (snapshots, agents) = try await snapshots(of: found, viewer: viewer, diagnostics: &diagnostics)

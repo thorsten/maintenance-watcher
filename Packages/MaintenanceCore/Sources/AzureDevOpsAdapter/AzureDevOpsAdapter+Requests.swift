@@ -10,13 +10,25 @@ extension AzureDevOpsAdapter {
         try await client.get(Endpoints.identity(), as: ConnectionData.self).authenticatedUser
     }
 
-    /// A failure of one request that costs that request's data only. A rate limit and a lost connection end
-    /// the refresh. A 403 arrives as `.auth` and a 404 as `.unexpected` (`RESTClient`).
-    private static func isTolerable(_ error: AdapterError) -> Bool {
-        switch error {
-        case .auth, .unexpected: true
-        case .rateLimited, .network: false
-        }
+    /// A failure of one request that costs that request's data only: a 403 (the token may not read it), a 404 or
+    /// another unexpected answer. A rejected token (401, 203, a redirect), a rate limit and a lost connection
+    /// end the refresh.
+    private static func isTolerable(_ error: any Error) -> Bool {
+        if error is RESTClient.ForbiddenError { return true }
+        if case AdapterError.unexpected = error { return true }
+        return false
+    }
+
+    /// The error a refresh reports when it has to end because of a tolerated failure.
+    private static func reported(_ error: any Error) -> AdapterError {
+        (error as? AdapterError) ?? .auth
+    }
+
+    /// A request whose 403 is tolerated by the caller.
+    private func read<Payload: Decodable & Sendable>(_ endpoint: Endpoint, as type: Payload.Type) async throws
+        -> Payload
+    {
+        try await client.get(endpoint, as: type, readsForbidden: true)
     }
 
     // MARK: Pull requests of a project
@@ -27,6 +39,8 @@ extension AzureDevOpsAdapter {
         /// Entries of the list that were malformed.
         var skipped = 0
         var partialErrors: [String] = []
+        /// Why the project could not be read, when it could not.
+        var failure: AdapterError?
     }
 
     /// The active pull requests of a project, page by page until a page is not full or adds nothing new. A
@@ -40,9 +54,10 @@ extension AzureDevOpsAdapter {
             let answer: ListEnvelope<PullRequest>
             do {
                 let endpoint = Endpoints.pullRequests(project: project, top: size, skip: page * size)
-                answer = try await client.get(endpoint, as: ListEnvelope<PullRequest>.self)
-            } catch let error as AdapterError where Self.isTolerable(error) {
+                answer = try await self.read(endpoint, as: ListEnvelope<PullRequest>.self)
+            } catch  where Self.isTolerable(error) {
                 read.partialErrors.append("\(project) could not be read.")
+                read.failure = Self.reported(error)
                 return read
             }
             var added = 0
@@ -66,6 +81,8 @@ extension AzureDevOpsAdapter {
 
     struct DetailRead: Sendable {
         var snapshot: PullRequestSnapshot?
+        /// The single pull request; `nil` when it could not be read.
+        var detail: PullRequest?
         /// The pull request disappeared between the list and its detail.
         var vanished = false
         var partialErrors: [String] = []
@@ -78,25 +95,25 @@ extension AzureDevOpsAdapter {
         let known = candidate.known
         let label = "\(known.projectName)/\(known.repository.name)!\(pull.pullRequestId)"
         var read = DetailRead()
-        let full: PullRequest
+        var full: PullRequest?
         do {
             let endpoint = Endpoints.pullRequest(
                 project: known.projectName, repositoryID: known.repository.id, id: pull.pullRequestId)
-            full = try await client.get(endpoint, as: PullRequest.self)
+            full = try await self.read(endpoint, as: PullRequest.self)
         } catch let error as AdapterError where RESTClient.isNotFound(error) {
             read.vanished = true
             return read
-        } catch let error as AdapterError where Self.isTolerable(error) {
-            read.vanished = true
-            read.partialErrors.append("\(label) could not be read.")
-            return read
+        } catch  where Self.isTolerable(error) {
+            // Shown from the list's data, without threads: whether it comes from a fork is not known.
+            read.partialErrors.append("\(label) could not be read in full.")
         }
+        read.detail = full
 
         var records: [PolicyEvaluation] = []
         do {
             let endpoint = Endpoints.policyEvaluations(projectID: known.projectID, pullRequestID: pull.pullRequestId)
-            records = try await client.get(endpoint, as: ListEnvelope<PolicyEvaluation>.self).value.compactMap(\.value)
-        } catch let error as AdapterError where Self.isTolerable(error) {
+            records = try await self.read(endpoint, as: ListEnvelope<PolicyEvaluation>.self).value.compactMap(\.value)
+        } catch  where Self.isTolerable(error) {
             read.partialErrors.append("The checks of \(label) could not be read.")
         }
         read.snapshot = Mapping.snapshot(
@@ -126,7 +143,7 @@ extension AzureDevOpsAdapter {
                 diagnostics.skippedPullRequests += 1
                 continue
             }
-            if candidate.wantsThreads {
+            if candidate.wantsThreads, read.detail.map({ !Mapping.isFromFork($0) }) == true {
                 agents.append(Agent(index: snapshots.count, candidate: candidate, snapshot: snapshot))
             }
             snapshots.append(snapshot)
@@ -161,11 +178,11 @@ extension AzureDevOpsAdapter {
         let endpoint = Endpoints.threads(
             project: known.projectName, repositoryID: known.repository.id, id: candidate.pull.pullRequestId)
         do {
-            let threads = try await client.get(endpoint, as: ListEnvelope<CommentThread>.self).value.compactMap(\.value)
+            let threads = try await self.read(endpoint, as: ListEnvelope<CommentThread>.self).value.compactMap(\.value)
             let comments = Mapping.comments(
                 threads, creatorID: candidate.pull.createdBy?.id, author: snapshot.author)
             return ThreadsRead(comments: comments)
-        } catch let error as AdapterError where Self.isTolerable(error) {
+        } catch  where Self.isTolerable(error) {
             let label = "\(known.projectName)/\(known.repository.name)!\(candidate.pull.pullRequestId)"
             return ThreadsRead(readable: false, partialErrors: ["The comments of \(label) could not be read."])
         }
