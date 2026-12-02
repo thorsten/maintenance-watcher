@@ -1,3 +1,4 @@
+import AdapterSupport
 import Foundation
 import MaintenanceCore
 
@@ -36,26 +37,6 @@ extension GitHubAdapter {
         var nodes: [Node] = []
         var skipped = 0
         var partialErrors: [String] = []
-    }
-
-    /// Runs `work` for every input, a few at a time, and returns the results in the order of the inputs.
-    func concurrently<Input: Sendable, Output: Sendable>(
-        _ inputs: [Input],
-        _ work: @escaping @Sendable (Input) async throws -> Output
-    ) async throws -> [Output] {
-        var results: [Int: Output] = [:]
-        for start in stride(from: 0, to: inputs.count, by: limits.maxConcurrentRequests) {
-            let indices = start..<min(start + limits.maxConcurrentRequests, inputs.count)
-            try await withThrowingTaskGroup(of: (Int, Output).self) { group in
-                for index in indices {
-                    group.addTask { (index, try await work(inputs[index])) }
-                }
-                for try await (index, result) in group {
-                    results[index] = result
-                }
-            }
-        }
-        return inputs.indices.compactMap { results[$0] }
     }
 
     func allPages(of search: String) async throws -> Fetched<CandidateNode> {

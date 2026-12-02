@@ -1,3 +1,4 @@
+import AdapterSupport
 import Foundation
 import MaintenanceCore
 
@@ -119,7 +120,7 @@ public struct GitHubAdapter: PlatformAdapter, RateLimitReporting, OwnerDiscoveri
         var agentIDs: [String] = []
         var repositories: [RepositoryKey] = []
         var seen: Set<String> = []
-        for result in try await concurrently(searches, allPages(of:)) {
+        for result in try await concurrently(searches, limit: limits.maxConcurrentRequests, allPages(of:)) {
             diagnostics.partialErrors += result.partialErrors
             diagnostics.skippedPullRequests += result.skipped
             for candidate in result.nodes where seen.insert(candidate.id).inserted {
@@ -163,7 +164,7 @@ public struct GitHubAdapter: PlatformAdapter, RateLimitReporting, OwnerDiscoveri
             Array(ids[$0..<min($0 + limits.detailBatchSize, ids.count)])
         }
         var snapshots: [PullRequestSnapshot] = []
-        for result in try await concurrently(batches, details(of:)) {
+        for result in try await concurrently(batches, limit: limits.maxConcurrentRequests, details(of:)) {
             diagnostics.partialErrors += result.partialErrors
             diagnostics.skippedPullRequests += result.skipped
             for node in result.nodes {

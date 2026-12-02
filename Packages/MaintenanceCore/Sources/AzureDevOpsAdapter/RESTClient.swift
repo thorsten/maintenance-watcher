@@ -1,3 +1,4 @@
+import AdapterSupport
 import Foundation
 import MaintenanceCore
 
@@ -267,21 +268,5 @@ actor RESTClient {
 extension String {
     fileprivate func leftPadded(to length: Int) -> String {
         count >= length ? self : String(repeating: "0", count: length - count) + self
-    }
-}
-
-/// The token goes only to `dev.azure.com`, so a redirect is never followed: the 3xx answer is the result.
-final class RedirectRefusal: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
-    /// The request to send after a redirect: none, whatever the target.
-    static func followUp(for redirect: URLRequest) -> URLRequest? { nil }
-
-    func urlSession(
-        _ session: URLSession,
-        task: URLSessionTask,
-        willPerformHTTPRedirection response: HTTPURLResponse,
-        newRequest request: URLRequest,
-        completionHandler: @escaping @Sendable (URLRequest?) -> Void
-    ) {
-        completionHandler(RedirectRefusal.followUp(for: request))
     }
 }

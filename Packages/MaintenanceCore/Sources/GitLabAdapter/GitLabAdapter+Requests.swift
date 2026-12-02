@@ -1,3 +1,4 @@
+import AdapterSupport
 import Foundation
 import MaintenanceCore
 
@@ -55,7 +56,7 @@ extension GitLabAdapter {
     func mergeRequests(of paths: [String]) async throws -> MergeRequestRead {
         let batches = Self.chunks(paths, of: limits.projectsPerRequest)
         var all = MergeRequestRead()
-        for batch in try await concurrently(batches, { try await read($0) }) {
+        for batch in try await concurrently(batches, limit: limits.maxConcurrentRequests, { try await read($0) }) {
             all.projects += batch.projects
             all.partialErrors += batch.partialErrors
             all.reduced = all.reduced || batch.reduced
@@ -72,7 +73,9 @@ extension GitLabAdapter {
         } catch let AdapterError.unexpected(message) where message == GraphQLClient.tooComplexMessage {
             let pageSize = max(limits.mergeRequestPageSize / 2, 1)
             var all = MergeRequestRead(reduced: true)
-            for single in try await concurrently(batch, { try await allPages(of: [$0], pageSize: pageSize) }) {
+            for single in try await concurrently(
+                batch, limit: limits.maxConcurrentRequests, { try await allPages(of: [$0], pageSize: pageSize) })
+            {
                 all.projects += single.projects
                 all.partialErrors += single.partialErrors
             }
@@ -130,7 +133,7 @@ extension GitLabAdapter {
     /// request is shown without a status (agent convention, level 1).
     func agentNotes(of batches: [NotesBatch]) async -> AgentNotes {
         guard !batches.isEmpty else { return AgentNotes() }
-        let results = try? await concurrently(batches) { await notes(of: $0) }
+        let results = try? await concurrently(batches, limit: limits.maxConcurrentRequests) { await notes(of: $0) }
         var all = AgentNotes(readable: results != nil)
         for batch in results ?? [] {
             all.comments.merge(batch.comments) { first, _ in first }
@@ -159,27 +162,5 @@ extension GitLabAdapter {
             notes.comments[Self.key(batch.path, iid)] = Mapping.comments(from: entries.compactMap { $0?.value })
         }
         return notes
-    }
-
-    // MARK: Concurrency
-
-    /// Runs `work` for every input, a few at a time, and returns the results in the order of the inputs.
-    func concurrently<Input: Sendable, Output: Sendable>(
-        _ inputs: [Input],
-        _ work: @escaping @Sendable (Input) async throws -> Output
-    ) async throws -> [Output] {
-        var results: [Int: Output] = [:]
-        for start in stride(from: 0, to: inputs.count, by: limits.maxConcurrentRequests) {
-            let indices = start..<min(start + limits.maxConcurrentRequests, inputs.count)
-            try await withThrowingTaskGroup(of: (Int, Output).self) { group in
-                for index in indices {
-                    group.addTask { (index, try await work(inputs[index])) }
-                }
-                for try await (index, result) in group {
-                    results[index] = result
-                }
-            }
-        }
-        return inputs.indices.compactMap { results[$0] }
     }
 }

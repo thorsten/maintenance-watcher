@@ -15,14 +15,17 @@ let package = Package(
     targets: [
         // Foundation only. Must build and pass its tests on Linux.
         .target(name: "MaintenanceCore"),
-        .target(name: "GitHubAdapter", dependencies: ["MaintenanceCore"]),
-        .target(name: "GitLabAdapter", dependencies: ["MaintenanceCore"]),
-        .target(name: "AzureDevOpsAdapter", dependencies: ["MaintenanceCore"]),
+        // Helpers the adapters share. Foundation only, `package` access, sends no request.
+        .target(name: "AdapterSupport", dependencies: ["MaintenanceCore"]),
+        .target(name: "GitHubAdapter", dependencies: ["MaintenanceCore", "AdapterSupport"]),
+        .target(name: "GitLabAdapter", dependencies: ["MaintenanceCore", "AdapterSupport"]),
+        .target(name: "AzureDevOpsAdapter", dependencies: ["MaintenanceCore", "AdapterSupport"]),
         .testTarget(
             name: "MaintenanceCoreTests",
             dependencies: ["MaintenanceCore"],
             resources: [.copy("Fixtures")]
         ),
+        .testTarget(name: "AdapterSupportTests", dependencies: ["AdapterSupport"]),
         .testTarget(
             name: "GitHubAdapterTests",
             dependencies: ["GitHubAdapter"],

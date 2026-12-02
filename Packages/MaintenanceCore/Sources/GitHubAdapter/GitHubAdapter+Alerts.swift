@@ -1,3 +1,4 @@
+import AdapterSupport
 import Foundation
 import MaintenanceCore
 
@@ -17,7 +18,9 @@ extension GitHubAdapter {
         let batches = stride(from: 0, to: repositories.count, by: GitHubAdapter.alertBatchSize).map {
             Array(repositories[$0..<min($0 + GitHubAdapter.alertBatchSize, repositories.count)])
         }
-        let results = try? await concurrently(batches) { batch in await alerts(of: batch) }
+        let results = try? await concurrently(batches, limit: limits.maxConcurrentRequests) { batch in
+            await alerts(of: batch)
+        }
         var linked: Set<PullRequestID> = []
         var readable = results != nil
         for (ids, batchReadable) in results ?? [] {

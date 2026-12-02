@@ -1,3 +1,4 @@
+import AdapterSupport
 import Foundation
 import MaintenanceCore
 
@@ -157,7 +158,7 @@ actor GraphQLClient {
         if let status = payload.rateLimit?.status {
             rateLimit = status
         }
-        return (payload, errors.compactMap(\.message).map(GraphQLClient.shortened))
+        return (payload, errors.compactMap(\.message).map(ServerMessage.shortened))
     }
 
     // MARK: Failures
@@ -209,7 +210,7 @@ actor GraphQLClient {
                 until: headerReset(of: http) ?? rateLimit?.resetAt
                     ?? now().addingTimeInterval(GraphQLClient.defaultBackoff))
         }
-        let message = errors.compactMap(\.message).first.map(GraphQLClient.shortened)
+        let message = errors.compactMap(\.message).first.map(ServerMessage.shortened)
         return .unexpected(message ?? "GitHub sent a response without data.")
     }
 
@@ -219,33 +220,4 @@ actor GraphQLClient {
     }
 
     private static let defaultBackoff: TimeInterval = 60
-
-    /// Server messages are shown in one line of the UI.
-    private static func shortened(_ message: String) -> String {
-        let line = message.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
-        return line.count > 200 ? String(line.prefix(200)) + "…" : line
-    }
-}
-
-struct GraphQLRequest: Encodable {
-    var query: String
-    var variables: [String: GraphQLValue]
-}
-
-/// The variable types the adapter's queries use.
-enum GraphQLValue: Encodable, Hashable {
-    case string(String)
-    case int(Int)
-    case strings([String])
-    case null
-
-    func encode(to encoder: any Encoder) throws {
-        var container = encoder.singleValueContainer()
-        switch self {
-        case .string(let value): try container.encode(value)
-        case .int(let value): try container.encode(value)
-        case .strings(let value): try container.encode(value)
-        case .null: try container.encodeNil()
-        }
-    }
 }

@@ -256,26 +256,6 @@ struct ClientTests {
         #expect(await failure(.http(body: Data(#"{"other":1}"#.utf8))) == expected)
     }
 
-    // MARK: Redirects
-
-    @Test("the delegate answers a redirect with no request at all")
-    func delegateRefusesRedirect() throws {
-        let url = try #require(URL(string: "https://dev.azure.com/contoso/_apis/projects"))
-        let target = URLRequest(url: try #require(URL(string: "https://evil.example.org/x")))
-        let response = try #require(
-            HTTPURLResponse(url: url, statusCode: 302, httpVersion: "HTTP/1.1", headerFields: nil))
-        let session = URLSession(configuration: .ephemeral)
-        let task = session.dataTask(with: url)
-        let captured = Captured()
-
-        RedirectRefusal().urlSession(
-            session, task: task, willPerformHTTPRedirection: response, newRequest: target,
-            completionHandler: { captured.record($0) })
-
-        #expect(captured.calls == 1)
-        #expect(captured.last == nil)
-    }
-
     // MARK: Rate limit
 
     @Test("the rate limit is nil until a header arrived, then the latest budget the service reported")
@@ -328,14 +308,4 @@ struct ClientTests {
         #expect(stub.requests.count == 5)
         #expect(stub.maxActive == 2)
     }
-}
-
-/// What a redirect completion handler was called with.
-private final class Captured: @unchecked Sendable {
-    private let lock = NSLock()
-    private var requests: [URLRequest?] = []
-
-    func record(_ request: URLRequest?) { lock.withLock { requests.append(request) } }
-    var calls: Int { lock.withLock { requests.count } }
-    var last: URLRequest? { lock.withLock { requests.last ?? nil } }
 }

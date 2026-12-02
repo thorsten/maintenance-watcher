@@ -1,3 +1,4 @@
+import AdapterSupport
 import Foundation
 import MaintenanceCore
 
@@ -19,7 +20,9 @@ extension GitHubAdapter {
         let batches = stride(from: 0, to: ids.count, by: limits.detailBatchSize).map {
             Array(ids[$0..<min($0 + limits.detailBatchSize, ids.count)])
         }
-        let results = try? await concurrently(batches) { batch in await comments(of: batch) }
+        let results = try? await concurrently(batches, limit: limits.maxConcurrentRequests) { batch in
+            await comments(of: batch)
+        }
         var all = AgentComments(readable: results != nil)
         for batch in results ?? [] {
             all.comments.merge(batch.comments) { first, _ in first }

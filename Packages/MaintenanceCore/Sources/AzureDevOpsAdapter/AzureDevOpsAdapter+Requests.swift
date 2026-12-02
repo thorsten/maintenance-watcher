@@ -1,3 +1,4 @@
+import AdapterSupport
 import Foundation
 import MaintenanceCore
 
@@ -134,7 +135,9 @@ extension AzureDevOpsAdapter {
     func snapshots(
         of found: [Candidate], viewer: String, diagnostics: inout Diagnostics
     ) async throws -> (snapshots: [PullRequestSnapshot], agents: [Agent]) {
-        let details = try await concurrently(found) { try await detail(of: $0, viewer: viewer) }
+        let details = try await concurrently(found, limit: limits.maxConcurrentRequests) {
+            try await detail(of: $0, viewer: viewer)
+        }
         var snapshots: [PullRequestSnapshot] = []
         var agents: [Agent] = []
         for (candidate, read) in zip(found, details) {
@@ -156,7 +159,9 @@ extension AzureDevOpsAdapter {
     func addComments(
         of agents: [Agent], to snapshots: inout [PullRequestSnapshot], diagnostics: inout Diagnostics
     ) async throws {
-        let reads = try await concurrently(agents) { try await comments(of: $0.candidate, $0.snapshot) }
+        let reads = try await concurrently(agents, limit: limits.maxConcurrentRequests) {
+            try await comments(of: $0.candidate, $0.snapshot)
+        }
         for (agent, read) in zip(agents, reads) {
             snapshots[agent.index].comments = read.comments
             diagnostics.partialErrors += read.partialErrors
@@ -187,27 +192,5 @@ extension AzureDevOpsAdapter {
             let label = "\(known.projectName)/\(known.repository.name)!\(candidate.pull.pullRequestId)"
             return ThreadsRead(readable: false, partialErrors: ["The comments of \(label) could not be read."])
         }
-    }
-
-    // MARK: Concurrency
-
-    /// Runs `work` for every input, a few at a time, and returns the results in the order of the inputs.
-    func concurrently<Input: Sendable, Output: Sendable>(
-        _ inputs: [Input],
-        _ work: @escaping @Sendable (Input) async throws -> Output
-    ) async throws -> [Output] {
-        var results: [Int: Output] = [:]
-        for start in stride(from: 0, to: inputs.count, by: limits.maxConcurrentRequests) {
-            let indices = start..<min(start + limits.maxConcurrentRequests, inputs.count)
-            try await withThrowingTaskGroup(of: (Int, Output).self) { group in
-                for index in indices {
-                    group.addTask { (index, try await work(inputs[index])) }
-                }
-                for try await (index, result) in group {
-                    results[index] = result
-                }
-            }
-        }
-        return inputs.indices.compactMap { results[$0] }
     }
 }

@@ -1,3 +1,4 @@
+import AdapterSupport
 import Foundation
 import MaintenanceCore
 
@@ -89,7 +90,9 @@ public struct AzureDevOpsAdapter: PlatformAdapter, OwnerDiscovering, Diagnostics
         diagnostics.partialErrors += plan.partialErrors
         diagnostics.repositoriesRead = plan.keep.count
 
-        let reads = try await concurrently(plan.projects) { try await pullRequests(of: $0) }
+        let reads = try await concurrently(plan.projects, limit: limits.maxConcurrentRequests) {
+            try await pullRequests(of: $0)
+        }
         // Every project failed: that is a failed refresh, not an empty list.
         if !reads.isEmpty, reads.allSatisfy({ $0.failure != nil }), let failure = reads.first?.failure {
             throw failure

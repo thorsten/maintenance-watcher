@@ -1,3 +1,4 @@
+import AdapterSupport
 import Foundation
 import MaintenanceCore
 
@@ -150,7 +151,7 @@ actor GraphQLClient {
         guard let payload = envelope.data else {
             throw GraphQLClient.failure(for: errors)
         }
-        return (payload, errors.compactMap(\.message).map(GraphQLClient.shortened))
+        return (payload, errors.compactMap(\.message).map(ServerMessage.shortened))
     }
 
     // MARK: Failures
@@ -198,7 +199,7 @@ actor GraphQLClient {
         if message.contains("exceeds max complexity") {
             return .unexpected(tooComplexMessage)
         }
-        return .unexpected(shortened(message))
+        return .unexpected(ServerMessage.shortened(message))
     }
 
     /// The message of the error for a query above GitLab's complexity limit. The adapter recognises the error by it.
@@ -211,33 +212,6 @@ actor GraphQLClient {
 
     private static let defaultBackoff: TimeInterval = 60
     private static let longestBackoff: TimeInterval = 3600
-
-    /// Server messages are shown in one line of the UI.
-    private static func shortened(_ message: String) -> String {
-        let line = message.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
-        return line.count > 200 ? String(line.prefix(200)) + "…" : line
-    }
-}
-
-/// The token goes only to the configured host, so a redirect is never followed: the 3xx answer is the result.
-final class RedirectRefusal: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
-    /// The request to send after a redirect: none, whatever the target.
-    static func followUp(for redirect: URLRequest) -> URLRequest? { nil }
-
-    func urlSession(
-        _ session: URLSession,
-        task: URLSessionTask,
-        willPerformHTTPRedirection response: HTTPURLResponse,
-        newRequest request: URLRequest,
-        completionHandler: @escaping @Sendable (URLRequest?) -> Void
-    ) {
-        completionHandler(RedirectRefusal.followUp(for: request))
-    }
-}
-
-struct GraphQLRequest: Encodable {
-    var query: String
-    var variables: [String: GraphQLValue]
 }
 
 struct Envelope<Payload: Decodable & Sendable>: Decodable, Sendable {
@@ -247,22 +221,4 @@ struct Envelope<Payload: Decodable & Sendable>: Decodable, Sendable {
 
 struct GraphQLError: Decodable, Sendable {
     var message: String?
-}
-
-/// The variable types the adapter's queries use.
-enum GraphQLValue: Encodable, Hashable {
-    case string(String)
-    case int(Int)
-    case strings([String])
-    case null
-
-    func encode(to encoder: any Encoder) throws {
-        var container = encoder.singleValueContainer()
-        switch self {
-        case .string(let value): try container.encode(value)
-        case .int(let value): try container.encode(value)
-        case .strings(let value): try container.encode(value)
-        case .null: try container.encodeNil()
-        }
-    }
 }
