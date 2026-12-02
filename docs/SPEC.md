@@ -117,6 +117,7 @@ Maintenance Watcher is a native Swift app for macOS. It keeps the split that [Sa
 | `Packages/MaintenanceCore`, target `GitHubAdapter` | GitHub adapter (v1). |
 | `Packages/MaintenanceCore`, target `GitLabAdapter` | GitLab adapter (M7, delivery 2), with its own GraphQL client. |
 | `Packages/MaintenanceCore`, target `AzureDevOpsAdapter` | Azure DevOps adapter (M7, delivery 3), with its own REST client that sends GET only. |
+| `Packages/MaintenanceCore`, target `AdapterSupport` | Helper code the three adapters share (ADR 0025). Sends no request and knows no platform. |
 | `App` | Xcode app target: menu bar item and counter, popover, settings, keychain and `gh` lookup, scheduler, notifications, updater. Uses the package and holds no business logic. |
 | `Packages/MaintenanceCore/Tests` | Unit tests and recorded API responses as fixtures. |
 | `site` | Website and the update feed. |

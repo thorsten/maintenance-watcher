@@ -57,14 +57,18 @@ On 2 December 2026 the owner accepted the GitLab adapter (on an Enterprise Editi
 **What the build changed against the design**
 
 - `RequestGate` has a read-only `queuedCount`, which the tests of the gate use to know that a waiter is queued.
-- The clients' `check`, `decode` and `failure` became `async`, because the block is stored in another actor and is read and set with `await`.
+- The clients' `check` became `async`, and in the GitHub client also `decode` and `failure`, because the block is stored in another actor and is read and set with `await`.
+- The clamp in `concurrently` (a limit below 1 counts as 1) is new, not moved. No caller reaches it, because each adapter's limits already clamp.
+- In the Azure DevOps client the JSON of an answer is now decoded off the client actor, inside the slot. The decoder is a constant and safe to share.
+- `scripts/test-read-only.sh` copies `App/Sources` explicitly and has two new cases for `AdapterSupport`.
+- The design names a cancellation test for `concurrently`. There is none: the function has no cancellation code of its own, and cancellation is tested where it has one, in `RequestGate`.
 
 ## Consequences
 
 - **About fifteen lines of sending code stay threefold**, one in each client. A fix to the way a request is sent is still made three times. This is the price of keeping the read-only boundary in the three named files.
 - **A request crosses one more actor.** The gate is its own actor, so the checks and the slot cost a few hops more than state inside the client did.
 - **The window between a rate limit answer and the stored block is a few executor hops wider than before.** The race is of the same kind as before: requests that have already passed the check are sent anyway. The worst case is one more request that the server refuses.
-- **`work` in `RequestGate.withSlot` runs off the gate actor.** That follows from the language settings today (Swift 6 mode, `NonisolatedNonsendingByDefault` off), and it is what lets other requests take their slots while one is in flight. If that setting is ever switched on, `withSlot` has to be read again; the doc comment of the method says so.
+- **`work` in `RequestGate.withSlot` runs off the gate actor.** That follows from the language settings today (Swift 6 mode, `NonisolatedNonsendingByDefault` off), so the gate is free while a request is in flight. With the setting on, the synchronous parts of `work` would run on the gate; the limit would still hold, because an actor takes other work while one call waits. If that setting is ever switched on, `withSlot` has to be read again; the doc comment of the method says so.
 - **A gap in the read-only check is known.** `scripts/check-read-only.sh` searches `httpBody` only in the Azure DevOps target. A body set in `AdapterSupport` would be caught by review, not by the check. A sending call or `httpMethod` there is caught.
 - The `TokenProvider` alias still exists three times; a file that imports all adapters sees three (ADR 0022, ADR 0024). The app never names one.
 - No behaviour changed and no existing test was weakened. Tests of the moved code moved with it; where an adapter's test covers the same behaviour through the client, it stays.
