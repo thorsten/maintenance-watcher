@@ -29,3 +29,4 @@ Each record has: Status, Context, Decision, Consequences.
 | [0021](0021-several-accounts.md) | Several accounts: ids, settings and cache schema 2, keychain, merge, schedule (M7, delivery 1) |
 | [0022](0022-gitlab-adapter.md) | GitLab adapter: own target and client, membership discovery, mapping, rule changes (M7, delivery 2) |
 | [0023](0023-settings-window.md) | Settings in its own window: sidebar, six panes, draft in the controller, Save and Cancel |
+| [0024](0024-azure-devops-adapter.md) | Azure DevOps adapter: own target, REST with GET only, CI from policy evaluations, unconfirmed assumptions (M7, delivery 3) |
