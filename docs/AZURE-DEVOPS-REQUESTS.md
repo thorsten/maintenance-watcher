@@ -35,10 +35,11 @@ checked 2 December 2026.
   "401 Unauthorized: Authentication failed or missing" and "403 Forbidden: User lacks permission for
   operation" and "404 Not Found: Resource doesn't exist or no permission to view".
 - A 203 with an HTML sign-in page, or a redirect to a sign-in address, for a missing or wrong token: not
-  documented in the REST reference, and not on either page above. This is the specification's assumption
-  (design, "Requests"). It is unverified; the client treats 203, a redirect and 401 as `.auth` anyway. The
-  owner's check does not exercise it (the check uses a valid token); a test with a deliberately wrong token
-  is part of the manual checklist.
+  documented in the REST reference, and not on either page above. A redirect was observed once, on
+  2 December 2026: `302` with `text/html` for an invalid token and a placeholder organisation (see "Checked on
+  the owner's organisation"); which of the two caused it is not known. A 203 has not been observed. The client
+  treats 203, every 3xx and 401 as `.auth` and follows no redirect. A run with a wrong token against a real
+  organisation is to become an item of the manual checklist.
 
 ## Rate limits
 
@@ -224,7 +225,7 @@ Each id was seen together with its display name in the sample, and with the sett
 
 ## Checked on the owner's organisation
 
-Pending. The owner runs the three checks in his own terminal and reports the answers; they are recorded
+Pending. The owner runs the five checks in his own terminal and reports the answers; they are recorded
 here without organisation, project, user names or ids (Microsoft's policy type ids may be recorded).
 
 One run with placeholder entries, on 2 December 2026: an invalid token, and a placeholder as organisation,
@@ -239,3 +240,7 @@ authentication error and follows no redirect.
 - (b) Does the pull request list carry `labels`? Pending.
 - (c) Do the policy evaluations answer with "Code (Read)", and what does the record of a build validation look
   like (status, type id, type name, `isBlocking`)? Pending.
+- (d) Does the repository list of the organisation carry `isFork`, `isDisabled` and `webUrl` on each entry?
+  Pending.
+- (e) Does the single pull request carry `labels` and a description longer than the list's 400 characters?
+  Pending.
