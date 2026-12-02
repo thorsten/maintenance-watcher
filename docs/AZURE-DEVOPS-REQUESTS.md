@@ -287,10 +287,13 @@ authentication error and follows no redirect.
   `api-version`, and which field of `authenticatedUser` holds the user's id? Confirmed through the app on
   2 December 2026: with `api-version=7.1-preview.1` and a token with "Code (Read)" only, the request answers
   and the adapter reads `authenticatedUser.id` (Test Connection succeeds). The script's output is pending.
-- (b) Does the pull request list carry `labels`? Pending.
+- (b) Does the pull request list carry `labels`? The owner reports on 2 December 2026 that this works in the
+  app (v0.8.0). The script's output is pending.
 - (c) Do the policy evaluations answer with "Code (Read)", and what does the record of a build validation look
-  like (status, type id, type name, `isBlocking`)? Pending.
+  like (status, type id, type name, `isBlocking`)? The owner reports on 2 December 2026 that this works in the
+  app (v0.8.0): CI is shown from a build validation. The record's fields and the type id of a status check are
+  not recorded; they need the script's output.
 - (d) Does the repository list of the organisation carry `isFork`, `isDisabled` and `webUrl` on each entry?
-  Pending.
+  The owner reports on 2 December 2026 that this works in the app (v0.8.0). The script's output is pending.
 - (e) Does the single pull request carry `labels` and a description longer than the list's 400 characters?
-  Pending.
+  The owner reports on 2 December 2026 that this works in the app (v0.8.0). The script's output is pending.
