@@ -14,13 +14,16 @@ struct ConcurrencyTests {
         var answers = try [1, 2, 3].map { try Fixture.answer("candidates-page-\($0)") }
         answers += try (0..<14).map { _ in try Fixture.answer("details") }
         answers.append(try Fixture.answer("alerts-none"))
-        let stub = Stub(answers, delay: 0.02)
+        let stub = Stub(answers, delay: 0.1)
         let limits = GitHubAdapter.Limits(searchPageSize: 5, detailBatchSize: 1, maxConcurrentRequests: 2)
 
         _ = try await makeAdapter(stub, limits: limits).listUpdatePullRequests(in: ownScope)
 
         #expect(stub.detailRequests.count == 14)
         #expect(stub.alertRequests.count == 1)
-        #expect(stub.maxActive == 2)
+        // Exact upper bound. The lower bound holds because every answer is held for longer than it takes the next
+        // request to start; a client that ran one at a time would stay at 1.
+        #expect(stub.maxActive <= 2)
+        #expect(stub.maxActive >= 2)
     }
 }

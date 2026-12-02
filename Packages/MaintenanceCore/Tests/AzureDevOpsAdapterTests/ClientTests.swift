@@ -295,7 +295,7 @@ struct ClientTests {
 
     @Test("never more requests in flight than the limit")
     func concurrencyLimit() async throws {
-        let stub = Stub(Array(repeating: Self.success, count: 5), delay: 0.02)
+        let stub = Stub(Array(repeating: Self.success, count: 5), delay: 0.15)
         let client = makeClient(stub, maxConcurrentRequests: 2)
 
         try await withThrowingTaskGroup(of: Void.self) { group in
@@ -306,6 +306,9 @@ struct ClientTests {
         }
 
         #expect(stub.requests.count == 5)
-        #expect(stub.maxActive == 2)
+        // Exact upper bound. The lower bound holds because every answer is held for longer than it takes the next
+        // request to start; a client that ran one at a time would stay at 1.
+        #expect(stub.maxActive <= 2)
+        #expect(stub.maxActive >= 2)
     }
 }

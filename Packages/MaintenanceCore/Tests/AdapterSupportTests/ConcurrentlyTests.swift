@@ -3,13 +3,13 @@ import Testing
 
 @testable import AdapterSupport
 
-@Suite("concurrently")
+@Suite("concurrently", .timeLimit(.minutes(1)))
 struct ConcurrentlyTests {
     private struct Failure: Error, Equatable { var input: Int }
 
     /// Counts how many pieces of work run at once and the most that ever did.
     private actor Gauge {
-        private var running = 0
+        private(set) var running = 0
         private(set) var peak = 0
 
         func enter() {
@@ -18,6 +18,23 @@ struct ConcurrentlyTests {
         }
 
         func leave() { running -= 1 }
+    }
+
+    /// Work waits here until the test opens it.
+    private actor Latch {
+        private var isOpen = false
+        private var waiters: [CheckedContinuation<Void, Never>] = []
+
+        func wait() async {
+            if isOpen { return }
+            await withCheckedContinuation { waiters.append($0) }
+        }
+
+        func open() {
+            isOpen = true
+            for waiter in waiters { waiter.resume() }
+            waiters = []
+        }
     }
 
     @Test("results come in the order of the inputs when later inputs finish first")
@@ -33,13 +50,25 @@ struct ConcurrentlyTests {
     @Test("with a limit of two and six inputs, never more than two run at once")
     func respectsLimit() async throws {
         let gauge = Gauge()
-
-        let results = try await concurrently(Array(0..<6), limit: 2) { input in
-            await gauge.enter()
-            try await Task.sleep(for: .milliseconds(20))
-            await gauge.leave()
-            return input
+        let latch = Latch()
+        let call = Task {
+            try await concurrently(Array(0..<6), limit: 2) { input in
+                await gauge.enter()
+                await latch.wait()
+                await gauge.leave()
+                return input
+            }
         }
+
+        // Two pieces of work are running, held by the latch: the limit is reached, not just allowed.
+        while await gauge.running < 2 { await Task.yield() }
+        // Give a third piece every chance to start. It must not while the first two are held.
+        for _ in 0..<200 { await Task.yield() }
+        #expect(await gauge.running == 2)
+        #expect(await gauge.peak == 2)
+
+        await latch.open()
+        let results = try await call.value
 
         #expect(results == Array(0..<6))
         #expect(await gauge.peak == 2)
