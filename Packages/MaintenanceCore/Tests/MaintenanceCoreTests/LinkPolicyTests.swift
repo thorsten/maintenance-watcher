@@ -27,6 +27,11 @@ struct LinkPolicyTests {
         Case(url: "x-apple.systempreferences:com.apple.preference.security", allowed: false),
         Case(url: "github.com/acme/x/pull/1", allowed: false),
         Case(url: "https://github.com/acme/x/pull/1", host: "", allowed: false),
+        Case(url: "https://github.com:444/a/b/pull/1", allowed: false),
+        Case(url: "https://github.com:443/a/b/pull/1", allowed: false),
+        Case(url: "https://gitlab.example.com:8443/a/b/-/merge_requests/1", host: "gitlab.example.com", allowed: false),
+        Case(url: "https://gitlab.example.com:443/a/b/-/merge_requests/1", host: "gitlab.example.com", allowed: false),
+        Case(url: "https://gitlab.example.com/a/b/-/merge_requests/1", host: "gitlab.example.com", allowed: true),
     ]
 
     @Test("only https links on the configured host are allowed", arguments: cases)
@@ -80,6 +85,7 @@ struct LinkPolicyTests {
             "https://dev.azure.com//alpha/x", "https://dev.azure.com/alpha//x",
             "https://dev.azure.com/alpha\\..\\gamma/x", "https://dev.azure.com/alpha/%5C..%5Cgamma",
             "https://dev.azure.com/alpha/%5c..%5cgamma", "https://dev.azure.com:444/alpha/x",
+            "https://dev.azure.com:443/alpha/x",
         ]
         let kept = [
             "https://dev.azure.com/alpha/My%20Project/_git/a%2Fb/pullrequest/7", "https://dev.azure.com/alpha/",
