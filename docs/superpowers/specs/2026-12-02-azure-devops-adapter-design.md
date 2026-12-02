@@ -1,7 +1,7 @@
 # Azure DevOps adapter (M7, delivery 3)
 
 - Date: 2 December 2026
-- Status: draft, waits for the owner's approval
+- Status: approved by the owner on 2 December 2026
 - Milestone: M7, "more hosting platforms". M7 is cut into three deliveries, each with its own release:
   1. Several accounts, GitHub only (done, ADR 0021).
   2. GitLab adapter (built, ADR 0022; the owner's acceptance run is still open).
