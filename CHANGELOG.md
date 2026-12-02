@@ -2,6 +2,25 @@
 
 Generated from the commit history by `scripts/changelog.sh`. Do not edit by hand.
 
+## v0.8.0 (2026-12-02)
+
+### Features
+
+- **app:** show the reset time in the Azure DevOps budget line (2654f57)
+- **app:** preview Azure DevOps organisation refusal and token hint (78c6d69)
+- **app:** explain an Azure DevOps account in Diagnostics (e375606)
+- **app:** add the Azure DevOps account form and texts (2d5d982)
+- **app:** use an Azure DevOps account (82a83cd)
+- **core:** read Azure DevOps pull requests (d5ba83b)
+- **core:** map Azure DevOps pull requests to snapshots (9196999)
+- **core:** add the Azure DevOps target with a read-only REST client (758f7bf)
+
+### Fixes
+
+- **azure-devops:** end the refresh on transient failures (b939b06)
+- **core:** refuse dot segments and ports in a tenant link rule (349af1b)
+- **core:** end a refresh on a rejected token and use the detail (d6bc6b3)
+
 ## v0.7.1 (2026-12-01)
 
 ### Fixes
