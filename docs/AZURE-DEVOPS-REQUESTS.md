@@ -131,6 +131,10 @@ Source: <https://learn.microsoft.com/en-us/azure/devops/integrate/concepts/rate-
   `displayName`), `creationDate`, `sourceRefName`, `isDraft`, `mergeStatus`,
   `forkSource`, `labels`, `reviewers`, `repository` (`id`, `name`, `isFork`, `isDisabled`, `webUrl`,
   `project`).
+- Paging end (the adapter's rule, not the reference's): a page is full when the service sent `$top` entries,
+  counted before malformed entries are dropped. Paging stops at a page that is not full, or at a page that decoded
+  entries and added none that was new; it also stops after the bound of pages, and names the project in the
+  partial errors only when the last page read was full, that is when more may exist.
 - Scope: `vso.code`.
 - Reference: <https://learn.microsoft.com/en-us/rest/api/azure/devops/git/pull-requests/get-pull-requests-by-project?view=azure-devops-rest-7.1>
 - Checked: 2 December 2026.

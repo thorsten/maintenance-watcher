@@ -45,8 +45,10 @@ extension AzureDevOpsAdapter {
         var failure: AdapterError?
     }
 
-    /// The active pull requests of a project, page by page until a page is not full or adds nothing new. A
-    /// project that keeps answering new full pages ends at the bound and is named in the partial errors. A
+    /// The active pull requests of a project, page by page until a page is not full or repeats what was read.
+    /// A page is full when the service sent `$top` entries, whether or not they decoded, so a page of malformed
+    /// entries does not end the paging. A project that keeps answering full pages ends at the bound and is named
+    /// in the partial errors; a bound that is reached on a page that is not full is no reason to name it. A
     /// project the token cannot read is a partial error too.
     func pullRequests(of project: String) async throws -> ProjectRead {
         var read = ProjectRead(project: project)
@@ -63,17 +65,21 @@ extension AzureDevOpsAdapter {
                 return read
             }
             var added = 0
+            var decoded = 0
             for entry in answer.value {
                 guard let pull = entry.value else {
                     read.skipped += 1
                     continue
                 }
+                decoded += 1
                 if seen.insert(pull.pullRequestId).inserted {
                     added += 1
                     read.pulls.append(pull)
                 }
             }
-            if answer.value.count < size || added == 0 { return read }
+            // The count is what the service sent, before the lossy decoding dropped anything. A page that decoded
+            // entries and added none of them repeats an earlier page.
+            if answer.value.count < size || (decoded > 0 && added == 0) { return read }
         }
         read.partialErrors.append("\(project) has more than \(limits.maxPagesPerProject) pages of pull requests.")
         return read

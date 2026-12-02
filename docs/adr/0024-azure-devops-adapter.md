@@ -72,7 +72,7 @@ The owner works in several Azure DevOps organisations that lie in different tena
 
 - One entry point, `RESTClient.get`, takes an `Endpoint` (path parts and query items, no method, no body) and builds the URL itself. Path parts are percent-encoded one by one, so a name with a space, a slash or a `%` cannot change the path. The client has no way to send anything but a GET.
 - The token goes as `Authorization: Basic` with the base64 of `:<token>`, to `dev.azure.com` only. The client follows no redirect at all. Requests handle no cookies, because several accounts share one session and one host.
-- At most six requests are in flight at once. Pull requests are read in pages of 100 by `$top` and `$skip` until a page is not full or adds nothing new, at most 50 pages for a project; a project that never stops is named in Diagnostics.
+- At most six requests are in flight at once. Pull requests are read in pages of 100 by `$top` and `$skip` until a page is not full or adds nothing new, at most 50 pages for a project; a project that never stops is named in Diagnostics. A page counts as full by the number of entries the service sent, before malformed ones are dropped, and a project is named only when the last page read was full.
 - Errors: 401, 203 and every 3xx are `auth`; 403 is `auth` except on the four request kinds named above, where it is tolerated; 429 is `rateLimited`; 502, 503 and 504, no connection, a timeout and a TLS failure are `network`; anything else is `unexpected`, with no token and no response body.
 
 **What a refresh reads**
