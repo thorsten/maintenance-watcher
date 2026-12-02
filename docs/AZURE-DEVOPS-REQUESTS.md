@@ -223,6 +223,31 @@ Each id was seen together with its display name in the sample, and with the sett
   open and goes to the owner with the report.
 - A policy type that none of these ids matches is ignored by the CI rule.
 
+## Unconfirmed assumptions
+
+The adapter was built from the reference above and not run against a real organisation (the owner could not run the
+checks and decided on 2 December 2026 to build against the documentation). These points are unconfirmed. Each is
+marked so in the code where it is used, is recorded in ADR 0024 and is an item of the section "Azure DevOps (live
+mode)" of the manual checklist, which starts with `scripts/azure-devops-owner-checks.sh`.
+
+1. Identity: `connectionData` with `api-version=7.1-preview.1` answers for a token with "Code (Read)" only; the
+   user's id is `authenticatedUser.id` and the display name `authenticatedUser.providerDisplayName`. Check (a).
+2. The pull request list may or may not carry `labels`; they are decoded as optional. Check (b).
+3. The id of the status check policy is unknown; the adapter's set for it is empty, so a status check does not
+   count for CI. The ids of build validation and of the two reviewer policies are from a sample response. Check (c).
+4. In the repository list `isFork`, `isDisabled` and `webUrl` are optional; a missing `isFork` or `isDisabled`
+   means false. When `webUrl` is missing, the adapter builds
+   `https://dev.azure.com/<organisation>/<project>/_git/<repository>` (each part percent-encoded); when it is
+   present it must be `https` on `dev.azure.com` under the organisation, or the repository is skipped and counted.
+   Check (d).
+5. The single pull request carries the full description and the labels. Check (e).
+6. A request that is not accepted may answer 302 with HTML (seen once with placeholders) or 203; the client maps
+   every 3xx, 203 and 401 to an authentication error and follows no redirect. A wrong token against a real
+   organisation is an item of the manual checklist.
+
+The decision named as open in "Policy types" (recognise a status check by id, or treat any record that is not a
+reviewer type as a check) is made for now: status checks are not recognised until their id is known.
+
 ## Checked on the owner's organisation
 
 Pending. The owner runs the five checks in his own terminal and reports the answers; they are recorded

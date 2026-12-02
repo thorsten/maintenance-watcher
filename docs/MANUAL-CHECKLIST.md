@@ -151,6 +151,44 @@ Run by the owner on his instances, on Community Edition and on Enterprise Editio
 - [ ] Switch the network off and refresh. The account's line says the host cannot be reached, its last list stays, and no notification appears. Switch the network on again; the line goes.
 - [ ] If an instance has a certificate the Mac does not trust, the error is a network error and the app does not offer to skip the check.
 
+## Azure DevOps (live mode)
+
+Run by the owner on his organisations, before the release. Nothing was run against a real Azure DevOps. The adapter was built from Microsoft's REST reference, version 7.1, and no person has looked at the Azure DevOps previews, so this section is the acceptance of the Azure DevOps adapter. Use a token for one organisation with the scope "Code (Read)" only. Write no organisation name or token into a document; use `contoso` as the example.
+
+- [ ] Run the owner checks script and record the five answers (a to e) in [AZURE-DEVOPS-REQUESTS.md](AZURE-DEVOPS-REQUESTS.md), without organisation, project, user names or ids. In your own terminal, not in an agent session: `source scripts/azure-devops-owner-checks.sh`. It needs `curl` and `jq`, reads the token silently, and sends GET requests only. Then compare each answer with the assumption it tests (ADR 0024):
+  - [ ] (a) `_apis/connectionData` answers for a token with "Code (Read)" only, with `api-version=7.1-preview.1`, and `authenticatedUser` holds the user's id. If not, stop: without the id nothing is ever "approved". The owner decides the fallback.
+  - [ ] (b) The pull request list carries `labels`. If not, a pull request that is an update by its label alone is not found; Troubleshooting says so.
+  - [ ] (c) The policy evaluations answer with "Code (Read)". Note the type id and name of a build validation, of a status check if one exists (then `PolicyTypes.status` gets its id), and of the reviewer policies.
+  - [ ] (d) The repository list carries `isFork`, `isDisabled` and `webUrl` on each entry.
+  - [ ] (e) The single pull request carries `labels` and a description longer than the list's 400 characters.
+- [ ] Create a personal access token for one organisation with the scope "Code (Read)" and nothing else. A token for all organisations is not needed.
+- [ ] Settings window > Accounts > Add account, choose Azure DevOps. The form asks for the organisation and shows no host field, no credential source and no `gh` path. Enter an address (`https://dev.azure.com/contoso` or `contoso.visualstudio.com`): it is refused with a text that says to enter the name only. Enter the name and save the token.
+- [ ] Add a second account for a second organisation, in another tenant if you have one. Both work side by side, and Test Connection shows each.
+- [ ] Settings window > Accounts > Connection > Test Connection shows "Connected as" with the user's display name or id.
+- [ ] After Save and a refresh, compare the list with each organisation, pull request by pull request:
+  - [ ] A Renovate pull request is listed with package, versions, update type and origin.
+  - [ ] A draft is listed and not counted.
+  - [ ] A pull request with a failed build validation shows failing CI.
+  - [ ] A pull request with a running build validation shows pending CI.
+  - [ ] A pull request with a passed build validation shows passing CI.
+  - [ ] A pull request with a conflict shows the conflict.
+  - [ ] A pull request you approved shows approved and is not counted.
+  - [ ] A pull request that lacks required reviewers or the minimum approval count shows review required.
+  - [ ] A pull request whose only gate is a status check: note what CI shows (expected: none, see assumption 3 of ADR 0024).
+  - [ ] A project with a space in its name is listed, its repositories with a space too, and their links open the right pages.
+  - [ ] The full description of a pull request is parsed (a package table after the first 400 characters is read).
+  - [ ] A pull request that has the label `security` (or `[security]` in a Renovate title) is marked as a security update.
+- [ ] The counter equals the open, non-draft update pull requests you have not approved, plus those of the other accounts.
+- [ ] A click on a row opens the pull request in the browser, on `dev.azure.com`, in the account's organisation.
+- [ ] Ignore a repository (right click > Ignore Repository). Its rows go and the counter falls. Settings window > Refresh > Ignored lists it as `organisation/project/repository`; removing it brings the rows back. Type an entry of three parts by hand and check that it works too.
+- [ ] Settings window > Accounts > Scope > Load Owners lists the projects. Switch one off, Save: its pull requests are gone after the refresh. An extra repository of that project (`project/repository`, with a space if a name has one) is still listed.
+- [ ] If your Renovate or agent writes a status comment under the pull request creator's identity, its status shows; a comment by another account changes nothing.
+- [ ] Run Diagnostics: no GitHub CLI row; the token line says the token comes from the keychain; the security line, the budget line and the permission line make sense for Azure DevOps; the counts of projects, pull requests and requests make sense (about two requests for each update pull request). The copied text contains no token and, without the opt-in, no organisation, project or repository name.
+- [ ] Change the organisation of an account to another one and Save. The list drops, and the stored token stays; if it is not valid for the new organisation, the account shows an authentication error until a new token is saved.
+- [ ] Remove an account. Its rows go at once, and Keychain Access no longer shows its entry.
+- [ ] Add an account again with a wrong token against a real organisation. After a refresh the popover shows the account's error line, and Diagnostics says the token was rejected. No token appears in the log.
+- [ ] Switch the network off and refresh. The account's line says the host cannot be reached, its last list stays, and no notification appears. Switch the network on again; the line goes.
+
 ## Agent status (only with an agent that writes status comments)
 
 The mock list has no replaced pull requests; these items need real data that follows [AGENT-CONVENTION.md](AGENT-CONVENTION.md), level 2.
