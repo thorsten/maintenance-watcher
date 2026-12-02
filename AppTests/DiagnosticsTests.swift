@@ -17,7 +17,8 @@ actor ExplainingAdapter: PlatformAdapter, RateLimitReporting, DiagnosticsReporti
         list: Result<[UpdatePullRequest], AdapterError>,
         auth: Result<AccountInfo, AdapterError> = .success(AccountInfo(login: "octocat")),
         details: RefreshDiagnostics,
-        budget: RateLimitStatus? = RateLimitStatus(limit: 5000, remaining: 4900, resetAt: testNow)
+        budget: RateLimitStatus? = RateLimitStatus(
+            limit: 5000, remaining: 4900, resetAt: testNow.addingTimeInterval(1_500))
     ) {
         self.list = list
         self.auth = auth
@@ -80,12 +81,12 @@ struct DiagnosticsTests {
     func runner(
         _ account: AppSettings.Account, adapter: any PlatformAdapter, cli: GitHubCLI, store: MemoryTokenStore,
         title: String = "Account 1", includeNames: Bool = false, ignoreList: IgnoreList = .empty,
-        lastError: AdapterError? = nil, strings: Strings = .english
+        lastError: AdapterError? = nil, strings: Strings = .english, now: Date = testNow
     ) -> DiagnosticsRunner {
         DiagnosticsRunner(
             resolver: CredentialResolver(account: account, cli: cli, store: store), title: title,
             adapter: adapter, scope: .default, ignoreList: ignoreList, includeNames: includeNames,
-            lastError: lastError, strings: strings
+            lastError: lastError, strings: strings, now: { now }
         )
     }
 
@@ -129,7 +130,7 @@ struct DiagnosticsTests {
                 [pass] Owners: 2 searched
                 [info] Repositories: 4 with open updates
                 [pass] Pull requests: 236 open, 10 classified as updates, 1 skipped
-                [pass] Rate limit: 4900 of 5000 left
+                [pass] Rate limit: 4900 of 5000 left, resets in 25 min
                 [pass] Security alerts: readable
                 [info] Token permissions: the token can also write; a read-only token is sufficient
                 [pass] Last error: none
@@ -252,7 +253,7 @@ struct DiagnosticsTests {
         details.securityAlertsReadable = false
         details.tokenCanWrite = nil
         details.partialErrors = ["Resource protected by organization SAML enforcement: acme-secret-org"]
-        let low = RateLimitStatus(limit: 5000, remaining: 12, resetAt: testNow)
+        let low = RateLimitStatus(limit: 5000, remaining: 12, resetAt: testNow.addingTimeInterval(120))
         let adapter = ExplainingAdapter(list: .success(list), details: details, budget: low)
 
         let report = await run(
@@ -261,7 +262,7 @@ struct DiagnosticsTests {
         )
 
         #expect(line(report, "Pull requests")?.hasSuffix("5 of the updates are hidden by the ignore list") == true)
-        #expect(line(report, "Rate limit") == "[FAIL] Rate limit: 12 of 5000 left")
+        #expect(line(report, "Rate limit") == "[FAIL] Rate limit: 12 of 5000 left, resets in 2 min")
         #expect(line(report, "Security alerts")?.hasPrefix("[FAIL] Security alerts: not readable") == true)
         #expect(line(report, "Token permissions")?.contains("not reported") == true)
         #expect(line(report, "Partial errors")?.hasPrefix("[FAIL] Partial errors: 1 ") == true)

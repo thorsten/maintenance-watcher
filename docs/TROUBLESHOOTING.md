@@ -88,7 +88,7 @@ An agent pull request shows the badge "Agent" but no summary, no warning and no 
 
 ## The refresh is slow or less frequent
 
-A refresh takes about ten seconds for 200 open pull requests. "Rate limit: … left" marked as failed, or the note "GitHub's rate limit is low" in the popover, means less than a tenth of the hourly budget is left; the app then waits for the reset, at most three intervals. After a rate-limit answer it sends nothing until the reset time.
+A refresh takes about ten seconds for 200 open pull requests. "Rate limit: … left, resets in … min" marked as failed, or the note "GitHub's rate limit is low" in the popover, means less than a tenth of the hourly budget is left; the app then waits for the reset, at most three intervals. After a rate-limit answer it sends nothing until the reset time.
 
 ## Settings are not saved
 

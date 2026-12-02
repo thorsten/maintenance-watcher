@@ -181,7 +181,6 @@
 "diag.requests.count" = "%d for %d projects";
 "diag.requests.countRepositories" = "%d for %d repositories";
 "diag.rateLimit" = "Rate limit";
-"diag.rateLimit.count" = "%d of %d left";
 "diag.rateLimit.countReset" = "%d of %d left, resets in %d min";
 "diag.alerts" = "Security alerts";
 "diag.alerts.ok" = "readable";

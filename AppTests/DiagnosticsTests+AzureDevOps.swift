@@ -69,17 +69,20 @@ extension DiagnosticsTests {
     @Test("the budget line shows what the adapter reports, or that nothing was reported yet")
     func azureBudget() async throws {
         let reported = try await azureReport(
-            names: false, budget: RateLimitStatus(limit: 200, remaining: 150, resetAt: Date().addingTimeInterval(300)))
+            names: false, budget: RateLimitStatus(limit: 200, remaining: 150, resetAt: testNow.addingTimeInterval(300)))
         let past = try await azureReport(
-            names: false, budget: RateLimitStatus(limit: 200, remaining: 150, resetAt: testNow))
+            names: false, budget: RateLimitStatus(limit: 200, remaining: 150, resetAt: testNow.addingTimeInterval(-60)))
         let reportedGerman = try await azureReport(
             names: false, language: .de,
-            budget: RateLimitStatus(limit: 200, remaining: 150, resetAt: Date().addingTimeInterval(300)))
+            budget: RateLimitStatus(limit: 200, remaining: 150, resetAt: testNow.addingTimeInterval(300)))
+        let partial = try await azureReport(
+            names: false, budget: RateLimitStatus(limit: 200, remaining: 150, resetAt: testNow.addingTimeInterval(301)))
         let notYet = try await azureReport(names: false)
         let german = try await azureReport(names: false, language: .de)
 
         #expect(line(reported, "Rate limit") == "[pass] Rate limit: 150 of 200 left, resets in 5 min")
         #expect(line(past, "Rate limit") == "[pass] Rate limit: 150 of 200 left, resets in 0 min")
+        #expect(line(partial, "Rate limit") == "[pass] Rate limit: 150 of 200 left, resets in 6 min")
         #expect(
             reportedGerman.text(Strings(language: .de)).contains("150 von 200 übrig, Zurücksetzung in 5 Min."))
         #expect(line(notYet, "Rate limit") == "[info] Rate limit: No request budget reported yet.")

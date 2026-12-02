@@ -16,6 +16,8 @@ struct DiagnosticsRunner: Sendable {
     var includeNames: Bool
     var lastError: AdapterError?
     var strings: Strings
+    /// The time the reset of the request budget is counted from. Tests move it.
+    var now: @Sendable () -> Date = { Date() }
 
     private var host: String { resolver.account.host }
     /// How the details name the host.
@@ -202,10 +204,9 @@ struct DiagnosticsRunner: Sendable {
         )
     }
 
-    /// What is left of the budget; for Azure DevOps also the whole minutes until the service resets it.
+    /// What is left of the budget and the whole minutes (rounded up, never below 0) until the platform resets it.
     private func budgetText(_ status: RateLimitStatus) -> String {
-        guard isAzureDevOps else { return strings(.diagRateLimitCount, status.remaining, status.limit) }
-        let minutes = max(0, Int((status.resetAt.timeIntervalSinceNow / 60).rounded(.up)))
+        let minutes = max(0, Int((status.resetAt.timeIntervalSince(now()) / 60).rounded(.up)))
         return strings(.diagRateLimitCountReset, status.remaining, status.limit, minutes)
     }
 
