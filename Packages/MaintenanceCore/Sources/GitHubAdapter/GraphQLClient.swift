@@ -23,14 +23,10 @@ actor GraphQLClient {
     private(set) var rateLimit: RateLimitStatus?
     private(set) var requestCount = 0
     private(set) var tokenScopes: [String]?
-    /// After a rate-limit answer no request is sent before this time.
-    private var blockedUntil: Date?
 
-    /// The most requests that are in flight at once. Every part of a refresh sends through this client,
-    /// so the bound holds for all of them together.
-    private let maxConcurrentRequests: Int
-    private var inFlight = 0
-    private var waiting: [CheckedContinuation<Void, Never>] = []
+    /// Bounds the requests in flight and remembers a rate-limit block. Every part of a refresh sends through
+    /// this client, so the bound holds for all of them together.
+    private let gate: RequestGate
 
     init(
         host: String,
@@ -39,7 +35,7 @@ actor GraphQLClient {
         maxConcurrentRequests: Int = 6,
         now: @escaping @Sendable () -> Date
     ) {
-        self.maxConcurrentRequests = max(maxConcurrentRequests, 1)
+        gate = RequestGate(maxConcurrentRequests: maxConcurrentRequests, now: now)
         endpoint = GraphQLClient.endpoint(forHost: host)
         self.tokenProvider = tokenProvider
         self.session = session
@@ -63,35 +59,12 @@ actor GraphQLClient {
         variables: [String: GraphQLValue] = [:],
         as type: Payload.Type = Payload.self
     ) async throws -> (payload: Payload, partialErrors: [String]) {
-        if let blockedUntil, blockedUntil > now() {
-            throw AdapterError.rateLimited(resetAt: blockedUntil)
-        }
+        try await gate.checkOpen()
         let request = try await makeRequest(query: query, variables: variables)
-        await acquireSlot()
-        defer { releaseSlot() }
-        // The wait may have been long enough for another request to be told to back off.
-        if let blockedUntil, blockedUntil > now() {
-            throw AdapterError.rateLimited(resetAt: blockedUntil)
-        }
-        let (data, http) = try await send(request)
-        try check(status: http, body: data)
-        return try decode(data, response: http)
-    }
-
-    private func acquireSlot() async {
-        guard inFlight >= maxConcurrentRequests else {
-            inFlight += 1
-            return
-        }
-        await withCheckedContinuation { waiting.append($0) }
-    }
-
-    /// Hands the slot to the request that waited longest, or frees it.
-    private func releaseSlot() {
-        if waiting.isEmpty {
-            inFlight -= 1
-        } else {
-            waiting.removeFirst().resume()
+        return try await gate.withSlot {
+            let (data, http) = try await send(request)
+            try await check(status: http, body: data)
+            return try await decode(data, response: http)
         }
     }
 
@@ -141,19 +114,19 @@ actor GraphQLClient {
     private func decode<Payload: Decodable & RateLimited & Sendable>(
         _ data: Data,
         response http: HTTPURLResponse
-    ) throws -> (payload: Payload, partialErrors: [String]) {
+    ) async throws -> (payload: Payload, partialErrors: [String]) {
         let envelope: Envelope<Payload>
         do {
             envelope = try decoder.decode(Envelope<Payload>.self, from: data)
         } catch {
             if let errors = try? decoder.decode(Envelope<Unreadable>.self, from: data).errors, !errors.isEmpty {
-                throw failure(for: errors, response: http)
+                throw await failure(for: errors, response: http)
             }
             throw AdapterError.unexpected("GitHub sent a response that could not be read.")
         }
         let errors = envelope.errors ?? []
         guard let payload = envelope.data, !errors.contains(where: { $0.type == "RATE_LIMITED" }) else {
-            throw failure(for: errors, response: http)
+            throw await failure(for: errors, response: http)
         }
         if let status = payload.rateLimit?.status {
             rateLimit = status
@@ -165,7 +138,7 @@ actor GraphQLClient {
 
     private struct Unreadable: Decodable, Sendable {}
 
-    private func check(status http: HTTPURLResponse, body: Data) throws {
+    private func check(status http: HTTPURLResponse, body: Data) async throws {
         switch http.statusCode {
         case 200..<300:
             return
@@ -173,7 +146,7 @@ actor GraphQLClient {
             throw AdapterError.auth
         case 403, 429:
             if let resetAt = rateLimitReset(of: http, body: body) {
-                throw block(until: resetAt)
+                throw await gate.block(until: resetAt)
             }
             // Forbidden without a rate limit: the token is not allowed to do this.
             throw AdapterError.auth
@@ -190,11 +163,11 @@ actor GraphQLClient {
             return now().addingTimeInterval(retryAfter)
         }
         if http.value(forHTTPHeaderField: "X-RateLimit-Remaining") == "0" {
-            return headerReset(of: http) ?? now().addingTimeInterval(GraphQLClient.defaultBackoff)
+            return headerReset(of: http) ?? now().addingTimeInterval(RequestGate.defaultBackoff)
         }
         let text = String(data: body.prefix(2000), encoding: .utf8)?.lowercased() ?? ""
         if http.statusCode == 429 || text.contains("rate limit") {
-            return now().addingTimeInterval(GraphQLClient.defaultBackoff)
+            return now().addingTimeInterval(RequestGate.defaultBackoff)
         }
         return nil
     }
@@ -204,20 +177,13 @@ actor GraphQLClient {
             Date.init(timeIntervalSince1970:))
     }
 
-    private func failure(for errors: [GraphQLError], response http: HTTPURLResponse) -> AdapterError {
+    private func failure(for errors: [GraphQLError], response http: HTTPURLResponse) async -> AdapterError {
         if errors.contains(where: { $0.type == "RATE_LIMITED" }) {
-            return block(
+            return await gate.block(
                 until: headerReset(of: http) ?? rateLimit?.resetAt
-                    ?? now().addingTimeInterval(GraphQLClient.defaultBackoff))
+                    ?? now().addingTimeInterval(RequestGate.defaultBackoff))
         }
         let message = errors.compactMap(\.message).first.map(ServerMessage.shortened)
         return .unexpected(message ?? "GitHub sent a response without data.")
     }
-
-    private func block(until resetAt: Date) -> AdapterError {
-        blockedUntil = resetAt
-        return .rateLimited(resetAt: resetAt)
-    }
-
-    private static let defaultBackoff: TimeInterval = 60
 }

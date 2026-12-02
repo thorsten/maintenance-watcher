@@ -27,15 +27,11 @@ actor RESTClient {
     }()
 
     private(set) var requestCount = 0
-    /// After a rate-limit answer no request is sent before this time.
-    private var blockedUntil: Date?
     private var latestRateLimit: RateLimitStatus?
 
-    /// The most requests that are in flight at once. Every part of a refresh sends through this client,
-    /// so the bound holds for all of them together.
-    private let maxConcurrentRequests: Int
-    private var inFlight = 0
-    private var waiting: [CheckedContinuation<Void, Never>] = []
+    /// Bounds the requests in flight and remembers a rate-limit block. Every part of a refresh sends through
+    /// this client, so the bound holds for all of them together.
+    private let gate: RequestGate
 
     init(
         organization: String,
@@ -44,7 +40,7 @@ actor RESTClient {
         maxConcurrentRequests: Int = 6,
         now: @escaping @Sendable () -> Date
     ) {
-        self.maxConcurrentRequests = max(maxConcurrentRequests, 1)
+        gate = RequestGate(maxConcurrentRequests: maxConcurrentRequests, now: now)
         self.organization = organization
         self.tokenProvider = tokenProvider
         self.session = session
@@ -103,45 +99,22 @@ actor RESTClient {
     func get<Payload: Decodable & Sendable>(
         _ endpoint: Endpoint, as type: Payload.Type, readsForbidden: Bool = false
     ) async throws -> Payload {
-        if let blockedUntil, blockedUntil > now() {
-            throw AdapterError.rateLimited(resetAt: blockedUntil)
-        }
+        try await gate.checkOpen()
         let request = try await makeRequest(for: endpoint)
-        await acquireSlot()
-        defer { releaseSlot() }
-        // The wait may have been long enough for another request to be told to back off.
-        if let blockedUntil, blockedUntil > now() {
-            throw AdapterError.rateLimited(resetAt: blockedUntil)
-        }
-        let (data, http) = try await send(request)
-        noteRateLimit(of: http)
-        try check(status: http, readsForbidden: readsForbidden)
-        do {
-            return try decoder.decode(Payload.self, from: data)
-        } catch {
-            throw AdapterError.unexpected("Azure DevOps sent a response that could not be read.")
+        return try await gate.withSlot {
+            let (data, http) = try await send(request)
+            await noteRateLimit(of: http)
+            try await check(status: http, readsForbidden: readsForbidden)
+            do {
+                return try decoder.decode(Payload.self, from: data)
+            } catch {
+                throw AdapterError.unexpected("Azure DevOps sent a response that could not be read.")
+            }
         }
     }
 
     /// The latest budget the service reported; nil until a rate limit header arrived.
     func rateLimit() -> RateLimitStatus? { latestRateLimit }
-
-    private func acquireSlot() async {
-        guard inFlight >= maxConcurrentRequests else {
-            inFlight += 1
-            return
-        }
-        await withCheckedContinuation { waiting.append($0) }
-    }
-
-    /// Hands the slot to the request that waited longest, or frees it.
-    private func releaseSlot() {
-        if waiting.isEmpty {
-            inFlight -= 1
-        } else {
-            waiting.removeFirst().resume()
-        }
-    }
 
     func makeRequest(for endpoint: Endpoint) async throws -> URLRequest {
         guard let url = RESTClient.url(for: endpoint, organization: organization) else {
@@ -190,7 +163,7 @@ actor RESTClient {
         return false
     }
 
-    private func check(status http: HTTPURLResponse, readsForbidden: Bool) throws {
+    private func check(status http: HTTPURLResponse, readsForbidden: Bool) async throws {
         switch http.statusCode {
         case 203:
             // Documented or assumed, not observed: a request without a valid credential may get the sign-in page with
@@ -209,7 +182,7 @@ actor RESTClient {
             throw AdapterError.unexpected(
                 "\(RESTClient.notFoundMessage) Check the organization name \"\(organization)\" and the project.")
         case 429:
-            throw block(until: resetTime(of: http))
+            throw await gate.block(until: resetTime(of: http))
         case 502, 503, 504:
             throw AdapterError.network
         default:
@@ -222,11 +195,11 @@ actor RESTClient {
     /// not block the account for good.
     private func resetTime(of http: HTTPURLResponse) -> Date {
         let current = now()
-        let longest = current.addingTimeInterval(RESTClient.longestBackoff)
+        let longest = current.addingTimeInterval(RequestGate.longestBackoff)
         if let seconds = retryAfter(of: http) {
             return min(current.addingTimeInterval(seconds), longest)
         }
-        return current.addingTimeInterval(RESTClient.defaultBackoff)
+        return current.addingTimeInterval(RequestGate.defaultBackoff)
     }
 
     private func retryAfter(of http: HTTPURLResponse) -> TimeInterval? {
@@ -250,19 +223,11 @@ actor RESTClient {
                 limit: limit, remaining: remaining, resetAt: Date(timeIntervalSince1970: epoch))
         } else if let seconds = retryAfter(of: http) {
             let resetAt = min(
-                current.addingTimeInterval(seconds), current.addingTimeInterval(RESTClient.longestBackoff))
+                current.addingTimeInterval(seconds), current.addingTimeInterval(RequestGate.longestBackoff))
             latestRateLimit = RateLimitStatus(
                 limit: max(latestRateLimit?.limit ?? 0, 1), remaining: 0, resetAt: resetAt)
         }
     }
-
-    private func block(until resetAt: Date) -> AdapterError {
-        blockedUntil = resetAt
-        return .rateLimited(resetAt: resetAt)
-    }
-
-    private static let defaultBackoff: TimeInterval = 60
-    private static let longestBackoff: TimeInterval = 3600
 }
 
 extension String {

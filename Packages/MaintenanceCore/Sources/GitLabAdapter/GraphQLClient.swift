@@ -26,14 +26,10 @@ actor GraphQLClient {
     }()
 
     private(set) var requestCount = 0
-    /// After a rate-limit answer no request is sent before this time.
-    private var blockedUntil: Date?
 
-    /// The most requests that are in flight at once. Every part of a refresh sends through this client,
-    /// so the bound holds for all of them together.
-    private let maxConcurrentRequests: Int
-    private var inFlight = 0
-    private var waiting: [CheckedContinuation<Void, Never>] = []
+    /// Bounds the requests in flight and remembers a rate-limit block. Every part of a refresh sends through
+    /// this client, so the bound holds for all of them together.
+    private let gate: RequestGate
 
     init(
         host: String,
@@ -42,7 +38,7 @@ actor GraphQLClient {
         maxConcurrentRequests: Int = 6,
         now: @escaping @Sendable () -> Date
     ) {
-        self.maxConcurrentRequests = max(maxConcurrentRequests, 1)
+        gate = RequestGate(maxConcurrentRequests: maxConcurrentRequests, now: now)
         endpoint = GraphQLClient.endpoint(forHost: host)
         self.tokenProvider = tokenProvider
         self.session = session
@@ -62,35 +58,12 @@ actor GraphQLClient {
         variables: [String: GraphQLValue] = [:],
         as type: Payload.Type = Payload.self
     ) async throws -> (payload: Payload, partialErrors: [String]) {
-        if let blockedUntil, blockedUntil > now() {
-            throw AdapterError.rateLimited(resetAt: blockedUntil)
-        }
+        try await gate.checkOpen()
         let request = try await makeRequest(query: query, variables: variables)
-        await acquireSlot()
-        defer { releaseSlot() }
-        // The wait may have been long enough for another request to be told to back off.
-        if let blockedUntil, blockedUntil > now() {
-            throw AdapterError.rateLimited(resetAt: blockedUntil)
-        }
-        let (data, http) = try await send(request)
-        try check(status: http)
-        return try decode(data)
-    }
-
-    private func acquireSlot() async {
-        guard inFlight >= maxConcurrentRequests else {
-            inFlight += 1
-            return
-        }
-        await withCheckedContinuation { waiting.append($0) }
-    }
-
-    /// Hands the slot to the request that waited longest, or frees it.
-    private func releaseSlot() {
-        if waiting.isEmpty {
-            inFlight -= 1
-        } else {
-            waiting.removeFirst().resume()
+        return try await gate.withSlot {
+            let (data, http) = try await send(request)
+            try await check(status: http)
+            return try await decode(data)
         }
     }
 
@@ -158,14 +131,14 @@ actor GraphQLClient {
 
     private struct Unreadable: Decodable, Sendable {}
 
-    private func check(status http: HTTPURLResponse) throws {
+    private func check(status http: HTTPURLResponse) async throws {
         switch http.statusCode {
         case 200..<300:
             return
         case 401, 403:
             throw AdapterError.auth
         case 429:
-            throw block(until: resetTime(of: http))
+            throw await gate.block(until: resetTime(of: http))
         case 502, 503, 504:
             throw AdapterError.network
         default:
@@ -178,7 +151,7 @@ actor GraphQLClient {
     /// and no wait is longer than an hour: a header must not block the account for good.
     private func resetTime(of http: HTTPURLResponse) -> Date {
         let current = now()
-        let longest = current.addingTimeInterval(GraphQLClient.longestBackoff)
+        let longest = current.addingTimeInterval(RequestGate.longestBackoff)
         if let seconds = http.value(forHTTPHeaderField: "Retry-After").flatMap(TimeInterval.init),
             seconds.isFinite, seconds >= 0
         {
@@ -189,7 +162,7 @@ actor GraphQLClient {
         {
             return min(Date(timeIntervalSince1970: epoch), longest)
         }
-        return current.addingTimeInterval(GraphQLClient.defaultBackoff)
+        return current.addingTimeInterval(RequestGate.defaultBackoff)
     }
 
     private static func failure(for errors: [GraphQLError]) -> AdapterError {
@@ -204,14 +177,6 @@ actor GraphQLClient {
 
     /// The message of the error for a query above GitLab's complexity limit. The adapter recognises the error by it.
     static let tooComplexMessage = "GitLab refused the query as too complex."
-
-    private func block(until resetAt: Date) -> AdapterError {
-        blockedUntil = resetAt
-        return .rateLimited(resetAt: resetAt)
-    }
-
-    private static let defaultBackoff: TimeInterval = 60
-    private static let longestBackoff: TimeInterval = 3600
 }
 
 struct Envelope<Payload: Decodable & Sendable>: Decodable, Sendable {
