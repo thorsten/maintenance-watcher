@@ -96,7 +96,8 @@ Source: <https://learn.microsoft.com/en-us/azure/devops/integrate/concepts/rate-
     name the field with the user's id.
   - A web search result summary (not a page read in full) says that on Azure DevOps Server a request with
     `7.1-preview` returned 200 and `7.1` returned 400, and that a tutorial reads
-    `authenticatedUser.providerDisplayName`. Unverified.
+    `authenticatedUser.providerDisplayName`. The summary itself is unverified. The field is confirmed: on
+    2 December 2026 the owner saw his name in Test Connection with v0.8.2, so his organisation sends it.
   - The call-rest-api page above says: "Always specify the API version with every request" and that preview
     versions have the form `7.2-preview.1`. It does not mention `connectionData`.
 - Conclusion: the version `7.1-preview.1` is a third-party report, not a fact. Whether the call answers with
