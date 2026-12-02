@@ -15,8 +15,8 @@ sh scripts/check-read-only.sh
 step "read-only check test"
 sh scripts/test-read-only.sh
 
-step "swift test (MaintenanceCore package)"
-swift test --package-path Packages/MaintenanceCore
+step "swift test (MaintenanceCore package, warnings are errors)"
+swift test --package-path Packages/MaintenanceCore -Xswiftc -warnings-as-errors
 
 if [ "${1:-}" = "--core-only" ]; then
     printf '\nCore checks passed. The app and its UI were NOT built or verified.\n'

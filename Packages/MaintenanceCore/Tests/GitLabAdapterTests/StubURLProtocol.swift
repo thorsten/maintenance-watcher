@@ -95,7 +95,7 @@ final class Stub: @unchecked Sendable {
     }
 }
 
-final class StubURLProtocol: URLProtocol, @unchecked Sendable {
+final class StubURLProtocol: URLProtocol {
     private static let lock = NSLock()
     nonisolated(unsafe) private static var stubs: [String: Stub] = [:]
 

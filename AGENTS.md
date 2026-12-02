@@ -72,7 +72,7 @@ In Xcode, the `--mock` argument is set under Product > Scheme > Edit Scheme > Ru
 Checks (the same that CI runs):
 
 ```sh
-scripts/check.sh              # everything: hook test, read-only check, swift test, swift-format, SwiftLint, xcodebuild test
+scripts/check.sh              # everything: hook test, read-only check, swift test (a warning in the package fails it), swift-format, SwiftLint, xcodebuild test
 scripts/check.sh --core-only  # without Xcode, for example on Linux: hook test, read-only check, swift test
 
 swift test --package-path Packages/MaintenanceCore   # core and adapter tests only
