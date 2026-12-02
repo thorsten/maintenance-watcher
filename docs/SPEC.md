@@ -355,17 +355,23 @@ Build test-first where the logic is pure. The core must be fully testable withou
 
 ### Acceptance criteria for v1
 
-- [ ] With a valid `gh` login and no further setup, the app shows the open update pull requests of the account's own repositories within one refresh.
-- [ ] The counter equals the number of open, non-draft update pull requests not yet approved by the owner, minus ignored and superseded ones (F5, F10).
-- [ ] Dependabot, Renovate and agent pull requests are each recognised and labelled; a normal feature pull request is never shown (F2).
-- [ ] Package, versions and update type are correct for every fixture; unparseable titles are still listed.
-- [ ] A new security update, a CI change to failed and a new agent pull request each notify exactly once, also across a restart (F9).
-- [ ] With the network off, the last list stays visible with its age and one error line (F11).
-- [ ] A refresh sends no request per repository. On GitHub its requests grow with the owners and the open pull requests: one search page per 100 open pull requests of an owner, one details request per 25 update pull requests, and one alerts request per 25 repositories that have updates. At a 1-minute interval it stays within the rate limit; when the budget runs low, the app stretches the interval instead of failing (ADR 0026).
-- [ ] No write request to a hosting platform exists in the code base, and the read-only check proves it.
-- [ ] The token is absent from logs and from `settings.json`.
-- [ ] All checks pass in CI: a build without warnings, tests, SwiftLint and swift-format.
-- [ ] The macOS build is signed, notarised and updates itself from a GitHub release.
+- [x] With a valid `gh` login and no further setup, the app shows the open update pull requests of the account's own repositories within one refresh.
+- [x] The counter equals the number of open, non-draft update pull requests not yet approved by the owner, minus ignored and superseded ones (F5, F10).
+- [x] Dependabot, Renovate and agent pull requests are each recognised and labelled; a normal feature pull request is never shown (F2).
+- [x] Package, versions and update type are correct for every fixture; unparseable titles are still listed.
+- [x] A new security update, a CI change to failed and a new agent pull request each notify exactly once, also across a restart (F9).
+- [x] With the network off, the last list stays visible with its age and one error line (F11).
+- [x] A refresh sends no request per repository. On GitHub its requests grow with the owners and the open pull requests: one search page per 100 open pull requests of an owner, one details request per 25 update pull requests, and one alerts request per 25 repositories that have updates. At a 1-minute interval it stays within the rate limit; when the budget runs low, the app stretches the interval instead of failing (ADR 0026).
+- [x] No write request to a hosting platform exists in the code base, and the read-only check proves it.
+- [x] The token is absent from logs and from `settings.json`.
+- [x] All checks pass in CI: a build without warnings, tests, SwiftLint and swift-format.
+- [x] The macOS build is signed, notarised and updates itself from a GitHub release.
+
+Ticked on 2 December 2026 on the owner's word, at `cd2113e`. What each tick rests on:
+
+- Tests and check scripts: the counter (`ReviewCounterTests`, `SupersedeFoldingTests`, `IgnoreListTests` and the combined list of 33b47e6), origins and the feature pull request, package and versions for every fixture, the request cost (`RequestCountTests`, ADR 0026), the read-only check, the token (`TokenOnDiskTests`; the adapters in it are stand-ins), and the checks in CI (a warning in the package fails them since c2e8778).
+- The owner's runs of `docs/MANUAL-CHECKLIST.md` (its table "Runs"; the last whole run was before v0.7.1): the first refresh with a `gh` login, the delivery of a notification by macOS, and the list with its age and one error line when the network is off. Tests cover the logic of all three.
+- The release of v0.8.2: every step of the release run succeeded, signing and notarisation included, and the owner updated from 0.8.1 to 0.8.2 through the app. The Gatekeeper step of 8ebab42 has not run in a release yet.
 
 ## AGENTS.md
 
