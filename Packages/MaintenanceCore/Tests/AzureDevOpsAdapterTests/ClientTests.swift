@@ -307,6 +307,7 @@ struct ClientTests {
         #expect(clock.now == recordingTime)
         let status = try #require(await client.rateLimit())
         #expect(status.remaining == 0)
+        #expect(status.isLow)
         #expect(status.resetAt == recordingTime.addingTimeInterval(20))
     }
 

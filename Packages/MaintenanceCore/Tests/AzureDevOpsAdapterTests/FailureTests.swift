@@ -47,7 +47,7 @@ struct FailureTests {
         #expect(try #require(await adapter.refreshDiagnostics()).partialErrors.isEmpty)
     }
 
-    @Test("evaluations that fail leave CI none, review from the votes, and one partial error", arguments: [403, 500])
+    @Test("evaluations that fail leave CI none, review from the votes, and one partial error", arguments: [403, 404])
     func evaluationsFail(_ status: Int) async throws {
         var pull = Pull(id: 1)
         pull.reviewers = [["id": TestIDs.viewerID, "vote": 10]]
@@ -63,10 +63,12 @@ struct FailureTests {
         #expect(try #require(await adapter.refreshDiagnostics()).partialErrors.count == 1)
     }
 
-    @Test("threads that fail leave the agent pull request listed without comments, with one partial error")
-    func threadsFail() async throws {
+    @Test(
+        "threads that answer 403 or 404 leave the agent pull request listed without comments, with one partial error",
+        arguments: [403, 404])
+    func threadsFail(_ status: Int) async throws {
         let fake = Fake([Repo("app", in: "Web", pullRequests: [Fake.agent(5)])])
-        fake.intercept = { [self] in $0.kind == "threads:5" ? answer(500) : nil }
+        fake.intercept = { [self] in $0.kind == "threads:5" ? answer(status) : nil }
         let adapter = makeAdapter(fake.stub())
 
         let updates = try await adapter.listUpdatePullRequests(in: .default)
@@ -220,12 +222,10 @@ struct FailureTests {
         #expect(forbiddenError == .auth)
     }
 
-    @Test(
-        "a detail that fails other than with 404 keeps the pull request from the list, without threads",
-        arguments: [403, 500])
-    func detailFails(_ status: Int) async throws {
+    @Test("a detail that fails with 403 keeps the pull request from the list, without threads")
+    func detailForbidden() async throws {
         let fake = Fake([Repo("app", in: "Web", pullRequests: [Fake.agent(5), Pull(id: 6)])])
-        fake.intercept = { [self] in $0.kind.hasPrefix("detail:") ? answer(status) : nil }
+        fake.intercept = { [self] in $0.kind.hasPrefix("detail:") ? answer(403) : nil }
         let stub = fake.stub()
         let adapter = makeAdapter(stub)
 
@@ -234,5 +234,33 @@ struct FailureTests {
         #expect(updates.map(\.number) == [5, 6])
         #expect(try #require(await adapter.refreshDiagnostics()).partialErrors.count == 2)
         #expect(stub.kinds.filter { $0.hasPrefix("threads:") }.isEmpty)
+    }
+
+    // MARK: Transient failures end the refresh
+
+    private func endsWithUnexpected(_ fake: Fake, _ kind: String, _ answer: Stub.Answer) async {
+        fake.intercept = { $0.kind == kind ? answer : nil }
+        let error = await adapterError { try await makeAdapter(fake.stub()).listUpdatePullRequests(in: .default) }
+        guard case .unexpected = error else {
+            Issue.record("Expected .unexpected for \(kind), got \(String(describing: error))")
+            return
+        }
+    }
+
+    @Test("500 on one of two project lists ends the refresh")
+    func projectListTransient() async {
+        await endsWithUnexpected(instance(), "list:Web", answer(500))
+    }
+
+    @Test("an undecodable project list ends the refresh")
+    func projectListUndecodable() async {
+        await endsWithUnexpected(instance(), "list:Web", .http(status: 200, body: Data("not json".utf8)))
+    }
+
+    @Test(
+        "500 on a detail, evaluations or threads request ends the refresh",
+        arguments: ["detail:5", "evaluations:5", "threads:5"])
+    func requestTransient(_ kind: String) async {
+        await endsWithUnexpected(Fake([Repo("app", in: "Web", pullRequests: [Fake.agent(5)])]), kind, answer(500))
     }
 }

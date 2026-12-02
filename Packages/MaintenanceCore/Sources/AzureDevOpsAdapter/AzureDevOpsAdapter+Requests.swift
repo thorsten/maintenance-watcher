@@ -10,12 +10,13 @@ extension AzureDevOpsAdapter {
         try await client.get(Endpoints.identity(), as: ConnectionData.self).authenticatedUser
     }
 
-    /// A failure of one request that costs that request's data only: a 403 (the token may not read it), a 404 or
-    /// another unexpected answer. A rejected token (401, 203, a redirect), a rate limit and a lost connection
-    /// end the refresh.
+    /// A failure of one request that costs that request's data only: a 403 (the token may not read it) or a 404.
+    /// Anything else (another status, an answer that does not decode) ends the refresh, so the app keeps its
+    /// last list instead of showing a transient failure as a smaller one. A rejected token (401, 203, a
+    /// redirect), a rate limit and a lost connection end the refresh as well.
     private static func isTolerable(_ error: any Error) -> Bool {
         if error is RESTClient.ForbiddenError { return true }
-        if case AdapterError.unexpected = error { return true }
+        if let error = error as? AdapterError { return RESTClient.isNotFound(error) }
         return false
     }
 
@@ -104,7 +105,7 @@ extension AzureDevOpsAdapter {
             read.vanished = true
             return read
         } catch  where Self.isTolerable(error) {
-            // Shown from the list's data, without threads: whether it comes from a fork is not known.
+            // Shown from the list's data (a 403), without threads: whether it comes from a fork is not known.
             read.partialErrors.append("\(label) could not be read in full.")
         }
         read.detail = full

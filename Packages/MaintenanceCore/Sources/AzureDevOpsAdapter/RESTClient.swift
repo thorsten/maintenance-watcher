@@ -235,7 +235,8 @@ actor RESTClient {
     }
 
     /// Remembers the budget the service reports in `X-RateLimit-*`, or, when only `Retry-After` came, a budget
-    /// of zero until then. Nothing waits here: the next request decides what to do with it.
+    /// of zero until then (of a limit of at least 1, so that it counts as low and the
+    /// scheduler waits). Nothing waits here: the next request decides what to do with it.
     private func noteRateLimit(of http: HTTPURLResponse) {
         let current = now()
         if let limit = http.value(forHTTPHeaderField: "X-RateLimit-Limit").flatMap(Int.init),
@@ -248,7 +249,8 @@ actor RESTClient {
         } else if let seconds = retryAfter(of: http) {
             let resetAt = min(
                 current.addingTimeInterval(seconds), current.addingTimeInterval(RESTClient.longestBackoff))
-            latestRateLimit = RateLimitStatus(limit: latestRateLimit?.limit ?? 0, remaining: 0, resetAt: resetAt)
+            latestRateLimit = RateLimitStatus(
+                limit: max(latestRateLimit?.limit ?? 0, 1), remaining: 0, resetAt: resetAt)
         }
     }
 
