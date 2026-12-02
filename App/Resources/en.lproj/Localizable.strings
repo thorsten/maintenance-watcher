@@ -179,6 +179,7 @@
 "diag.pullRequests.hidden" = "%d of the updates are hidden by the ignore list";
 "diag.requests" = "Requests";
 "diag.requests.count" = "%d for %d projects";
+"diag.requests.countRepositories" = "%d for %d repositories";
 "diag.rateLimit" = "Rate limit";
 "diag.rateLimit.count" = "%d of %d left";
 "diag.alerts" = "Security alerts";
@@ -186,8 +187,11 @@
 "diag.alerts.failed" = "not readable for every repository; the token may lack the permission. The security label is the fallback.";
 "diag.alerts.none" = "nothing to read";
 "diag.security.titleAndLabel" = "Security updates are recognised by [SECURITY] in the title and the label security; GitLab reports no linked alerts.";
+"diag.security.azureDevOps" = "Security updates are recognised by [SECURITY] in the title and the label security; Azure DevOps reports no linked alerts.";
 "diag.rateLimit.notReported" = "GitLab reports no request budget.";
+"diag.rateLimit.notReportedYet" = "No request budget reported yet.";
 "diag.permissions.gitlab" = "GitLab does not report what the token may do. Use a token with the scope read_api only.";
+"diag.permissions.azureDevOps" = "Azure DevOps does not report what the token may do. Use a token with the scope Code (Read) only.";
 "diag.permissions" = "Token permissions";
 "diag.permissions.write" = "the token can also write; a read-only token is sufficient";
 "diag.permissions.readOnly" = "read-only";

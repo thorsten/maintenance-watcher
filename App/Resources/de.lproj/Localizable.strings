@@ -179,6 +179,7 @@
 "diag.pullRequests.hidden" = "%d der Updates sind durch die Ignore-Liste ausgeblendet";
 "diag.requests" = "Anfragen";
 "diag.requests.count" = "%d für %d Projekte";
+"diag.requests.countRepositories" = "%d für %d Repositories";
 "diag.rateLimit" = "Rate Limit";
 "diag.rateLimit.count" = "%d von %d übrig";
 "diag.alerts" = "Security-Alerts";
@@ -186,8 +187,11 @@
 "diag.alerts.failed" = "nicht für jedes Repository lesbar; dem Token fehlt eventuell die Berechtigung. Das Label security dient als Ersatz.";
 "diag.alerts.none" = "nichts zu lesen";
 "diag.security.titleAndLabel" = "Security-Updates werden an [SECURITY] im Titel und am Label security erkannt; GitLab meldet keine verknüpften Alerts.";
+"diag.security.azureDevOps" = "Security-Updates werden an [SECURITY] im Titel und am Label security erkannt; Azure DevOps meldet keine verknüpften Alerts.";
 "diag.rateLimit.notReported" = "GitLab meldet kein Anfrage-Budget.";
+"diag.rateLimit.notReportedYet" = "Noch kein Anfragebudget gemeldet.";
 "diag.permissions.gitlab" = "GitLab meldet nicht, was der Token darf. Verwende einen Token nur mit dem Scope read_api.";
+"diag.permissions.azureDevOps" = "Azure DevOps meldet nicht, was der Token darf. Verwende einen Token nur mit dem Bereich Code (Lesen).";
 "diag.permissions" = "Token-Berechtigungen";
 "diag.permissions.write" = "der Token darf auch schreiben; ein Nur-Lese-Token genügt";
 "diag.permissions.readOnly" = "nur lesend";

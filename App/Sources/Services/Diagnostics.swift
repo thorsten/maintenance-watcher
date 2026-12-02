@@ -22,6 +22,7 @@ struct DiagnosticsRunner: Sendable {
     private var hostName: String { includeNames ? host : title }
     private var credentialSource: AppSettings.CredentialSource { resolver.account.credentialSource }
     private var cli: GitHubCLI { resolver.cli }
+    private var isAzureDevOps: Bool { resolver.account.knownPlatform == .azureDevOps }
 
     func run() async -> [DiagnosticCheck] {
         var checks: [DiagnosticCheck] = []
@@ -181,12 +182,16 @@ struct DiagnosticsRunner: Sendable {
         guard let details, let read = details.repositoriesRead else { return nil }
         return DiagnosticCheck(
             title: strings(.diagRequests), result: .info,
-            detail: strings(.diagRequestsCount, details.requestCount, read))
+            detail: strings(
+                isAzureDevOps ? .diagRequestsCountRepositories : .diagRequestsCount, details.requestCount, read))
     }
 
     private func rateLimitCheck() async -> DiagnosticCheck {
         let title = strings(.diagRateLimit)
         guard let status = await (adapter as? any RateLimitReporting)?.rateLimitStatus() else {
+            if isAzureDevOps {
+                return DiagnosticCheck(title: title, result: .info, detail: strings(.diagBudgetNotReportedYet))
+            }
             if !resolver.account.reportsAlertsAndRights {
                 return DiagnosticCheck(title: title, result: .info, detail: strings(.diagRateLimitNotReported))
             }
@@ -219,7 +224,7 @@ struct DiagnosticsRunner: Sendable {
             checks.append(
                 DiagnosticCheck(title: strings(.diagAlerts), result: .fail, detail: strings(.diagAlertsFailed)))
         case nil:
-            let detail = strings(reportsRights ? .diagAlertsNone : .diagSecurityTitleAndLabel)
+            let detail = strings(reportsRights ? .diagAlertsNone : noAlertsText)
             checks.append(DiagnosticCheck(title: strings(.diagAlerts), result: .info, detail: detail))
         }
         checks += agentChecks(details: details)
@@ -227,11 +232,19 @@ struct DiagnosticsRunner: Sendable {
         switch details.tokenCanWrite {
         case true?: permission = .diagPermissionsWrite
         case false?: permission = .diagPermissionsReadOnly
-        case nil: permission = reportsRights ? .diagPermissionsUnknown : .diagPermissionsGitLab
+        case nil: permission = reportsRights ? .diagPermissionsUnknown : unknownPermissionText
         }
         checks.append(DiagnosticCheck(title: strings(.diagPermissions), result: .info, detail: strings(permission)))
         if let partial = partialCheck(details.partialErrors) { checks.append(partial) }
         return checks
+    }
+
+    /// How a platform without linked alerts says that security updates come from the title and the label.
+    private var noAlertsText: L10n { isAzureDevOps ? .diagSecurityAzureDevOps : .diagSecurityTitleAndLabel }
+
+    /// What a platform that does not report the rights of the token says about them.
+    private var unknownPermissionText: L10n {
+        isAzureDevOps ? .diagPermissionsAzureDevOps : .diagPermissionsGitLab
     }
 
     private func partialCheck(_ errors: [String]) -> DiagnosticCheck? {

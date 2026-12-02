@@ -414,6 +414,8 @@ enum L10n: String, CaseIterable, Sendable {
     case diagRequests = "diag.requests"
     /// %d for %d projects
     case diagRequestsCount = "diag.requests.count"
+    /// %d for %d repositories (Azure DevOps)
+    case diagRequestsCountRepositories = "diag.requests.countRepositories"
     /// Rate limit
     case diagRateLimit = "diag.rateLimit"
     /// %d of %d left
@@ -430,6 +432,10 @@ enum L10n: String, CaseIterable, Sendable {
     case diagSecurityTitleAndLabel = "diag.security.titleAndLabel"
     /// GitLab reports no request budget.
     case diagRateLimitNotReported = "diag.rateLimit.notReported"
+    /// Azure DevOps: the service has not sent a request budget yet
+    case diagBudgetNotReportedYet = "diag.rateLimit.notReportedYet"
+    /// Azure DevOps: how security updates are recognised, since Azure DevOps reports no linked alerts
+    case diagSecurityAzureDevOps = "diag.security.azureDevOps"
     /// Agent status
     case diagAgent = "diag.agent"
     /// %d of %d agent pull requests carry a status comment
@@ -446,6 +452,8 @@ enum L10n: String, CaseIterable, Sendable {
     case diagPermissionsUnknown = "diag.permissions.unknown"
     /// GitLab does not report what the token may do; use the scope read_api only
     case diagPermissionsGitLab = "diag.permissions.gitlab"
+    /// Azure DevOps does not report what the token may do; use the scope Code (Read) only
+    case diagPermissionsAzureDevOps = "diag.permissions.azureDevOps"
     /// Partial errors
     case diagPartial = "diag.partial"
     /// The platform sent errors together with data (neutral wording for platforms without organisations)
