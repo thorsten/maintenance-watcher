@@ -153,7 +153,7 @@ Run by the owner on his instances, on Community Edition and on Enterprise Editio
 
 ## Azure DevOps (live mode)
 
-Run by the owner on his organisations, before the release. Nothing was run against a real Azure DevOps. The adapter was built from Microsoft's REST reference, version 7.1, and no person has looked at the Azure DevOps previews, so this section is the acceptance of the Azure DevOps adapter. Use a token for one organisation with the scope "Code (Read)" only. Write no organisation name or token into a document; use `contoso` as the example.
+Run by the owner on his organisations, with the first release that contains the adapter (he can test only a released app; ADR 0024). Nothing was run against a real Azure DevOps. The adapter was built from Microsoft's REST reference, version 7.1, and no person has looked at the Azure DevOps previews, so this section is the acceptance of the Azure DevOps adapter. Use a token for one organisation with the scope "Code (Read)" only. Write no organisation name or token into a document; use `contoso` as the example.
 
 - [ ] Run the owner checks script and record the five answers (a to e) in [AZURE-DEVOPS-REQUESTS.md](AZURE-DEVOPS-REQUESTS.md), without organisation, project, user names or ids. In your own terminal, not in an agent session: `source scripts/azure-devops-owner-checks.sh`. It needs `curl` and `jq`, reads the token silently, and sends GET requests only. Then compare each answer with the assumption it tests (ADR 0024):
   - [ ] (a) `_apis/connectionData` answers for a token with "Code (Read)" only, with `api-version=7.1-preview.1`, and `authenticatedUser` holds the user's id. If not, stop: without the id nothing is ever "approved". The owner decides the fallback.
