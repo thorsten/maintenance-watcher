@@ -207,7 +207,7 @@ jobs:
     name: Publish the update feed
     needs: build
     if: needs.build.outputs.feed == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
       actions: write # start the Pages workflow
@@ -225,7 +225,7 @@ jobs:
     needs: build
     # Only a signed and notarised build goes to Homebrew.
     if: needs.build.outputs.signed == 'true' && needs.build.outputs.notarised == 'true'
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
