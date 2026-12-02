@@ -62,7 +62,7 @@ The app reads Azure DevOps in the cloud (`dev.azure.com`) with a personal access
 | A pull request shows no agent status | Only the comments of the pull request's creator count, matched by its identity, and the comments of a pull request from a fork are never read. A status comment by another account changes nothing. | Let the agent write its status comment as the creator of the pull request. |
 | Ignore list: an entry does nothing | The entry for Azure DevOps has three parts: `organisation/project/repository`. "Ignore Repository" on a row writes it in that form. A hand-typed entry with two parts matches nothing. | Type all three parts, with the spaces of the names. |
 | Diagnostics: the request count is high | Each update pull request costs two requests, and each agent pull request one more. A hundred open update pull requests mean about two hundred requests per refresh. | Switch off projects you do not need. The app stretches its interval when Azure DevOps reports that the budget is nearly used. |
-| A Dependabot pull request is not listed | Dependabot for Azure DevOps is not supported. | Give those pull requests the label `dependencies`. |
+| A Dependabot pull request is not listed | A pull request of a pipeline that runs Dependabot is recognised by its branch: it must start with `dependabot/`. With another branch separator in the Dependabot configuration (`dependabot-…`) no rule matches. | Keep the default separator `/`, or give those pull requests the label `dependencies`. |
 
 ## One account fails
 
