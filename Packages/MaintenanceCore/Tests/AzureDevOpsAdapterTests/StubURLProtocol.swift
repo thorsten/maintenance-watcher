@@ -160,7 +160,8 @@ final class StubURLProtocol: URLProtocol, @unchecked Sendable {
             followUp.httpMethod = request.httpMethod
             followUp.allHTTPHeaderFields = request.allHTTPHeaderFields
             // swift-corelibs-foundation stops with a fatal error when a protocol reports a redirect, so on
-            // Linux the 302 is only delivered; the delegate itself is covered by a direct call in the tests.
+            // Linux the 302 is only delivered; the delegate itself is covered by a direct call in
+            // `AdapterSupportTests/RedirectRefusalTests.swift`.
             #if !canImport(FoundationNetworking)
                 client?.urlProtocol(self, wasRedirectedTo: followUp, redirectResponse: response)
             #endif

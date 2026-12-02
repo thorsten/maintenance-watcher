@@ -34,6 +34,9 @@ package actor RequestGate {
     }
 
     /// Waits for a slot, checks the block again, runs `work`, and frees the slot on every path.
+    ///
+    /// `work` runs off the gate, so a request in flight does not hold the gate's executor. That holds while the
+    /// package does not enable `NonisolatedNonsendingByDefault`; if it ever does, re-read this method.
     package func withSlot<Output: Sendable>(
         _ work: @Sendable () async throws -> Output
     ) async throws -> Output {
