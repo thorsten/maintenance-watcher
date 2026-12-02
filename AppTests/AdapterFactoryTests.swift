@@ -1,3 +1,4 @@
+import AzureDevOpsAdapter
 import Foundation
 import GitHubAdapter
 import GitLabAdapter
@@ -44,5 +45,33 @@ struct AdapterFactoryTests {
         #expect(built.host == "gitlab.example.com")
         #expect(built.rules == settings.classificationRules)
         #expect(built.platform == .gitLab)
+    }
+
+    @Test("an Azure DevOps account gets the adapter of its organisation and never starts gh")
+    func azureDevOps() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent("gh-stub-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        let marker = directory.appendingPathComponent("started")
+        let stub = directory.appendingPathComponent("gh")
+        try "#!/bin/sh\ntouch '\(marker.path)'\necho placeholder-from-cli\n".write(
+            to: stub, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: stub.path)
+        var settings = AppSettings()
+        settings.agent.label = "bot-made"
+        var account = AppSettings.Account(
+            id: AccountID("ado"), platform: "azuredevops", host: "dev.azure.com", login: "contoso")
+        account.credentialSource = .automatic
+        let built = try #require(
+            AdapterFactory.adapter(
+                for: account, settings: settings,
+                resolver: CredentialResolver(account: account, cli: GitHubCLI(locations: [stub.path]), store: tokens),
+                session: URLSession(configuration: .ephemeral)) as? AzureDevOpsAdapter)
+
+        #expect(built.organization == "contoso")
+        #expect(built.rules == settings.classificationRules)
+        #expect(built.platform == .azureDevOps)
+        // No keychain token: the token provider fails with `.auth` before a request leaves, and without `gh`.
+        await #expect(throws: AdapterError.auth) { try await built.checkAuth() }
+        #expect(!FileManager.default.fileExists(atPath: marker.path))
     }
 }

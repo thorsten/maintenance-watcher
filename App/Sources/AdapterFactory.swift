@@ -1,3 +1,4 @@
+import AzureDevOpsAdapter
 import Foundation
 import GitHubAdapter
 import GitLabAdapter
@@ -16,6 +17,11 @@ enum AdapterFactory {
         case .gitLab:
             GitLabAdapter(
                 host: account.host, tokenProvider: { try await resolver.token() },
+                rules: settings.classificationRules, session: session
+            )
+        case .azureDevOps:
+            AzureDevOpsAdapter(
+                organization: account.login, tokenProvider: { try await resolver.token() },
                 rules: settings.classificationRules, session: session
             )
         default:

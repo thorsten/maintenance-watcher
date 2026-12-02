@@ -47,6 +47,8 @@ targets:
         product: GitHubAdapter
       - package: MaintenanceCore
         product: GitLabAdapter
+      - package: MaintenanceCore
+        product: AzureDevOpsAdapter
       - package: Sparkle
         product: Sparkle
     settings:

@@ -35,4 +35,40 @@ struct LinkPolicyTests {
 
         #expect(LinkPolicy.allows(url, host: testCase.host) == testCase.allowed)
     }
+
+    @Test("a first path segment must match without case; nil is the plain host rule")
+    func firstPathSegment() throws {
+        let pullRequest = "https://dev.azure.com/contoso/P/_git/r/pullrequest/1"
+        struct Row {
+            let url: String
+            let segment: String?
+            let allowed: Bool
+            init(_ url: String, _ segment: String?, _ allowed: Bool) {
+                (self.url, self.segment, self.allowed) = (url, segment, allowed)
+            }
+        }
+        let rows = [
+            Row(pullRequest, "contoso", true),
+            Row(pullRequest, "Contoso", true),
+            Row("https://dev.azure.com/CONTOSO/P/_git/r/pullrequest/1", "contoso", true),
+            Row(pullRequest, "other", false),
+            Row("https://dev.azure.com/", "contoso", false),
+            Row("https://dev.azure.com", "contoso", false),
+            Row("https://dev.azure.com/contoso-evil/x", "contoso", false),
+            Row("https://dev.azure.com/contoso", "contoso", true),
+            Row("https://dev.azure.com/%63ontoso/x", "contoso", false),
+            Row("https://evil.example.com/contoso/x", "contoso", false),
+            Row("http://dev.azure.com/contoso/x", "contoso", false),
+            Row(pullRequest, "", false),
+            Row(pullRequest, nil, true),
+            Row("https://dev.azure.com/", nil, true),
+            Row("https://evil.example.com/x", nil, false),
+        ]
+        for row in rows {
+            let url = try #require(URL(string: row.url))
+            #expect(
+                LinkPolicy.allows(url, host: "dev.azure.com", firstPathSegment: row.segment) == row.allowed,
+                "\(row.url) with \(row.segment ?? "nil")")
+        }
+    }
 }

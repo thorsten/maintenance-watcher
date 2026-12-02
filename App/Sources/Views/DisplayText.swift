@@ -32,6 +32,8 @@ extension AppController.AccountChange {
         case .duplicate: .accountDuplicate
         case .invalidLogin: .accountInvalidLogin
         case .invalidHost: platform == .gitLab ? .accountInvalidHostGitLab : .accountInvalidHost
+        // Task 6 gives this its own text.
+        case .invalidOrganization: .accountInvalidLogin
         }
     }
 
@@ -47,7 +49,7 @@ extension AppController.AccountChange {
         switch self {
         case .added: nil
         case .duplicate: .hostAndLogin
-        case .invalidLogin: .login
+        case .invalidLogin, .invalidOrganization: .login
         case .invalidHost: .host
         }
     }

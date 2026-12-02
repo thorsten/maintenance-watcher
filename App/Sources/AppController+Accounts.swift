@@ -1,3 +1,4 @@
+import AzureDevOpsAdapter
 import Foundation
 import MaintenanceCore
 
@@ -9,6 +10,7 @@ extension AppController {
         case duplicate
         case invalidLogin
         case invalidHost
+        case invalidOrganization
     }
 
     /// More than one account: the last one cannot be removed.
@@ -21,7 +23,9 @@ extension AppController {
     }
 
     /// Adds an account of `platform` on `host`, selects it, and saves it. A GitLab account has no default host
-    /// and takes its token from the keychain only. The caller starts the refresh that fetches it.
+    /// and takes its token from the keychain only. An Azure DevOps account ignores `host`, which is fixed, takes
+    /// the organisation as `login`, and takes its token from the keychain only. The caller starts the refresh that
+    /// fetches it.
     @discardableResult
     func addAccount(platform: Platform, host: String, login: String) -> AccountChange {
         guard AppSettings.Account.platforms.contains(platform) else { return .invalidHost }
@@ -30,7 +34,7 @@ extension AppController {
             platform: AppSettings.Account.storedName(of: platform),
             host: AppSettings.Account.normalizedHost(host),
             login: login.trimmingCharacters(in: .whitespaces)
-        )
+        ).normalized
         if !account.usesCLI { account.credentialSource = .token }
         if let refusal = refusal(of: account, among: settings.accounts) { return refusal }
         update { $0.accounts.append(account) }
@@ -114,9 +118,14 @@ extension AppController {
     }
 
     /// Why `account` cannot be saved among `accounts`; nil when it can. An account is not its own duplicate.
-    private func refusal(of account: AppSettings.Account, among accounts: [AppSettings.Account]) -> AccountChange? {
+    private func refusal(of edited: AppSettings.Account, among accounts: [AppSettings.Account]) -> AccountChange? {
+        let account = edited.normalized
         guard GitHubCLI.isValidHost(account.host) else { return .invalidHost }
-        guard account.login.isEmpty || Self.isValidLogin(account.login, of: account) else { return .invalidLogin }
+        if let organization = account.organization {
+            guard AzureDevOpsAdapter.isValidOrganization(organization) else { return .invalidOrganization }
+        } else {
+            guard account.login.isEmpty || Self.isValidLogin(account.login, of: account) else { return .invalidLogin }
+        }
         var others = AppSettings()
         others.accounts = accounts.filter { $0.id != account.id }
         return others.canAdd(account) ? nil : .duplicate

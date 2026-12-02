@@ -23,6 +23,9 @@ struct ConfiguredAccount: Sendable {
     var source: AccountSource
     /// False when the account cannot use `gh`; a refused token is then worded for the keychain.
     var usesCLI = true
+    /// The first path segment every link of this account starts with: the organisation of an Azure DevOps account.
+    /// Nil when the host alone decides.
+    var linkPathPrefix: String?
 }
 
 /// The state behind the menu bar item and the popover.

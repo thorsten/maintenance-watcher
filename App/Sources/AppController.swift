@@ -134,7 +134,7 @@ final class AppController {
         return ConfiguredAccount(
             id: account.id, host: account.host, displayName: account.displayName, identity: account.identity,
             source: AccountSource(id: account.id, adapter: adapter, scope: account.adapterScope),
-            usesCLI: account.usesCLI
+            usesCLI: account.usesCLI, linkPathPrefix: account.linkPathPrefix
         )
     }
 

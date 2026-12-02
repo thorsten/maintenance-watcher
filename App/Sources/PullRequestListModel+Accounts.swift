@@ -34,17 +34,27 @@ extension PullRequestListModel {
 
     // MARK: Links
 
-    /// True when the policy allows `url` on the host of any configured account.
+    /// True when the policy allows `url` on the host of any configured account, and under that account's path
+    /// prefix when it has one.
     func allowsLink(_ url: URL) -> Bool {
-        accounts.contains { LinkPolicy.allows(url, host: $0.host) }
+        accounts.contains { LinkPolicy.allows(url, host: $0.host, firstPathSegment: $0.linkPathPrefix) }
     }
 
     /// True when the pull request's repository is on the host of a configured account and its link is allowed
-    /// on that same host; a link to another configured host is not.
+    /// on that same host; a link to another configured host is not. An account with a path prefix (the
+    /// organisation of Azure DevOps) is matched by the first part of the repository's owner, and the link must
+    /// start with that prefix.
     func allowsLink(of pullRequest: UpdatePullRequest) -> Bool {
-        let host = pullRequest.repository.host
-        return accounts.contains { $0.host.lowercased() == host.lowercased() }
-            && LinkPolicy.allows(pullRequest.webURL, host: host)
+        let host = pullRequest.repository.host.lowercased()
+        let owner = pullRequest.repository.owner.split(separator: "/", maxSplits: 1).first.map(String.init)
+        return accounts.contains { account in
+            guard account.host.lowercased() == host else { return false }
+            guard let prefix = account.linkPathPrefix else {
+                return LinkPolicy.allows(pullRequest.webURL, host: host)
+            }
+            return owner?.lowercased() == prefix.lowercased()
+                && LinkPolicy.allows(pullRequest.webURL, host: host, firstPathSegment: prefix)
+        }
     }
 
     /// Opens a link from a notification, if the policy allows it.

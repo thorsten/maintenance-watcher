@@ -8,8 +8,11 @@ import Testing
 extension GitLabAccountSettingsTests {
     @Test("the stored names of the platforms come from one place and are what knownPlatform reads")
     func storedNames() {
-        #expect(AppSettings.Account.platforms == [.gitHub, .gitLab])
-        #expect(AppSettings.Account.platforms.map(AppSettings.Account.storedName(of:)) == ["github", "gitlab"])
+        #expect(AppSettings.Account.platforms == [.gitHub, .gitLab, .azureDevOps])
+        #expect(
+            AppSettings.Account.platforms.map(AppSettings.Account.storedName(of:)) == [
+                "github", "gitlab", "azuredevops",
+            ])
         for platform in AppSettings.Account.platforms {
             let account = AppSettings.Account(
                 id: AccountID("x"), platform: AppSettings.Account.storedName(of: platform))
