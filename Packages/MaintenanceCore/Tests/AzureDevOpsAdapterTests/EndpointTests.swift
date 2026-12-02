@@ -143,7 +143,7 @@ struct ResponseTests {
 
     @Test("a malformed thread is dropped")
     func threads() throws {
-        let threads = try envelope("threads", as: Thread.self)
+        let threads = try envelope("threads", as: CommentThread.self)
         #expect(threads.count == 2)
         #expect(threads[0].comments?.count == 2)
         #expect(threads[0].comments?[0].lastUpdatedDate == Date(timeIntervalSince1970: 1_796_117_400.25))

@@ -115,8 +115,8 @@ struct MappingTests {
 
     // MARK: Comments
 
-    private func thread(deleted: Bool? = false, _ comments: [ThreadComment]) -> Thread {
-        Thread(isDeleted: deleted, comments: comments)
+    private func thread(deleted: Bool? = false, _ comments: [ThreadComment]) -> CommentThread {
+        CommentThread(isDeleted: deleted, comments: comments)
     }
 
     private func comment(
@@ -155,7 +155,7 @@ struct MappingTests {
         try #require(Mapping.repositoryRef(repository(webUrl: nil), organization: "contoso"))
     }
 
-    private func snapshot(list: PullRequest, detail: PullRequest? = nil, threads: [Thread] = []) throws
+    private func snapshot(list: PullRequest, detail: PullRequest? = nil, threads: [CommentThread] = []) throws
         -> PullRequestSnapshot?
     {
         Mapping.snapshot(

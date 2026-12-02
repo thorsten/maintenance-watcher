@@ -174,6 +174,14 @@ actor RESTClient {
 
     // MARK: Failures
 
+    private static let notFoundMessage = "Azure DevOps: not found."
+
+    /// Whether the error is the answer to a 404, so that a caller can tell a vanished pull request from a failure.
+    static func isNotFound(_ error: AdapterError) -> Bool {
+        if case .unexpected(let message) = error { return message.hasPrefix(notFoundMessage) }
+        return false
+    }
+
     private func check(status http: HTTPURLResponse) throws {
         switch http.statusCode {
         case 203:
@@ -188,7 +196,7 @@ actor RESTClient {
             throw AdapterError.auth
         case 404:
             throw AdapterError.unexpected(
-                "Azure DevOps: not found. Check the organization name \"\(organization)\" and the project.")
+                "\(RESTClient.notFoundMessage) Check the organization name \"\(organization)\" and the project.")
         case 429:
             throw block(until: resetTime(of: http))
         case 502, 503, 504:

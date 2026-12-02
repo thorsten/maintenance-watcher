@@ -49,7 +49,8 @@ struct ConnectionData: Decodable, Sendable {
 
 /// A person inside a pull request or a comment.
 struct Identity: Decodable, Sendable {
-    var id: String
+    /// Optional: a missing id must not drop the pull request or the thread. Nothing matches a missing id.
+    var id: String?
     var displayName: String?
 }
 
@@ -130,9 +131,23 @@ struct PolicyEvaluation: Decodable, Sendable {
     }
 }
 
-struct Thread: Decodable, Sendable {
+struct CommentThread: Sendable {
     var isDeleted: Bool?
     var comments: [ThreadComment]?
+}
+
+extension CommentThread: Decodable {
+    private enum CodingKeys: String, CodingKey {
+        case isDeleted, comments
+    }
+
+    /// The comments are decoded one by one: a malformed one is skipped and its neighbours are kept.
+    init(from decoder: any Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        isDeleted = try container.decodeIfPresent(Bool.self, forKey: .isDeleted)
+        comments = try container.decodeIfPresent([LossyItem<ThreadComment>].self, forKey: .comments)?
+            .compactMap(\.value)
+    }
 }
 
 struct ThreadComment: Decodable, Sendable {

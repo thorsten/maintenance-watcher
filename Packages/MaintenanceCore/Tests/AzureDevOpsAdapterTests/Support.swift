@@ -59,9 +59,6 @@ func adapterError(_ body: () async throws -> some Sendable) async -> AdapterErro
     }
 }
 
-/// The adapter's comment thread; Foundation has a `Thread` too.
-typealias Thread = AzureDevOpsAdapter.Thread
-
 /// Ids of the hand-written fixtures and of the policy types of the reference.
 enum TestIDs {
     static let viewerID = "11111111-2222-3333-4444-555555555555"

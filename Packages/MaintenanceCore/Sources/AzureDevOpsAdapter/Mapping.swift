@@ -94,7 +94,7 @@ enum Mapping {
 
     private static func onOrganization(_ link: String, organization: String) -> URL? {
         guard let url = URL(string: link), url.scheme?.lowercased() == "https",
-            url.host?.lowercased() == RESTClient.host,
+            url.host?.lowercased() == RESTClient.host, url.port == nil, url.user == nil, url.password == nil,
             url.pathComponents.dropFirst().first?.lowercased() == organization.lowercased()
         else { return nil }
         return url
@@ -108,11 +108,11 @@ enum Mapping {
     }
 
     /// The text comments of the pull request's creator, in live threads. A comment needs content and a date.
-    static func comments(_ threads: [Thread], creatorID: String?, author: String) -> [PullRequestComment] {
+    static func comments(_ threads: [CommentThread], creatorID: String?, author: String) -> [PullRequestComment] {
         guard let creator = creatorID?.lowercased(), !creator.isEmpty else { return [] }
         return threads.filter { $0.isDeleted != true }.flatMap { $0.comments ?? [] }.compactMap { comment in
             guard comment.commentType == "text", comment.isDeleted != true,
-                comment.author?.id.lowercased() == creator, let body = comment.content,
+                comment.author?.id?.lowercased() == creator, let body = comment.content,
                 let updatedAt = comment.lastUpdatedDate
             else { return nil }
             return PullRequestComment(author: author, body: body, updatedAt: updatedAt)
@@ -124,7 +124,7 @@ enum Mapping {
     /// `<organisation>/<project>`. Nil when the number is not positive or the link cannot be built.
     static func snapshot(
         list: PullRequest, detail: PullRequest?, repository: RepositoryRef, organization: String, me viewer: String,
-        records: [PolicyEvaluation], threads: [Thread]
+        records: [PolicyEvaluation], threads: [CommentThread]
     ) -> PullRequestSnapshot? {
         guard list.pullRequestId > 0,
             let project = repository.owner.split(separator: "/", maxSplits: 1).last.map(String.init),
