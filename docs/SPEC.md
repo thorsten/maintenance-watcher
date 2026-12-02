@@ -149,7 +149,7 @@ The protocol has no write methods. This is deliberate and must stay so (see Auth
 
 ## GitHub adapter
 
-The adapter uses the GitHub GraphQL API with one search query per owner, so a refresh costs a handful of requests regardless of the number of repositories.
+The adapter uses the GitHub GraphQL API with one light search per owner and fetches only the update pull requests in full (ADR 0013), so a refresh sends no request per repository; what it costs is in ADR 0026.
 
 - **Query:** `search(type: ISSUE, query: "is:pr is:open archived:false user:<owner>")`, paginated with cursors. Owners are the account itself and every organisation it is a member of, minus those switched off in Settings. Single extra repositories use `repo:<owner>/<name>`.
 - **Fields per pull request:** number, title, URL, body, draft flag, created and updated time, author login, head branch name, labels, review decision, the viewer's latest review, mergeable state, and the status check rollup of the last commit.
@@ -361,7 +361,7 @@ Build test-first where the logic is pure. The core must be fully testable withou
 - [ ] Package, versions and update type are correct for every fixture; unparseable titles are still listed.
 - [ ] A new security update, a CI change to failed and a new agent pull request each notify exactly once, also across a restart (F9).
 - [ ] With the network off, the last list stays visible with its age and one error line (F11).
-- [ ] A refresh for 50 repositories needs no more than a handful of API requests and stays within the rate limit at a 1-minute interval.
+- [ ] A refresh sends no request per repository. On GitHub its requests grow with the owners and the open pull requests: one search page per 100 open pull requests of an owner, one details request per 25 update pull requests, and one alerts request per 25 repositories that have updates. At a 1-minute interval it stays within the rate limit; when the budget runs low, the app stretches the interval instead of failing (ADR 0026).
 - [ ] No write request to a hosting platform exists in the code base, and the read-only check proves it.
 - [ ] The token is absent from logs and from `settings.json`.
 - [ ] All checks pass in CI: a build without warnings, tests, SwiftLint and swift-format.

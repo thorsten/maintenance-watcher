@@ -31,3 +31,4 @@ Each record has: Status, Context, Decision, Consequences.
 | [0023](0023-settings-window.md) | Settings in its own window: sidebar, six panes, draft in the controller, Save and Cancel |
 | [0024](0024-azure-devops-adapter.md) | Azure DevOps adapter: own target, REST with GET only, CI from policy evaluations, unconfirmed assumptions (M7, delivery 3) |
 | [0025](0025-adapter-support.md) | Shared support code for the adapters: target `AdapterSupport`, what moved and what stayed |
+| [0026](0026-request-cost-criterion.md) | The acceptance criterion on request cost: no request per repository, what a refresh on GitHub costs |
