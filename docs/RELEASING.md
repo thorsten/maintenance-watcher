@@ -1,6 +1,6 @@
 # Releasing
 
-A release is a version tag. The tag starts the `Release` workflow, which builds, signs, notarises, packs the disk image, signs the update for Sparkle, publishes the GitHub release, updates the update feed on the project site and the Homebrew cask.
+A release is a version tag. The tag starts the `Release` workflow, which builds, signs, notarises, packs the disk image, checks the notarised image with Gatekeeper (`spctl`) and the stapled ticket (`stapler validate`), signs the update for Sparkle, publishes the GitHub release, updates the update feed on the project site and the Homebrew cask.
 
 Every secret below is created and stored by the owner. Nothing in this repository, no script and no coding agent creates, prints or stores a key, a certificate or a token.
 

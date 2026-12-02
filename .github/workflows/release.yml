@@ -136,6 +136,14 @@ jobs:
           security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2> /dev/null || true
           rm -f "$RUNNER_TEMP/certificate.p12" "$RUNNER_TEMP/notary-key.p8"
 
+      # Gatekeeper's verdict on the finished image. `stapler validate` already ran at the end of
+      # scripts/release/notarize.sh, on this same file.
+      - name: Check the disk image with Gatekeeper
+        if: steps.identity.outputs.signed == 'true' && steps.notarise.outputs.notarised == 'true'
+        env:
+          DMG: ${{ steps.package.outputs.dmg }}
+        run: spctl --assess --type open --context context:primary-signature -v "$DMG"
+
       # The checksum is taken after stapling, because stapling changes the file.
       - name: Compute the checksum
         id: checksum
