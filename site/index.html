@@ -6,7 +6,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self'; style-src 'self'; script-src 'self'; base-uri 'none'; form-action 'none'">
     <meta name="referrer" content="no-referrer">
     <title>Maintenance Watcher: your open dependency updates in the menu bar</title>
-    <meta name="description" content="A read-only macOS menu bar app that shows every open dependency-update pull request and merge request across your GitHub and GitLab repositories and how many wait for your review.">
+    <meta name="description" content="A read-only macOS menu bar app that shows every open dependency-update pull request and merge request across your GitHub, GitLab and Azure DevOps repositories and how many wait for your review.">
     <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="style.css">
     <script src="theme.js"></script>
@@ -31,7 +31,7 @@
     </header>
     <main id="content">
       <h1>Your open dependency updates, in the menu bar</h1>
-      <p class="lead">Maintenance Watcher shows every open dependency-update pull request and merge request across your GitHub and GitLab repositories, and how many of them wait for your review. It only reads.</p>
+      <p class="lead">Maintenance Watcher shows every open dependency-update pull request and merge request across your GitHub, GitLab and Azure DevOps repositories, and how many of them wait for your review. It only reads.</p>
       <p><a class="button" href="https://github.com/thorsten/maintenance-watcher/releases/latest">Download for macOS</a></p>
       <p class="note">Version @VERSION@. Requires macOS 26 or later on Apple silicon.</p>
 
@@ -54,7 +54,7 @@
         </li>
         <li>
           <h3>One list</h3>
-          <p>All open updates from Dependabot, Renovate and your maintenance agent, grouped by repository: package, version change, update type, CI status and age. Several accounts, on GitHub, GitHub Enterprise and self-hosted GitLab, end up in the same list. A click opens the pull request or merge request in your browser.</p>
+          <p>All open updates from Dependabot, Renovate and your maintenance agent, grouped by repository: package, version change, update type, CI status and age. Several accounts, on GitHub, GitHub Enterprise, self-hosted GitLab and Azure DevOps in the cloud, end up in the same list. A click opens the pull request or merge request in your browser.</p>
         </li>
         <li>
           <h3>One notification</h3>
@@ -69,10 +69,10 @@
         <button type="button" class="copy" data-copy="brew-command" hidden>Copy</button>
         <span class="copy-status" role="status"></span>
       </div>
-      <p>The app updates itself and verifies every update's signature before installing it. For GitHub it signs in through the GitHub CLI (<code>gh auth login</code>) or with a read-only token that you store in the macOS keychain. For GitLab (version 18 or later, Community and Enterprise Edition) it uses a token with the <code>read_api</code> scope from the keychain.</p>
+      <p>The app updates itself and verifies every update's signature before installing it. For GitHub it signs in through the GitHub CLI (<code>gh auth login</code>) or with a read-only token that you store in the macOS keychain. For GitLab (version 18 or later, Community and Enterprise Edition) it uses a token with the <code>read_api</code> scope from the keychain. For Azure DevOps it uses a token for one organisation with the <code>Code (Read)</code> scope from the keychain.</p>
 
       <h2>Read-only, and private</h2>
-      <p>Maintenance Watcher never writes to GitHub or GitLab: no approving, no merging, no closing, no commenting. Review and merge happen on the platform, in your browser.</p>
+      <p>Maintenance Watcher never writes to GitHub, GitLab or Azure DevOps: no approving, no merging, no closing, no commenting. Review and merge happen on the platform, in your browser.</p>
       <p>It talks to the hosts of the accounts you set up, and to GitHub for its own updates, and to nothing else. There is no telemetry, no sign-up, no server of ours. Your tokens stay in the GitHub CLI or the keychain; the app's cache holds pull request and merge request metadata only.</p>
       <p>This website sets no cookies, loads nothing from other servers and does not track you. Details are in the <a href="legal.html#privacy">privacy information</a>.</p>
     </main>
