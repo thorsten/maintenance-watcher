@@ -100,8 +100,10 @@ struct AzureDevOpsAccountSettingsTests {
 
     @Test("an entry without both parts, or with a control character, is left out")
     func scopeLeavesOut() {
-        let refs = azure(extras: ["", "x", "/r", "p/", "p/r\u{7}", "p\n/r", "p/\u{0}r", "ok/fine"])
-            .adapterScope.extraRepositories
+        let refs = azure(extras: [
+            "", "x", "/r", "p/", "p/r\u{7}", "p\n/r", "p/\u{0}r", "../r", "p/..", "./r", "p/.", "ok/fine",
+        ])
+        .adapterScope.extraRepositories
 
         #expect(refs.map(\.fullName) == ["contoso/ok/fine"])
     }

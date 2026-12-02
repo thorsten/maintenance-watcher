@@ -141,10 +141,11 @@ extension AppSettings.Account {
     }
 
     /// An extra repository of an Azure DevOps account, entered as `project/repository` and split at the first slash.
-    /// Both parts must be non-empty and free of control characters; the address percent-encodes every part.
+    /// Both parts must be non-empty, not `.` or `..`, and free of control characters; the address percent-encodes
+    /// every part.
     private func azureDevOpsRepository(_ entry: String) -> RepositoryRef? {
         let parts = entry.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
-        guard let organization, parts.count == 2, parts.allSatisfy({ !$0.isEmpty }),
+        guard let organization, parts.count == 2, parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }),
             !entry.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) })
         else { return nil }
         var components = URLComponents()

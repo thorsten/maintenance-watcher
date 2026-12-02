@@ -71,4 +71,28 @@ struct LinkPolicyTests {
                 "\(row.url) with \(row.segment ?? "nil")")
         }
     }
+
+    @Test("a path that leaves the first segment, or a port, is refused; encoded names are kept")
+    func escapesFromTheSegment() throws {
+        let escapes = [
+            "https://dev.azure.com/alpha/../gamma/x", "https://dev.azure.com/alpha/%2e%2e/gamma/x",
+            "https://dev.azure.com/alpha/%2E%2E/gamma/x", "https://dev.azure.com/alpha/./x/../../gamma",
+            "https://dev.azure.com//alpha/x", "https://dev.azure.com/alpha//x",
+            "https://dev.azure.com/alpha\\..\\gamma/x", "https://dev.azure.com/alpha/%5C..%5Cgamma",
+            "https://dev.azure.com/alpha/%5c..%5cgamma", "https://dev.azure.com:444/alpha/x",
+        ]
+        let kept = [
+            "https://dev.azure.com/alpha/My%20Project/_git/a%2Fb/pullrequest/7", "https://dev.azure.com/alpha/",
+            "https://dev.azure.com/alpha", "https://dev.azure.com/Alpha/x",
+        ]
+        for text in escapes {
+            // A text that cannot be a URL at all is refused already.
+            guard let url = URL(string: text) else { continue }
+            #expect(!LinkPolicy.allows(url, host: "dev.azure.com", firstPathSegment: "alpha"), "\(text)")
+        }
+        for text in kept {
+            let url = try #require(URL(string: text))
+            #expect(LinkPolicy.allows(url, host: "dev.azure.com", firstPathSegment: "alpha"), "\(text)")
+        }
+    }
 }
