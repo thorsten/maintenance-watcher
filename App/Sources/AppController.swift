@@ -275,7 +275,8 @@ final class AppController {
         isTestingConnection = true
         defer { isTestingConnection = false }
         do {
-            connection[account] = .connected(try await adapter.checkAuth().login)
+            let info = try await adapter.checkAuth()
+            connection[account] = .connected(info.shownName(on: settingsAccount(account)?.knownPlatform))
         } catch let error as AdapterError {
             connection[account] = .failed(error.message(strings, usesCLI: settingsAccount(account)?.usesCLI ?? true))
         } catch {

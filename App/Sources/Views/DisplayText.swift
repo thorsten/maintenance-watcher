@@ -301,3 +301,14 @@ extension DiagnosticCheck.Result {
         }
     }
 }
+
+extension AccountInfo {
+    /// The name to show for the signed-in account. The login of an Azure DevOps account is the identity's id,
+    /// which tells a person nothing, so its display name is shown when there is one.
+    func shownName(on platform: Platform?) -> String {
+        guard platform == .azureDevOps, let name = displayName?.trimmingCharacters(in: .whitespacesAndNewlines),
+            !name.isEmpty
+        else { return login }
+        return name
+    }
+}

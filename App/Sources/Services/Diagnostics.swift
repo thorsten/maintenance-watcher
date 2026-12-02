@@ -109,7 +109,8 @@ struct DiagnosticsRunner: Sendable {
             let fromCLI = origin == .githubCLI
             let detail =
                 includeNames
-                ? strings(fromCLI ? .diagTokenCli : .diagTokenOwn, account.login)
+                ? strings(
+                    fromCLI ? .diagTokenCli : .diagTokenOwn, account.shownName(on: resolver.account.knownPlatform))
                 : strings(fromCLI ? .diagTokenCliAnonymous : .diagTokenOwnAnonymous)
             return DiagnosticCheck(title: title, result: .pass, detail: detail)
         }

@@ -42,6 +42,14 @@ extension DiagnosticsTests {
         #expect(!with.text(.english).contains(secret))
     }
 
+    @Test("with names the token line names the person, not the identity's id")
+    func azureTokenNamesThePerson() async throws {
+        let named = try await azureReport(names: true)
+
+        #expect(line(named, "Token")?.contains("Tessa Tester") == true)
+        #expect(!named.text(.english).contains("11111111-2222-3333-4444-555555555555"))
+    }
+
     @Test("an Azure DevOps account explains what Azure DevOps does not report, in English and German")
     func azureTexts() async throws {
         let english = try await azureReport(names: false)
@@ -137,7 +145,9 @@ actor AzureDevOpsStubAdapter: PlatformAdapter, DiagnosticsReporting, RateLimitRe
         self.budget = budget
     }
 
-    func checkAuth() async throws -> AccountInfo { AccountInfo(login: "tester") }
+    func checkAuth() async throws -> AccountInfo {
+        AccountInfo(login: "11111111-2222-3333-4444-555555555555", displayName: "Tessa Tester")
+    }
 
     func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
         refreshed = true
