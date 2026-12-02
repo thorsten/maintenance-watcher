@@ -83,6 +83,12 @@ struct DiagnosticsPane: View {
         prepare: { await $0.runDiagnostics() })
 }
 
+#Preview("Diagnostics, three platforms") {
+    SettingsPreview(
+        accounts: PreviewData.withAzureDevOps(), pane: .diagnostics, tokenStore: PreviewTokenStore(),
+        prepare: { await $0.runDiagnostics() })
+}
+
 #Preview("Diagnostics, German") {
     SettingsPreview(language: .de, pane: .diagnostics, prepare: { await $0.runDiagnostics() })
 }

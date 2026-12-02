@@ -22,8 +22,14 @@ struct RefreshPane: View {
                 }
             }
             SettingsGroup(strings(.settingsGroupHidden)) {
-                SettingsListEditor(
-                    label: strings(.scopeIgnoredRepositories), values: draft.scope.ignoredRepositories)
+                SettingsRow {
+                    SettingsListEditor(
+                        label: strings(.scopeIgnoredRepositories), values: draft.scope.ignoredRepositories)
+                } hints: {
+                    if controller.hasAzureDevOpsAccount {
+                        SettingsHint(strings(.ignoreHelpAzureDevOps))
+                    }
+                }
                 SettingsListEditor(label: strings(.scopeIgnoredPackages), values: draft.scope.ignoredPackages)
             }
         }
@@ -33,4 +39,8 @@ struct RefreshPane: View {
 
 #Preview("Refresh") {
     SettingsPreview(pane: .refresh)
+}
+
+#Preview("Refresh, with an Azure DevOps account") {
+    SettingsPreview(accounts: PreviewData.withAzureDevOps(), pane: .refresh)
 }

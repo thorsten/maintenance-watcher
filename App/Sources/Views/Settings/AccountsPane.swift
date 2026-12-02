@@ -111,25 +111,26 @@ struct AccountsPane: View {
     }
 }
 
-/// Platform, host and login of a new account. The account is added and saved at once, and fetched right away; a
-/// refused one stays in the sheet with the reason.
+/// Platform, host and login of a new account; the organisation of an Azure DevOps one. The account is added and
+/// saved at once, and fetched right away; a refused one stays in the sheet with the reason.
 struct AddAccountSheet: View {
     let controller: AppController
     let onClose: () -> Void
 
     @State private var platform: Platform
     @State private var host: String
-    @State private var login = ""
+    @State private var login: String
     @State private var refusal: AppController.AccountChange?
 
     init(
-        controller: AppController, platform: Platform = .gitHub, host: String = "",
+        controller: AppController, platform: Platform = .gitHub, host: String = "", login: String = "",
         refusal: AppController.AccountChange? = nil, onClose: @escaping () -> Void
     ) {
         self.controller = controller
         self.onClose = onClose
         _platform = State(initialValue: platform)
         _host = State(initialValue: host)
+        _login = State(initialValue: login)
         _refusal = State(initialValue: refusal)
     }
 
@@ -146,18 +147,18 @@ struct AddAccountSheet: View {
                     } label: {
                         Text(verbatim: strings(.accountPlatform))
                     }
-                    SettingsRow {
-                        SettingsField(label: strings(.accountHost), text: $host, prompt: platform.hostPrompt(strings))
-                    } hints: {
-                        RefusalHint(refusal: refusal, field: .host, platform: platform, strings: strings)
+                    if platform.usesOrganization {
+                        SettingsRow {
+                            SettingsField(
+                                label: strings(.accountOrganization), text: $login,
+                                prompt: strings(.accountOrganizationPrompt))
+                        } hints: {
+                            RefusalHint(refusal: refusal, field: .organization, platform: platform, strings: strings)
+                        }
+                        RefusalHint(refusal: refusal, field: .hostAndLogin, platform: platform, strings: strings)
+                    } else {
+                        hostAndLogin
                     }
-                    SettingsRow {
-                        SettingsField(label: strings(.accountLogin), text: $login, prompt: strings(.accountLoginPrompt))
-                    } hints: {
-                        SettingsHint(strings(.accountLoginHint))
-                        RefusalHint(refusal: refusal, field: .login, platform: platform, strings: strings)
-                    }
-                    RefusalHint(refusal: refusal, field: .hostAndLogin, platform: platform, strings: strings)
                 }
             }
             .formStyle(.grouped)
@@ -175,11 +176,26 @@ struct AddAccountSheet: View {
                     Text(verbatim: strings(.accountAdd))
                 }
                 .keyboardShortcut(.defaultAction)
-                .disabled(host.trimmingCharacters(in: .whitespaces).isEmpty)
+                .disabled((platform.usesOrganization ? login : host).trimmingCharacters(in: .whitespaces).isEmpty)
             }
             .padding(16)
         }
         .frame(width: 460)
+    }
+
+    @ViewBuilder private var hostAndLogin: some View {
+        SettingsRow {
+            SettingsField(label: strings(.accountHost), text: $host, prompt: platform.hostPrompt(strings))
+        } hints: {
+            RefusalHint(refusal: refusal, field: .host, platform: platform, strings: strings)
+        }
+        SettingsRow {
+            SettingsField(label: strings(.accountLogin), text: $login, prompt: strings(.accountLoginPrompt))
+        } hints: {
+            SettingsHint(strings(.accountLoginHint))
+            RefusalHint(refusal: refusal, field: .login, platform: platform, strings: strings)
+        }
+        RefusalHint(refusal: refusal, field: .hostAndLogin, platform: platform, strings: strings)
     }
 
     private func add() {
@@ -206,6 +222,10 @@ struct AddAccountSheet: View {
 
 #Preview("Accounts, GitLab account selected") {
     SettingsPreview(accounts: PreviewData.withGitLab(), selected: 1)
+}
+
+#Preview("Accounts, Azure DevOps account selected") {
+    SettingsPreview(accounts: PreviewData.withAzureDevOps(), selected: 2)
 }
 
 #Preview("Accounts, unknown platform selected") {
@@ -285,5 +305,16 @@ struct AddAccountSheet: View {
 #Preview("Add account, GitLab, refused host") {
     AddAccountSheet(
         controller: .settingsPreview(), platform: .gitLab, host: "gitlab.example.com:8443", refusal: .invalidHost
+    ) {}
+}
+
+#Preview("Add account, Azure DevOps") {
+    AddAccountSheet(controller: .settingsPreview(), platform: .azureDevOps) {}
+}
+
+#Preview("Add account, Azure DevOps, refused organisation") {
+    AddAccountSheet(
+        controller: .settingsPreview(), platform: .azureDevOps, login: "https://dev.azure.com/contoso",
+        refusal: .invalidOrganization
     ) {}
 }

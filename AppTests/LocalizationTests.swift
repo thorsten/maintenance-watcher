@@ -100,6 +100,36 @@ struct LocalizationTests {
                 + "Ein Port oder ein Pfad wird nicht unterstützt.")
     }
 
+    @Test("the Azure DevOps account texts exist in both languages, word for word")
+    func azureDevOpsTexts() {
+        let english = Strings(language: .en)
+        let german = Strings(language: .de)
+
+        #expect(english(.platformAzureDevOps) == "Azure DevOps" && german(.platformAzureDevOps) == "Azure DevOps")
+        #expect(
+            english(.accountInvalidOrganization)
+                == "Enter the organisation's name only, for example contoso. An address is not supported.")
+        #expect(
+            german(.accountInvalidOrganization)
+                == "Gib nur den Namen der Organisation ein, zum Beispiel contoso. Eine Adresse wird nicht unterstützt.")
+        #expect(
+            english(.accountTokenHelpAzureDevOps)
+                == "A personal access token for this organisation with the scope Code (Read) and nothing else.")
+        #expect(
+            german(.accountTokenHelpAzureDevOps)
+                == "Ein persönliches Zugriffstoken für diese Organisation mit dem Bereich Code (Lesen) "
+                + "und sonst nichts."
+        )
+        #expect(
+            english(.accountTokenOtherOrganization)
+                == "The stored token stays. If it is not valid for this organisation, enter a new one.")
+        #expect(
+            german(.accountTokenOtherOrganization)
+                == "Das gespeicherte Token bleibt. Gilt es nicht für diese Organisation, gib ein neues ein.")
+        #expect(english(.ignoreHelpAzureDevOps) == "Azure DevOps: organisation/project/repository.")
+        #expect(german(.ignoreHelpAzureDevOps) == "Azure DevOps: Organisation/Projekt/Repository.")
+    }
+
     /// Key, and the texts in English and German.
     static let settingsWindowTexts: [(key: L10n, texts: [String])] = [
         (.settingsPaneRefresh, ["Refresh", "Abruf"]),

@@ -227,3 +227,12 @@
 "account.host.prompt.gitlab" = "gitlab.example.com";
 "account.token.help.gitlab" = "A personal access token with the scope read_api. It can only read.";
 "account.invalidHost.gitlab" = "Enter the host name only, for example gitlab.example.com. A port or a path is not supported.";
+"platform.azuredevops" = "Azure DevOps";
+"account.organization" = "Organisation";
+"account.organization.prompt" = "contoso";
+"account.invalidOrganization" = "Enter the organisation's name only, for example contoso. An address is not supported.";
+"account.token.help.azuredevops" = "A personal access token for this organisation with the scope Code (Read) and nothing else.";
+"account.token.otherOrganization" = "The stored token stays. If it is not valid for this organisation, enter a new one.";
+"scope.projects" = "Projects";
+"scope.extra.azuredevops" = "Extra repositories (project/repository)";
+"ignore.help.azuredevops" = "Azure DevOps: organisation/project/repository.";

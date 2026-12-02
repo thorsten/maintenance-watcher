@@ -37,21 +37,11 @@ struct AccountDetail: View {
             } label: {
                 Text(verbatim: strings(.accountPlatform))
             }
-            SettingsRow {
-                SettingsField(
-                    label: strings(.accountHost), text: selected.host,
-                    prompt: (account.knownPlatform ?? .gitHub).hostPrompt(strings))
-            } hints: {
-                refusal(about: .host)
+            if account.knownPlatform?.usesOrganization == true {
+                organization
+            } else {
+                hostAndLogin
             }
-            SettingsRow {
-                SettingsField(
-                    label: strings(.accountLogin), text: selected.login, prompt: strings(.accountLoginPrompt))
-            } hints: {
-                SettingsHint(strings(.accountLoginHint))
-                refusal(about: .login)
-            }
-            refusal(about: .hostAndLogin)
             if account.usesCLI {
                 Picker(selection: selected.credentialSource) {
                     Text(verbatim: strings(.accountSourceAutomatic)).tag(AppSettings.CredentialSource.automatic)
@@ -64,6 +54,37 @@ struct AccountDetail: View {
             token
             test
         }
+    }
+
+    @ViewBuilder private var organization: some View {
+        SettingsRow {
+            SettingsField(
+                label: strings(.accountOrganization), text: selected.login,
+                prompt: strings(.accountOrganizationPrompt))
+        } hints: {
+            refusal(about: .organization)
+            if controller.tokenKeptForOtherOrganization(account) {
+                SettingsHint(strings(.accountTokenOtherOrganization), symbolName: "info.circle")
+            }
+        }
+        refusal(about: .hostAndLogin)
+    }
+
+    @ViewBuilder private var hostAndLogin: some View {
+        SettingsRow {
+            SettingsField(
+                label: strings(.accountHost), text: selected.host,
+                prompt: (account.knownPlatform ?? .gitHub).hostPrompt(strings))
+        } hints: {
+            refusal(about: .host)
+        }
+        SettingsRow {
+            SettingsField(label: strings(.accountLogin), text: selected.login, prompt: strings(.accountLoginPrompt))
+        } hints: {
+            SettingsHint(strings(.accountLoginHint))
+            refusal(about: .login)
+        }
+        refusal(about: .hostAndLogin)
     }
 
     private func refusal(about field: AppController.AccountChange.Field) -> some View {
@@ -141,7 +162,7 @@ struct AccountDetail: View {
             SettingsHint(strings(.accountTokenFailed), symbolName: "exclamationmark.triangle")
         }
         SettingsHint(strings(.accountTokenImmediate))
-        SettingsHint(strings(account.usesCLI ? .accountTokenPermissions : .accountTokenHelpGitLab))
+        SettingsHint(strings(account.tokenHelpKey))
         if controller.tokenCanWrite == true {
             SettingsHint(strings(.accountWriteHint), symbolName: "info.circle")
         }
@@ -189,7 +210,7 @@ struct AccountDetail: View {
                     }
                     .disabled(controller.isLoadingOwners)
                 } label: {
-                    Text(verbatim: strings(.scopeOwners))
+                    Text(verbatim: strings(account.ownersKey))
                 }
             } hints: {
                 SettingsHint(strings(.scopeOwnersHint))

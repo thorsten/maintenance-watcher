@@ -254,6 +254,24 @@ enum L10n: String, CaseIterable, Sendable {
     case accountInvalidHost = "account.invalidHost"
     /// Enter the host name only, for example gitlab.example.com. A port or a path is not supported.
     case accountInvalidHostGitLab = "account.invalidHost.gitlab"
+    /// Azure DevOps
+    case platformAzureDevOps = "platform.azuredevops"
+    /// Organisation
+    case accountOrganization = "account.organization"
+    /// contoso
+    case accountOrganizationPrompt = "account.organization.prompt"
+    /// Enter the organisation's name only, for example contoso. An address is not supported.
+    case accountInvalidOrganization = "account.invalidOrganization"
+    /// A personal access token for this organisation with the scope Code (Read) and nothing else.
+    case accountTokenHelpAzureDevOps = "account.token.help.azuredevops"
+    /// The stored token stays. If it is not valid for this organisation, enter a new one.
+    case accountTokenOtherOrganization = "account.token.otherOrganization"
+    /// Projects
+    case scopeProjects = "scope.projects"
+    /// Extra repositories (project/repository)
+    case scopeExtraAzureDevOps = "scope.extra.azuredevops"
+    /// Azure DevOps: organisation/project/repository.
+    case ignoreHelpAzureDevOps = "ignore.help.azuredevops"
     /// The platform or host changed: save the settings, then enter the token again.
     case accountTokenNeeded = "account.tokenNeeded"
     /// This version cannot use an account of this platform. It is kept in the settings file.

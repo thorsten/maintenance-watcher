@@ -112,6 +112,20 @@ extension AppController {
         hostEdited(edited) && hasToken(for: edited.id)
     }
 
+    /// True when the organisation of the edited account differs from the saved one and a token is stored: the
+    /// token stays, and the form says so, since it may not be valid for the other organisation.
+    func tokenKeptForOtherOrganization(_ edited: AppSettings.Account) -> Bool {
+        guard let organization = edited.organization, let saved = settingsAccount(edited.id)?.organization else {
+            return false
+        }
+        return organization != saved && hasToken(for: edited.id)
+    }
+
+    /// True when the draft holds an Azure DevOps account: the ignore field then explains its name form.
+    var hasAzureDevOpsAccount: Bool {
+        editedSettings.accounts.contains { $0.knownPlatform == .azureDevOps }
+    }
+
     /// True when the edited account connects differently from the saved one, so a test would test the old one.
     func connectionEdited(_ edited: AppSettings.Account) -> Bool {
         settingsAccount(edited.id)?.connection != edited.connection

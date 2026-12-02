@@ -38,6 +38,20 @@ enum PreviewData {
             platform: "gitlab")
     }
 
+    /// A GitHub account, a GitLab account and an Azure DevOps account in the organisation `contoso`.
+    static func withAzureDevOps() -> [PreviewAccount] {
+        withGitLab() + [azureDevOps]
+    }
+
+    /// An Azure DevOps account whose adapter explains itself with details, like the GitLab preview adapter.
+    static var azureDevOps: PreviewAccount {
+        PreviewAccount(
+            name: "contoso", host: "dev.azure.com",
+            adapter: GitLabDiagnosticsPreviewAdapter(
+                pullRequests: MockData.azureDevOpsAccount(now: Date()), platform: .azureDevOps),
+            platform: "azuredevops")
+    }
+
     /// A GitHub account and one of a platform this version does not know.
     static func withUnknownPlatform() -> [PreviewAccount] {
         [
@@ -200,14 +214,17 @@ struct PreviewHost: View {
     }
 }
 
-/// The mock list of a GitLab account, with the diagnostics the GitLab adapter reports: owners from the project
-/// paths, counts with the projects read (one of them without updates), no linked alerts, no token rights, and no
-/// `RateLimitReporting`.
+/// The mock list of a GitLab account (or another platform's, for a preview), with the diagnostics the GitLab
+/// adapter reports: owners from the project paths, counts with the projects read (one of them without updates),
+/// no linked alerts, no token rights, and no `RateLimitReporting`.
 struct GitLabDiagnosticsPreviewAdapter: PlatformAdapter, DiagnosticsReporting {
-    let platform: Platform = .gitLab
+    let platform: Platform
     private let mock: MockAdapter
 
-    init(pullRequests: [UpdatePullRequest]) { mock = MockAdapter(pullRequests: pullRequests) }
+    init(pullRequests: [UpdatePullRequest], platform: Platform = .gitLab) {
+        mock = MockAdapter(pullRequests: pullRequests)
+        self.platform = platform
+    }
 
     func checkAuth() async throws -> AccountInfo { try await mock.checkAuth() }
 

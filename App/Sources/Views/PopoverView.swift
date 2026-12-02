@@ -317,6 +317,10 @@ private struct RepositorySection: View {
     PreviewHost(accounts: PreviewData.twoAccounts(second: .failing(.network)), language: .de)
 }
 
+#Preview("Popover with an Azure DevOps account") {
+    PreviewHost(accounts: PreviewData.withAzureDevOps())
+}
+
 #Preview("Popover with a GitLab account") {
     PreviewHost(accounts: PreviewData.withGitLab())
 }

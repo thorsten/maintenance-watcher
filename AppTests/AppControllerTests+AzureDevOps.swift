@@ -77,6 +77,32 @@ extension AppControllerTests {
         #expect(controller.settingsAccount(id)?.login == "fabrikam")
     }
 
+    @Test("the hint about the stored token shows while the organisation of an account with a token is edited")
+    func otherOrganizationHint() {
+        storeAlphaAndBeta()
+        let controller = makeController()
+        controller.selectedAccount = AccountID("alpha")
+        controller.beginSettings()
+
+        #expect(!controller.tokenKeptForOtherOrganization(controller.editedAccount))
+        controller.editSelectedAccount { $0.login = "gamma" }
+        #expect(!controller.tokenKeptForOtherOrganization(controller.editedAccount))
+        controller.saveToken("placeholder-token-for-test", for: AccountID("alpha"))
+        #expect(controller.tokenKeptForOtherOrganization(controller.editedAccount))
+        controller.editSelectedAccount { $0.login = "alpha" }
+        #expect(!controller.tokenKeptForOtherOrganization(controller.editedAccount))
+    }
+
+    @Test("the ignore help for Azure DevOps shows when the draft has such an account")
+    func ignoreHelpShown() {
+        storeAlphaAndBeta()
+        let controller = makeController()
+        controller.beginSettings()
+        #expect(controller.hasAzureDevOpsAccount)
+        controller.editDraft { $0.accounts = [.default] }
+        #expect(!controller.hasAzureDevOpsAccount)
+    }
+
     @Test("changing the organisation keeps the token and drops the list")
     func organizationChange() async {
         storeAlphaAndBeta()

@@ -32,8 +32,7 @@ extension AppController.AccountChange {
         case .duplicate: .accountDuplicate
         case .invalidLogin: .accountInvalidLogin
         case .invalidHost: platform == .gitLab ? .accountInvalidHostGitLab : .accountInvalidHost
-        // Task 6 gives this its own text.
-        case .invalidOrganization: .accountInvalidLogin
+        case .invalidOrganization: .accountInvalidOrganization
         }
     }
 
@@ -41,6 +40,7 @@ extension AppController.AccountChange {
     enum Field: Equatable {
         case host
         case login
+        case organization
         case hostAndLogin
     }
 
@@ -49,15 +49,35 @@ extension AppController.AccountChange {
         switch self {
         case .added: nil
         case .duplicate: .hostAndLogin
-        case .invalidLogin, .invalidOrganization: .login
+        case .invalidLogin: .login
+        case .invalidOrganization: .organization
         case .invalidHost: .host
         }
     }
 }
 
 extension AppSettings.Account {
-    /// The label of the extra repositories: `owner/name` on GitHub, a full project path on GitLab.
-    var extraRepositoriesKey: L10n { knownPlatform == .gitLab ? .scopeExtraGitLab : .scopeExtra }
+    /// The label of the extra repositories: `owner/name` on GitHub, a full project path on GitLab,
+    /// `project/repository` on Azure DevOps.
+    var extraRepositoriesKey: L10n {
+        switch knownPlatform {
+        case .gitLab: .scopeExtraGitLab
+        case .azureDevOps: .scopeExtraAzureDevOps
+        case .gitHub, nil: .scopeExtra
+        }
+    }
+
+    /// The label of the owner switches: the owners of GitHub and GitLab, the projects of Azure DevOps.
+    var ownersKey: L10n { knownPlatform == .azureDevOps ? .scopeProjects : .scopeOwners }
+
+    /// The help under the token field: the rights `gh` accounts need, or what the platform's token needs.
+    var tokenHelpKey: L10n {
+        switch knownPlatform {
+        case .gitLab: .accountTokenHelpGitLab
+        case .azureDevOps: .accountTokenHelpAzureDevOps
+        case .gitHub, nil: .accountTokenPermissions
+        }
+    }
 }
 
 extension Platform {
@@ -68,8 +88,15 @@ extension Platform {
 
     /// The name in the platform picker.
     func displayName(_ strings: Strings) -> String {
-        self == .gitLab ? strings(.platformGitLab) : strings(.platformGitHub)
+        switch self {
+        case .gitHub: strings(.platformGitHub)
+        case .gitLab: strings(.platformGitLab)
+        case .azureDevOps: strings(.platformAzureDevOps)
+        }
     }
+
+    /// True when an account is named by its organisation on a fixed host instead of a host and a login.
+    var usesOrganization: Bool { self == .azureDevOps }
 }
 
 extension SettingsPane {

@@ -226,9 +226,7 @@ public enum MockData {
                 repository: repository,
                 number: number,
                 title: title,
-                webURL: MockData.url(
-                    "\(repository.webURL.absoluteString)/\(platform == .gitLab ? "-/merge_requests" : "pull")/\(number)"
-                ),
+                webURL: MockData.url("\(repository.webURL.absoluteString)/\(platform.mockRequestPath)/\(number)"),
                 author: author,
                 createdAt: createdAt,
                 updatedAt: createdAt,
@@ -282,5 +280,44 @@ extension MockData {
                     PackageUpdate(ecosystem: "npm", name: "vite", from: "7.1.0", to: "7.2.0"),
                     ci: .passing)
             ].map { $0.pullRequest(in: shop, now: now) }
+    }
+}
+
+extension MockData {
+    /// An Azure DevOps account in the organisation `contoso`: the project `My Project` with one pull request
+    /// that Renovate opened and one that the maintenance agent prepared and whose run failed. Plain domain
+    /// values only. Previews and tests use it.
+    public static func azureDevOpsAccount(now: Date) -> [UpdatePullRequest] {
+        let host = "dev.azure.com"
+        let repository = RepositoryRef(
+            host: host, owner: "contoso/My Project", name: "web",
+            webURL: url("https://\(host)/contoso/My%20Project/_git/web"))
+        return [
+            Sample(
+                number: 214, title: "Update dependency vite to v7.2.0", hoursOld: 9, author: "Renovate Bot",
+                origin: .renovate,
+                updates: [PackageUpdate(ecosystem: "npm", name: "vite", from: "7.1.0", to: "7.2.0")],
+                updateType: .minor, ci: .passing, platform: .azureDevOps),
+            Sample(
+                number: 217, title: "Weekly maintenance: 1 update", hoursOld: 2, author: "maintenance-bot",
+                origin: .agent,
+                updates: [PackageUpdate(ecosystem: "npm", name: "typescript", from: "5.8.3", to: "5.9.3")],
+                updateType: .minor, ci: .failing,
+                agent: agentRun(
+                    .failed, finishedAt: now.addingTimeInterval(-2 * 3600), [],
+                    "The run stopped: the lock file could not be updated."),
+                platform: .azureDevOps),
+        ].map { $0.pullRequest(in: repository, now: now) }
+    }
+}
+
+extension Platform {
+    /// The path segment that sample pull request addresses use before the number.
+    fileprivate var mockRequestPath: String {
+        switch self {
+        case .gitHub: "pull"
+        case .gitLab: "-/merge_requests"
+        case .azureDevOps: "pullrequest"
+        }
     }
 }
