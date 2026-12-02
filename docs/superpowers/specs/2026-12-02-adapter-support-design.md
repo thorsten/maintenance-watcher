@@ -1,6 +1,6 @@
 # Shared support code for the three adapters: design
 
-Status: draft, waiting for the owner's approval. Written on 2 December 2026.
+Status: approved by the owner on 2 December 2026.
 
 ## Why
 
