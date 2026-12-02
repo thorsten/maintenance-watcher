@@ -227,6 +227,13 @@ Each id was seen together with its display name in the sample, and with the sett
 Pending. The owner runs the three checks in his own terminal and reports the answers; they are recorded
 here without organisation, project, user names or ids (Microsoft's policy type ids may be recorded).
 
+One run with placeholder entries, on 2 December 2026: an invalid token, and a placeholder as organisation,
+project and pull request. Each of the four requests sent (identity, pull request list, policy evaluations,
+repository list) answered `302` with `text/html; charset=utf-8`, not JSON. The run does not tell whether the
+invalid token or the placeholder organisation caused the redirect. It confirms that a request that is not
+accepted can be answered with a redirect to an HTML page instead of a 401; the client reports every 3xx as an
+authentication error and follows no redirect.
+
 - (a) The identity: does `_apis/connectionData` answer for a token with "Code (Read)" only, with which
   `api-version`, and which field of `authenticatedUser` holds the user's id? Pending.
 - (b) Does the pull request list carry `labels`? Pending.
