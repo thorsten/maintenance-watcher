@@ -2,6 +2,18 @@
 
 Generated from the commit history by `scripts/changelog.sh`. Do not edit by hand.
 
+## v0.8.2 (2026-12-02)
+
+### Features
+
+- **app:** show the display name of an Azure DevOps account (f562d3f)
+- **app:** show the budget reset for every platform that reports one (2889a20)
+
+### Fixes
+
+- **azure-devops:** count a full page by the entries the service sent (d45f0bb)
+- **core:** refuse a link with a port on the plain host rule (a4ff629)
+
 ## v0.8.0 (2026-12-02)
 
 ### Features
