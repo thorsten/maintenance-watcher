@@ -1,6 +1,6 @@
 # 0027: Input the app does not trust: fork branches, rate limit headers, redirects, a stalled `gh`
 
-- Status: proposed (written by a coding agent after a code review on 3 December 2026; the owner has not decided yet)
+- Status: accepted (owner decision, 5 December 2026; written by a coding agent after a code review on 3 December 2026)
 - Changes the specification's "Classification rules" and the sentence on the GitHub CLI in "Auth, security and privacy". Changes ADR 0011 (the token provider) in one point.
 
 ## Context

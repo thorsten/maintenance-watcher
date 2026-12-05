@@ -1,6 +1,6 @@
 # 0028: A refresh returns its findings, and the adapters say how an account is set up
 
-- Status: proposed (written by a coding agent after a code review on 3 December 2026; the owner has not decided yet)
+- Status: accepted (owner decision, 5 December 2026; written by a coding agent after a code review on 3 December 2026)
 - Changes the specification's "Adapter contract". Completes ADR 0025 (shared support code) and ADR 0021 (accounts).
 
 ## Context

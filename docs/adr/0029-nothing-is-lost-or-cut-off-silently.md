@@ -1,6 +1,6 @@
 # 0029: Nothing is lost or cut off without a word: the account list, long lists, error texts
 
-- Status: proposed (written by a coding agent after a code review on 3 December 2026; the owner has not decided yet)
+- Status: accepted (owner decision, 5 December 2026; written by a coding agent after a code review on 3 December 2026)
 - Completes the specification's rule "Unknown keys are preserved on write" and ADR 0015 and 0021 (settings file).
 
 ## Context
