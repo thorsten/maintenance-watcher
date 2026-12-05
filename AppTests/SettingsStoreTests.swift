@@ -34,6 +34,7 @@ struct SettingsStoreTests {
         let loaded = store.load()
 
         #expect(loaded.problem == nil)
+        #expect(loaded.ignoredAccountEntries == 0)
         #expect(loaded.settings == AppSettings())
         #expect(loaded.settings.accounts == [.default])
         #expect(loaded.settings.accounts[0].host == "github.com")

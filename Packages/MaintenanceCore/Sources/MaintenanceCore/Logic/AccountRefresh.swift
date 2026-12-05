@@ -21,17 +21,21 @@ public struct AccountState: Hashable, Codable, Sendable {
     public var error: AdapterError?
     /// Not encoded.
     public var rateLimit: RateLimitStatus?
+    /// What the refresh that fetched the list found out. Not encoded; a failed refresh keeps the last one.
+    public var diagnostics: RefreshDiagnostics?
 
     public init(
         pullRequests: [UpdatePullRequest] = [],
         fetchedAt: Date? = nil,
         error: AdapterError? = nil,
-        rateLimit: RateLimitStatus? = nil
+        rateLimit: RateLimitStatus? = nil,
+        diagnostics: RefreshDiagnostics? = nil
     ) {
         self.pullRequests = pullRequests
         self.fetchedAt = fetchedAt
         self.error = error
         self.rateLimit = rateLimit
+        self.diagnostics = diagnostics
     }
 
     private enum CodingKeys: String, CodingKey {
@@ -45,6 +49,7 @@ public struct AccountState: Hashable, Codable, Sendable {
         fetchedAt = try container.decodeIfPresent(Date.self, forKey: .fetchedAt)
         error = nil
         rateLimit = nil
+        diagnostics = nil
     }
 
     public func encode(to encoder: any Encoder) throws {
@@ -91,7 +96,9 @@ public enum AccountRefresh {
     ) async -> AccountState {
         var state = before
         do {
-            state.pullRequests = try await source.adapter.listUpdatePullRequests(in: source.scope)
+            let result = try await source.adapter.refresh(in: source.scope)
+            state.pullRequests = result.updates
+            state.diagnostics = result.diagnostics
             state.fetchedAt = now()
             state.error = nil
         } catch let error as AdapterError {

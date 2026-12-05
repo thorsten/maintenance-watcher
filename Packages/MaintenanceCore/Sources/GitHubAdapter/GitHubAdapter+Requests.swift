@@ -43,6 +43,9 @@ extension GitHubAdapter {
         var result = Fetched<CandidateNode>()
         var cursor: String?
         var size = limits.searchPageSize
+        var received = 0
+        // Whether the paging ended before GitHub said that there is nothing more.
+        var cutOff = true
         // GitHub's search returns at most 1000 results; the bound also ends a loop on a repeated cursor.
         for _ in 0..<GitHubAdapter.maxPagesPerSearch {
             let variables: [String: GraphQLValue] = [
@@ -61,6 +64,7 @@ extension GitHubAdapter {
             }
             result.partialErrors += page.partialErrors
             let search = page.payload.search
+            received += (search.nodes ?? []).count
             for node in search.nodes ?? [] {
                 if let value = node?.value {
                     result.nodes.append(value)
@@ -68,8 +72,18 @@ extension GitHubAdapter {
                     result.skipped += 1
                 }
             }
-            guard search.pageInfo.hasNextPage, let next = search.pageInfo.endCursor, next != cursor else { break }
+            guard search.pageInfo.hasNextPage, let next = search.pageInfo.endCursor, next != cursor else {
+                cutOff = false
+                break
+            }
             cursor = next
+        }
+        // GitHub ends a search at its limit without saying that more exists. The refresh says so then, instead of
+        // showing a list that looks complete. The message names no owner: a search string holds their names.
+        if cutOff || received >= GitHubAdapter.searchResultLimit {
+            result.partialErrors.append(
+                "A search reached GitHub's limit of \(GitHubAdapter.searchResultLimit) results; "
+                    + "pull requests beyond it were not read.")
         }
         return result
     }
@@ -102,4 +116,6 @@ extension GitHubAdapter {
     }
 
     static let maxPagesPerSearch = 100
+    /// How many results GitHub returns for one search at most.
+    static let searchResultLimit = 1000
 }

@@ -9,11 +9,20 @@ struct GitHubCLI: Sendable {
     /// Homebrew installs it.
     static let defaultLocations = ["/opt/homebrew/bin/gh", "/usr/local/bin/gh"]
 
+    /// `gh` answers at once. One that waits, for a keychain prompt for example, is ended after this long.
+    static let defaultTimeout: TimeInterval = 10
+
     /// Candidate paths, in order. A path from the settings comes first.
     let locations: [String]
+    /// How long `gh` may take before it is ended and counts as not logged in.
+    let timeout: TimeInterval
 
-    init(customPath: String? = nil, locations: [String] = GitHubCLI.defaultLocations) {
+    init(
+        customPath: String? = nil, locations: [String] = GitHubCLI.defaultLocations,
+        timeout: TimeInterval = GitHubCLI.defaultTimeout
+    ) {
         self.locations = [customPath].compactMap { $0 }.filter { !$0.isEmpty } + locations
+        self.timeout = timeout
     }
 
     /// The first candidate that exists and is executable.
@@ -27,7 +36,7 @@ struct GitHubCLI: Sendable {
         guard let arguments = GitHubCLI.arguments(host: host, login: login), let executableURL else {
             throw AdapterError.auth
         }
-        let output = try await GitHubCLI.run(executableURL, arguments: arguments)
+        let output = try await GitHubCLI.run(executableURL, arguments: arguments, timeout: timeout)
         let token = output.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !token.isEmpty else { throw AdapterError.auth }
         return token
@@ -44,8 +53,7 @@ struct GitHubCLI: Sendable {
 
     /// The host becomes a command-line argument, so it must look like a host and never like an option.
     static func isValidHost(_ host: String) -> Bool {
-        guard let first = host.first, first.isLetter || first.isNumber else { return false }
-        return host.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "." || $0 == "-") }
+        HostName.isValid(host)
     }
 
     /// The login becomes a command-line argument too. It starts with a letter or a digit and holds only
@@ -57,7 +65,9 @@ struct GitHubCLI: Sendable {
         return login.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
     }
 
-    private static func run(_ executable: URL, arguments: [String]) async throws -> String {
+    /// Runs `gh` and returns what it printed. A `gh` that takes longer than `timeout`, or whose task is
+    /// cancelled, is terminated; both count as a failure, so a refresh never waits on it for good.
+    private static func run(_ executable: URL, arguments: [String], timeout: TimeInterval) async throws -> String {
         let process = Process()
         let output = Pipe()
         process.executableURL = executable
@@ -66,20 +76,30 @@ struct GitHubCLI: Sendable {
         process.standardError = FileHandle.nullDevice
         process.standardInput = FileHandle.nullDevice
 
-        let status: Int32 = try await withCheckedThrowingContinuation { continuation in
-            process.terminationHandler = { finished in
-                continuation.resume(returning: finished.terminationStatus)
+        let status: Int32 = try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                process.terminationHandler = { finished in
+                    continuation.resume(returning: finished.terminationStatus)
+                }
+                do {
+                    try process.run()
+                    // Does nothing once `gh` has ended.
+                    DispatchQueue.global().asyncAfter(deadline: .now() + timeout) {
+                        if process.isRunning { process.terminate() }
+                    }
+                } catch {
+                    process.terminationHandler = nil
+                    continuation.resume(throwing: AdapterError.auth)
+                }
             }
-            do {
-                try process.run()
-            } catch {
-                process.terminationHandler = nil
-                continuation.resume(throwing: AdapterError.auth)
-            }
+        } onCancel: {
+            if process.isRunning { process.terminate() }
         }
+        // Only a `gh` that ended by itself has closed the pipe; after a termination nothing is read.
+        guard status == 0, process.terminationReason == .exit else { throw AdapterError.auth }
         // The output is a single short line, far below the pipe's buffer, so reading after exit cannot block.
         let data = output.fileHandleForReading.readDataToEndOfFile()
-        guard status == 0, let text = String(data: data, encoding: .utf8) else { throw AdapterError.auth }
+        guard let text = String(data: data, encoding: .utf8) else { throw AdapterError.auth }
         return text
     }
 }

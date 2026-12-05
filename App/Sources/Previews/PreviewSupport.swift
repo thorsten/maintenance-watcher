@@ -218,7 +218,7 @@ struct PreviewHost: View {
 /// The mock list of a GitLab or Azure DevOps account, with the diagnostics those adapters report: owners from the
 /// project paths, counts with the repositories read (one of them without updates), no linked alerts, no token
 /// rights. The request budget is `budget`: none for GitLab, which reports none.
-struct DiagnosticsPreviewAdapter: PlatformAdapter, DiagnosticsReporting, RateLimitReporting {
+struct DiagnosticsPreviewAdapter: PlatformAdapter, RateLimitReporting {
     let platform: Platform
     private let mock: MockAdapter
     private let budget: RateLimitStatus?
@@ -232,6 +232,10 @@ struct DiagnosticsPreviewAdapter: PlatformAdapter, DiagnosticsReporting, RateLim
     func rateLimitStatus() async -> RateLimitStatus? { budget }
 
     func checkAuth() async throws -> AccountInfo { try await mock.checkAuth() }
+
+    func refresh(in scope: Scope) async throws -> RefreshResult {
+        RefreshResult(updates: try await listUpdatePullRequests(in: scope), diagnostics: await refreshDiagnostics())
+    }
 
     func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
         try await mock.listUpdatePullRequests(in: scope)
@@ -260,6 +264,10 @@ struct LongValuesPreviewAdapter: PlatformAdapter, OwnerDiscovering {
             "GitHub answered with HTTP status 502 (Bad Gateway).\n"
                 + "The enterprise server behind the load balancer did not answer within 30 seconds.\n"
                 + "Ask the administrator of ghes-updates.build-infrastructure.eu-central-1.example.co.uk.")
+    }
+
+    func refresh(in scope: Scope) async throws -> RefreshResult {
+        RefreshResult(updates: try await listUpdatePullRequests(in: scope))
     }
 
     func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] { [] }

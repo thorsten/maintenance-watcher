@@ -26,7 +26,6 @@ actor RESTClient {
         return decoder
     }()
 
-    private(set) var requestCount = 0
     private var latestRateLimit: RateLimitStatus?
 
     /// Bounds the requests in flight and remembers a rate-limit block. Every part of a refresh sends through
@@ -95,7 +94,14 @@ actor RESTClient {
     /// when the caller asked, so that a refresh can tell it from a rejected token (401, 203, a redirect).
     struct ForbiddenError: Error, Sendable {}
 
-    /// With `readsForbidden`, a 403 throws `ForbiddenError` instead of `.auth`.
+    /// A 404 for a caller that tolerates it. `reported` is what a refresh reports when it has to end on it.
+    /// Like `ForbiddenError` it is thrown only when the caller asked; every other caller gets `reported` itself.
+    struct NotFoundError: Error, Sendable {
+        let reported: AdapterError
+    }
+
+    /// With `readsForbidden`, a 403 throws `ForbiddenError` instead of `.auth`, and a 404 `NotFoundError`
+    /// instead of `.unexpected`: the caller tells them by their type.
     func get<Payload: Decodable & Sendable>(
         _ endpoint: Endpoint, as type: Payload.Type, readsForbidden: Bool = false
     ) async throws -> Payload {
@@ -143,7 +149,7 @@ actor RESTClient {
         let data: Data
         let response: URLResponse
         do {
-            requestCount += 1
+            RequestTally.note()
             (data, response) = try await session.data(for: request, delegate: RedirectRefusal())
         } catch {
             // The underlying error can carry request details; it is not passed on.
@@ -154,14 +160,6 @@ actor RESTClient {
     }
 
     // MARK: Failures
-
-    private static let notFoundMessage = "Azure DevOps: not found."
-
-    /// Whether the error is the answer to a 404, so that a caller can tell a vanished pull request from a failure.
-    static func isNotFound(_ error: AdapterError) -> Bool {
-        if case .unexpected(let message) = error { return message.hasPrefix(notFoundMessage) }
-        return false
-    }
 
     private func check(status http: HTTPURLResponse, readsForbidden: Bool) async throws {
         switch http.statusCode {
@@ -179,8 +177,10 @@ actor RESTClient {
         case 401, 403:
             throw AdapterError.auth
         case 404:
-            throw AdapterError.unexpected(
-                "\(RESTClient.notFoundMessage) Check the organization name \"\(organization)\" and the project.")
+            let reported = AdapterError.unexpected(
+                "Azure DevOps: not found. Check the organization name \"\(organization)\" and the project.")
+            if readsForbidden { throw NotFoundError(reported: reported) }
+            throw reported
         case 429:
             throw await gate.block(until: resetTime(of: http))
         case 502, 503, 504:
@@ -219,8 +219,10 @@ actor RESTClient {
             let epoch = http.value(forHTTPHeaderField: "X-RateLimit-Reset").flatMap(TimeInterval.init),
             epoch.isFinite
         {
-            latestRateLimit = RateLimitStatus(
-                limit: limit, remaining: remaining, resetAt: Date(timeIntervalSince1970: epoch))
+            // The header must not hand on a time nothing can wait for.
+            let resetAt = min(
+                Date(timeIntervalSince1970: epoch), current.addingTimeInterval(RequestGate.longestBackoff))
+            latestRateLimit = RateLimitStatus(limit: limit, remaining: remaining, resetAt: resetAt)
         } else if let seconds = retryAfter(of: http) {
             let resetAt = min(
                 current.addingTimeInterval(seconds), current.addingTimeInterval(RequestGate.longestBackoff))

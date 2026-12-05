@@ -38,8 +38,8 @@ public struct MockAdapter: PlatformAdapter {
         return account
     }
 
-    public func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
+    public func refresh(in scope: Scope) async throws -> RefreshResult {
         if let error { throw error }
-        return pullRequests
+        return RefreshResult(updates: pullRequests)
     }
 }

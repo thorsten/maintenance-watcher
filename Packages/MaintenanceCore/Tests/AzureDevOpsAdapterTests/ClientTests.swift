@@ -104,7 +104,6 @@ struct ClientTests {
         #expect(request.authorization == expected)
         #expect(request.headers["Accept"] == "application/json")
         #expect(request.headers["Cookie"] == nil)
-        #expect(await client.requestCount == 1)
     }
 
     @Test("a request handles no cookies: accounts share one session")

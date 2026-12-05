@@ -19,18 +19,27 @@ extension GitLabAdapter {
         var projects: [ProjectNode] = []
         var partialErrors: [String] = []
         var cursor: String?
+        // Whether the paging ended at the bound, before GitLab said that there is nothing more.
+        var cutOff = true
         for _ in 0..<Self.maxPages {
             let variables: [String: GraphQLValue] = [
                 "first": .int(limits.projectPageSize), "after": cursor.map(GraphQLValue.string) ?? .null,
             ]
             let page = try await client.run(Queries.projects, variables: variables, as: ProjectsPayload.self)
             partialErrors += page.partialErrors
-            guard let connection = page.payload.projects else { break }
+            guard let connection = page.payload.projects else {
+                cutOff = false
+                break
+            }
             projects += (connection.nodes ?? []).compactMap { $0?.value }
             guard connection.pageInfo.hasNextPage, let next = connection.pageInfo.endCursor, next != cursor else {
+                cutOff = false
                 break
             }
             cursor = next
+        }
+        if cutOff {
+            partialErrors.append("The account has more than \(Self.maxPages) pages of projects; the rest was not read.")
         }
         return (projects, partialErrors)
     }
@@ -69,8 +78,8 @@ extension GitLabAdapter {
     /// refusal fails the refresh.
     private func read(_ batch: [String]) async throws -> MergeRequestRead {
         do {
-            return try await allPages(of: batch, pageSize: limits.mergeRequestPageSize)
-        } catch let AdapterError.unexpected(message) where message == GraphQLClient.tooComplexMessage {
+            return try await allPages(of: batch, pageSize: limits.mergeRequestPageSize, reportsComplexity: true)
+        } catch is GraphQLClient.TooComplex {
             let pageSize = max(limits.mergeRequestPageSize / 2, 1)
             var all = MergeRequestRead(reduced: true)
             for single in try await concurrently(
@@ -85,7 +94,9 @@ extension GitLabAdapter {
 
     /// Every page of the merge requests of these projects. A project with a further page is asked again with
     /// its cursor; the others are left out of that request. Nothing is returned unless every page arrived.
-    private func allPages(of paths: [String], pageSize: Int) async throws -> MergeRequestRead {
+    private func allPages(
+        of paths: [String], pageSize: Int, reportsComplexity: Bool = false
+    ) async throws -> MergeRequestRead {
         var result = MergeRequestRead(projects: paths.map { ProjectRead(path: $0) })
         // The projects still to ask for, by their index in `paths`, with the cursor of their next page.
         var pending: [(index: Int, cursor: String?)] = paths.indices.map { ($0, nil) }
@@ -96,7 +107,8 @@ extension GitLabAdapter {
                 variables["after\(slot)"] = entry.cursor.map(GraphQLValue.string) ?? .null
             }
             let page = try await client.run(
-                Queries.mergeRequests(count: pending.count), variables: variables, as: MergeRequestsPayload.self)
+                Queries.mergeRequests(count: pending.count), variables: variables, as: MergeRequestsPayload.self,
+                reportsComplexity: reportsComplexity)
             result.partialErrors += page.partialErrors
             var next: [(index: Int, cursor: String?)] = []
             for (slot, entry) in pending.enumerated() {
@@ -109,6 +121,11 @@ extension GitLabAdapter {
                 }
             }
             pending = next
+        }
+        // A project that still claims a page after the bound is named, so that its list does not look complete.
+        for entry in pending {
+            result.partialErrors.append(
+                "\(paths[entry.index]) has more than \(Self.maxPages) pages of merge requests; the rest was not read.")
         }
         return result
     }

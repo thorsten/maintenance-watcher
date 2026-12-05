@@ -130,6 +130,10 @@ enum L10n: String, CaseIterable, Sendable {
     case errorRateLimited = "error.rateLimited"
     /// The hosting platform cannot be reached.
     case errorNetwork = "error.network"
+    /// The hosting platform sent an unexpected answer.
+    case errorUnexpected = "error.unexpected"
+    /// Unexpected answer from the hosting platform: %@
+    case errorUnexpectedDetail = "error.unexpected.detail"
     /// Maintenance Watcher
     case statusName = "status.name"
     /// %d to review
@@ -180,6 +184,8 @@ enum L10n: String, CaseIterable, Sendable {
     case settingsProblemUnreadable = "settings.problem.unreadable"
     /// settings.json was written by a newer version (schema %d). Changes are not saved.
     case settingsProblemNewer = "settings.problem.newer"
+    /// settings.json holds %d account entries the app cannot use: without an id, or a duplicate. They stay in the file.
+    case settingsEntriesIgnored = "settings.problem.entries_ignored"
     /// Platform
     case accountPlatform = "account.platform"
     /// GitHub

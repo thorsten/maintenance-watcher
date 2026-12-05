@@ -52,7 +52,6 @@ struct ClientTests {
         #expect(request.contentType == "application/json")
         #expect(request.query == "query Q { a }")
         #expect(request.variables["after"] as? String == "c1")
-        #expect(await client.requestCount == 1)
     }
 
     @Test("a request handles no cookies: accounts on one host share no session state")
@@ -210,6 +209,27 @@ struct ClientTests {
         #expect(
             await failure(try Fixture.answer("error-complexity"))
                 == .unexpected("GitLab refused the query as too complex."))
+    }
+
+    @Test("a caller that can ask for less gets the refusal as an error of its own, not as a message to compare")
+    func complexityForACallerThatAsks() async throws {
+        let client = makeClient(Stub([try Fixture.answer("error-complexity")]))
+
+        await #expect(throws: GraphQLClient.TooComplex.self) {
+            _ = try await client.run("query Q { a }", as: Probe.self, reportsComplexity: true)
+        }
+    }
+
+    @Test("a server message with the words of the fixed message is not taken for the refusal")
+    func complexityLookalike() async throws {
+        let body = #"{"errors":[{"message":"GitLab refused the query as too complex."}]}"#
+        let client = makeClient(Stub([.http(body: Data(body.utf8))]))
+
+        let error = await adapterError {
+            _ = try await client.run("query Q { a }", as: Probe.self, reportsComplexity: true)
+        }
+
+        #expect(error == .unexpected("GitLab refused the query as too complex."))
     }
 
     @Test("errors that come with data are returned, shortened the same way")

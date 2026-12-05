@@ -15,14 +15,13 @@ import MaintenanceCore
 ///
 /// UNCONFIRMED against a real organisation: the owner could not run the checks, so the shapes of the answers
 /// come from Microsoft's reference alone (see `docs/AZURE-DEVOPS-REQUESTS.md`, "Unconfirmed assumptions").
-public struct AzureDevOpsAdapter: PlatformAdapter, OwnerDiscovering, DiagnosticsReporting, RateLimitReporting {
+public struct AzureDevOpsAdapter: PlatformAdapter, OwnerDiscovering, RateLimitReporting {
     public let platform: Platform = .azureDevOps
     public static let host = RESTClient.host
     public let organization: String
     public let rules: ClassificationRules
     let limits: Limits
     let client: RESTClient
-    private let lastRefresh = LastRefresh()
 
     /// How much the adapter asks for at once.
     public struct Limits: Hashable, Sendable {
@@ -78,9 +77,17 @@ public struct AzureDevOpsAdapter: PlatformAdapter, OwnerDiscovering, Diagnostics
         Self.owners(of: try await readRepositories().known)
     }
 
-    public func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
+    /// The diagnostics contain no token and no pull request description. Azure DevOps has no security alerts to
+    /// read here and does not say what a token may do, so `securityAlertsReadable` and `tokenCanWrite` stay `nil`.
+    public func refresh(in scope: Scope) async throws -> RefreshResult {
+        // The requests are counted for this run alone: another refresh of this adapter may run at the same time.
+        var (result, requests) = try await RequestTally.counting { try await readAll(in: scope) }
+        result.diagnostics?.requestCount = requests
+        return result
+    }
+
+    private func readAll(in scope: Scope) async throws -> RefreshResult {
         var diagnostics = Diagnostics()
-        let startCount = await client.requestCount
 
         let viewer = try await identity().id
         let catalog = try await readRepositories()
@@ -106,16 +113,7 @@ public struct AzureDevOpsAdapter: PlatformAdapter, OwnerDiscovering, Diagnostics
         diagnostics.updatePullRequests = updates.count
         diagnostics.agentPullRequests = updates.count { $0.origin == .agent }
         diagnostics.agentStatusComments = updates.count { $0.agent?.result != nil }
-        diagnostics.requestCount = await client.requestCount - startCount
-        await lastRefresh.store(diagnostics)
-        return updates
-    }
-
-    /// What the last refresh found out, for the Diagnostics panel. Contains no token and no pull request
-    /// description. Azure DevOps has no security alerts to read here and does not say what a token may do, so
-    /// `securityAlertsReadable` and `tokenCanWrite` stay `nil`.
-    public func refreshDiagnostics() async -> RefreshDiagnostics? {
-        await lastRefresh.diagnostics
+        return RefreshResult(updates: updates, diagnostics: diagnostics)
     }
 
     /// The latest budget the service reported; `nil` until a rate limit header arrived.
@@ -124,12 +122,4 @@ public struct AzureDevOpsAdapter: PlatformAdapter, OwnerDiscovering, Diagnostics
     }
 
     public typealias Diagnostics = RefreshDiagnostics
-
-    private actor LastRefresh {
-        var diagnostics: Diagnostics?
-
-        func store(_ diagnostics: Diagnostics) {
-            self.diagnostics = diagnostics
-        }
-    }
 }

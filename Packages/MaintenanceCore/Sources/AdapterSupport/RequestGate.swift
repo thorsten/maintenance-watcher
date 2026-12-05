@@ -48,9 +48,21 @@ package actor RequestGate {
     }
 
     /// Remembers the block and returns the error to throw.
+    ///
+    /// The time comes from a header, so it is bounded here, for every client at once: no block lasts longer
+    /// than `longestBackoff`, and a time that is not finite or not ahead counts as absent and gives
+    /// `defaultBackoff`. A header must neither block the account for good nor hand on a time nothing can wait for.
     package func block(until resetAt: Date) -> AdapterError {
-        blockedUntil = resetAt
-        return .rateLimited(resetAt: resetAt)
+        let current = now()
+        let seconds = resetAt.timeIntervalSince(current)
+        let bounded: Date
+        if seconds.isFinite, seconds > 0 {
+            bounded = current.addingTimeInterval(min(seconds, RequestGate.longestBackoff))
+        } else {
+            bounded = current.addingTimeInterval(RequestGate.defaultBackoff)
+        }
+        blockedUntil = bounded
+        return .rateLimited(resetAt: bounded)
     }
 
     private func acquireSlot() async {

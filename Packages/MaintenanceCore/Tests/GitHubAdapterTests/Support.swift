@@ -71,14 +71,16 @@ func makeAdapter(
     limits: GitHubAdapter.Limits = GitHubAdapter.Limits(
         searchPageSize: 5, detailBatchSize: 25, maxConcurrentRequests: 1),
     tokenProvider: TokenProvider? = nil
-) -> GitHubAdapter {
+) -> Refreshing {
     let token = stub.token
-    return GitHubAdapter(
-        host: host,
-        tokenProvider: tokenProvider ?? { token },
-        session: stub.session,
-        limits: limits,
-        now: { clock.now }
+    return Refreshing(
+        GitHubAdapter(
+            host: host,
+            tokenProvider: tokenProvider ?? { token },
+            session: stub.session,
+            limits: limits,
+            now: { clock.now }
+        )
     )
 }
 
@@ -119,4 +121,29 @@ func adapterError(_ body: () async throws -> some Sendable) async -> AdapterErro
         Issue.record("Expected an AdapterError, got \(type(of: error))")
         return nil
     }
+}
+
+/// The adapter under test. It keeps the diagnostics of its last successful refresh for the assertions; the
+/// adapter itself keeps nothing between refreshes.
+actor Refreshing {
+    let adapter: GitHubAdapter
+    private var last: RefreshDiagnostics?
+
+    init(_ adapter: GitHubAdapter) {
+        self.adapter = adapter
+    }
+
+    func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
+        let result = try await adapter.refresh(in: scope)
+        last = result.diagnostics
+        return result.updates
+    }
+
+    /// `nil` until a refresh succeeded.
+    func lastDiagnostics() -> RefreshDiagnostics? { last }
+
+    func checkAuth() async throws -> AccountInfo { try await adapter.checkAuth() }
+    func discoverOwners() async throws -> [String] { try await adapter.discoverOwners() }
+    func rateLimitStatus() async -> RateLimitStatus? { await adapter.rateLimitStatus() }
+    func tokenScopes() async -> [String]? { await adapter.tokenScopes() }
 }

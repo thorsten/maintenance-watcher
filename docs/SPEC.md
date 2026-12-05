@@ -100,6 +100,8 @@ A pull request is a dependency update when at least one rule matches. Rules are 
 3. **Renovate:** author is `renovate[bot]` or a configured self-hosted Renovate account, or head branch starts with `renovate/`.
 4. **Unknown:** it carries the label `dependencies`.
 
+A head branch counts only when it is in the repository itself. Anyone can open a pull request from a fork and name its branch freely, so for such a pull request the branch parts of rules 1 to 3 do not apply; the author and the labels do (ADR 0027).
+
 ### Parsing rules
 
 - Package and versions come from structured data first: Dependabot's commit-message metadata block and Renovate's pull request body table. The title is the fallback.
@@ -129,9 +131,11 @@ Maintenance Watcher is a native Swift app for macOS. It keeps the split that [Sa
 public protocol PlatformAdapter: Sendable {
     var platform: Platform { get } // .gitHub, .gitLab, .azureDevOps
     func checkAuth() async throws -> AccountInfo
-    func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest]
+    func refresh(in scope: Scope) async throws -> RefreshResult // the list, and what the refresh found out
 }
 ```
+
+`listUpdatePullRequests(in:)` returns the list of a refresh alone. An adapter keeps nothing between two refreshes; what a refresh found out comes back with its list (ADR 0028). Each adapter also says how an account on its platform is set up (`AccountRules`: host, login, the form of a repository path, what the platform reports), so that the app holds no such knowledge.
 
 The protocol has no write methods. This is deliberate and must stay so (see Auth, security and privacy).
 
@@ -257,7 +261,7 @@ The app is read-only by design, and the design enforces it at three levels: the 
 
 Sources, tried in this order:
 
-1. **GitHub CLI:** the token from `gh auth token` for the account's host, with `--user <login>` when the account has a login. No token is stored by the app. This is the default when `gh` is installed and logged in.
+1. **GitHub CLI:** the token from `gh auth token` for the account's host, with `--user <login>` when the account has a login. No token is stored by the app; it keeps the one `gh` printed in memory for up to ten seconds, so that the requests of one refresh start `gh` once, and it ends a `gh` that does not answer within ten seconds (ADR 0027). This is the default when `gh` is installed and logged in.
 2. **Own token:** a fine-grained personal access token entered in Settings and stored in the system keychain, never in `settings.json`.
 
 Each account has its own credentials. An own token is stored per account and handed out only for the platform and host it was saved for, so it never reaches another host or another account. The details are in ADR 0021.
@@ -316,7 +320,7 @@ Changes are collected in a draft and applied together. "Save" (Return) checks th
 | General | Language (system, English, German), theme, launch at login, update check, log level |
 | Diagnostics | Run diagnostics, copy the report, the names switch, the report per account |
 
-Settings are stored as `settings.json` in the app's config directory. Unknown keys are preserved on write. The file carries `accounts`, a list; each entry has `id`, `platform`, `host`, `login`, `credential_source`, `gh_path` and its own `scope` (`excluded_owners`, `extra_repositories`, `include_forks`, `include_archived`). The ignore list, filters, notifications, agent rules and interval are global.
+Settings are stored as `settings.json` in the app's config directory. Unknown keys are preserved on write, also inside an account's entry; an entry of `accounts` the app cannot use (without an id, a duplicate) stays in the file and is reported in Diagnostics (ADR 0029). The file carries `accounts`, a list; each entry has `id`, `platform`, `host`, `login`, `credential_source`, `gh_path` and its own `scope` (`excluded_owners`, `extra_repositories`, `include_forks`, `include_archived`). The ignore list, filters, notifications, agent rules and interval are global.
 
 Both `settings.json` and the cache carry a `schema_version`. The app migrates older versions on start and keeps a backup of the previous file. A newer, unknown version is left untouched and reported, never overwritten. A corrupt cache is discarded and rebuilt; corrupt settings are reported and never silently reset.
 

@@ -269,14 +269,39 @@ func makeAdapter(
     organization: String = "contoso",
     limits: AzureDevOpsAdapter.Limits = AzureDevOpsAdapter.Limits(maxConcurrentRequests: 1),
     clock: TestClock = TestClock(recordingTime)
-) -> AzureDevOpsAdapter {
+) -> Refreshing {
     let token = stub.token
-    return AzureDevOpsAdapter(
-        organization: organization, tokenProvider: { token }, session: stub.session, limits: limits,
-        now: { clock.now })
+    return Refreshing(
+        AzureDevOpsAdapter(
+            organization: organization, tokenProvider: { token }, session: stub.session, limits: limits,
+            now: { clock.now }))
 }
 
 /// A repository named in the settings: `owner` is `<organisation>/<project>`.
 func extra(_ owner: String, _ name: String, host: String = AzureDevOpsAdapter.host) -> RepositoryRef {
     RepositoryRef(host: host, owner: owner, name: name, webURL: URL(fileURLWithPath: "/"))
+}
+
+/// The adapter under test. It keeps the diagnostics of its last successful refresh for the assertions; the
+/// adapter itself keeps nothing between refreshes.
+actor Refreshing {
+    let adapter: AzureDevOpsAdapter
+    private var last: RefreshDiagnostics?
+
+    init(_ adapter: AzureDevOpsAdapter) {
+        self.adapter = adapter
+    }
+
+    func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
+        let result = try await adapter.refresh(in: scope)
+        last = result.diagnostics
+        return result.updates
+    }
+
+    /// `nil` until a refresh succeeded.
+    func refreshDiagnostics() -> RefreshDiagnostics? { last }
+
+    func checkAuth() async throws -> AccountInfo { try await adapter.checkAuth() }
+    func discoverOwners() async throws -> [String] { try await adapter.discoverOwners() }
+    func rateLimitStatus() async -> RateLimitStatus? { await adapter.rateLimitStatus() }
 }

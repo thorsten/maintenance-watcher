@@ -262,6 +262,10 @@ actor SlowAdapter: PlatformAdapter {
         return AccountInfo(login: "octocat")
     }
 
+    func refresh(in scope: Scope) async throws -> RefreshResult {
+        RefreshResult(updates: try await listUpdatePullRequests(in: scope))
+    }
+
     func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
         try await Task.sleep(for: delay)
         return []
@@ -269,7 +273,7 @@ actor SlowAdapter: PlatformAdapter {
 }
 
 /// An adapter that explains itself like the GitLab adapter does: it reports details but no request budget.
-actor GitLabStubAdapter: PlatformAdapter, DiagnosticsReporting {
+actor GitLabStubAdapter: PlatformAdapter {
     nonisolated let platform: Platform = .gitLab
     private let list: [UpdatePullRequest]
     private let details: RefreshDiagnostics
@@ -281,6 +285,10 @@ actor GitLabStubAdapter: PlatformAdapter, DiagnosticsReporting {
     }
 
     func checkAuth() async throws -> AccountInfo { AccountInfo(login: "tester") }
+
+    func refresh(in scope: Scope) async throws -> RefreshResult {
+        RefreshResult(updates: try await listUpdatePullRequests(in: scope), diagnostics: await refreshDiagnostics())
+    }
 
     func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
         refreshed = true

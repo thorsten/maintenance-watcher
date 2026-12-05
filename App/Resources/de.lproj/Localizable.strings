@@ -52,6 +52,8 @@
 "account.failureNoList" = "%@: %@ – noch keine Liste";
 "error.rateLimited" = "Rate Limit erreicht. Die nächste Aktualisierung wartet auf den Reset.";
 "error.network" = "Die Hosting-Plattform ist nicht erreichbar.";
+"error.unexpected" = "Die Hosting-Plattform hat unerwartet geantwortet.";
+"error.unexpected.detail" = "Unerwartete Antwort der Hosting-Plattform: %@";
 "status.name" = "Maintenance Watcher";
 "status.toReview" = "%d zu prüfen";
 "status.attention" = "braucht Aufmerksamkeit";
@@ -77,6 +79,7 @@
 "settings.group.hidden" = "Ignoriert";
 "settings.problem.unreadable" = "settings.json ist nicht lesbar. Änderungen werden nicht gespeichert, bis die Datei repariert oder entfernt ist.";
 "settings.problem.newer" = "settings.json stammt von einer neueren Version (Schema %d). Änderungen werden nicht gespeichert.";
+"settings.problem.entries_ignored" = "settings.json enthält %d Kontoeinträge, die die App nicht verwenden kann: ohne ID oder doppelt. Sie bleiben in der Datei.";
 "account.host" = "Host";
 "account.source" = "Anmeldequelle";
 "account.source.automatic" = "GitHub CLI, dann eigener Token";

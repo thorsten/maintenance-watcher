@@ -16,14 +16,12 @@ extension AzureDevOpsAdapter {
     /// last list instead of showing a transient failure as a smaller one. A rejected token (401, 203, a
     /// redirect), a rate limit and a lost connection end the refresh as well.
     private static func isTolerable(_ error: any Error) -> Bool {
-        if error is RESTClient.ForbiddenError { return true }
-        if let error = error as? AdapterError { return RESTClient.isNotFound(error) }
-        return false
+        error is RESTClient.ForbiddenError || error is RESTClient.NotFoundError
     }
 
     /// The error a refresh reports when it has to end because of a tolerated failure.
     private static func reported(_ error: any Error) -> AdapterError {
-        (error as? AdapterError) ?? .auth
+        (error as? RESTClient.NotFoundError)?.reported ?? (error as? AdapterError) ?? .auth
     }
 
     /// A request whose 403 is tolerated by the caller.
@@ -108,7 +106,7 @@ extension AzureDevOpsAdapter {
             let endpoint = Endpoints.pullRequest(
                 project: known.projectName, repositoryID: known.repository.id, id: pull.pullRequestId)
             full = try await self.read(endpoint, as: PullRequest.self)
-        } catch let error as AdapterError where RESTClient.isNotFound(error) {
+        } catch is RESTClient.NotFoundError {
             read.vanished = true
             return read
         } catch  where Self.isTolerable(error) {

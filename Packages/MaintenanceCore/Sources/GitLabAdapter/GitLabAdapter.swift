@@ -1,3 +1,4 @@
+import AdapterSupport
 import Foundation
 import MaintenanceCore
 
@@ -11,13 +12,12 @@ import MaintenanceCore
 /// a member of, the open merge requests of those projects a few projects at a time, and the notes of
 /// agent-prepared merge requests (`docs/GITLAB-QUERIES.md`). GitLab reports no request budget in GraphQL,
 /// so the adapter does not conform to `RateLimitReporting`.
-public struct GitLabAdapter: PlatformAdapter, OwnerDiscovering, DiagnosticsReporting {
+public struct GitLabAdapter: PlatformAdapter, OwnerDiscovering {
     public let platform: Platform = .gitLab
     public let host: String
     public let rules: ClassificationRules
     let limits: Limits
     let client: GraphQLClient
-    private let lastRefresh = LastRefresh()
 
     /// How much the adapter asks for at once. The defaults keep every document below GitLab's complexity
     /// limit of 200; they were measured on gitlab.com (`docs/GITLAB-QUERIES.md`, "Complexity").
@@ -78,9 +78,17 @@ public struct GitLabAdapter: PlatformAdapter, OwnerDiscovering, DiagnosticsRepor
         return Self.owners(of: projects.map(\.fullPath), user: user.username)
     }
 
-    public func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
+    /// The diagnostics contain no token and no merge request description. GitLab has no security alerts to read
+    /// and does not say what a token may do, so `securityAlertsReadable` and `tokenCanWrite` stay `nil`.
+    public func refresh(in scope: Scope) async throws -> RefreshResult {
+        // The requests are counted for this run alone: another refresh of this adapter may run at the same time.
+        var (result, requests) = try await RequestTally.counting { try await readAll(in: scope) }
+        result.diagnostics?.requestCount = requests
+        return result
+    }
+
+    private func readAll(in scope: Scope) async throws -> RefreshResult {
         var diagnostics = Diagnostics()
-        let startCount = await client.requestCount
 
         let account = try await currentUser()
         let members = try await memberProjects()
@@ -112,16 +120,7 @@ public struct GitLabAdapter: PlatformAdapter, OwnerDiscovering, DiagnosticsRepor
         diagnostics.updatePullRequests = updates.count
         diagnostics.agentPullRequests = updates.count { $0.origin == .agent }
         diagnostics.agentStatusComments = updates.count { $0.agent?.result != nil }
-        diagnostics.requestCount = await client.requestCount - startCount
-        await lastRefresh.store(diagnostics)
-        return updates
-    }
-
-    /// What the last refresh found out, for the Diagnostics panel. Contains no token and no merge request
-    /// description. GitLab has no security alerts to read and does not say what a token may do, so
-    /// `securityAlertsReadable` and `tokenCanWrite` stay `nil`.
-    public func refreshDiagnostics() async -> RefreshDiagnostics? {
-        await lastRefresh.diagnostics
+        return RefreshResult(updates: updates, diagnostics: diagnostics)
     }
 
     public typealias Diagnostics = RefreshDiagnostics
@@ -223,7 +222,8 @@ public struct GitLabAdapter: PlatformAdapter, OwnerDiscovering, DiagnosticsRepor
                 diagnostics.fetchedPullRequests += 1
                 let origin = OriginClassifier.origin(
                     author: node.author?.username ?? "", headBranch: node.sourceBranch,
-                    labels: (node.labels?.nodes ?? []).compactMap { $0?.title }, title: node.title, rules: rules)
+                    labels: (node.labels?.nodes ?? []).compactMap { $0?.title }, title: node.title, rules: rules,
+                    isFromFork: Mapping.isFromFork(node))
                 guard !dropped, let origin else { continue }
                 guard let snapshot = Mapping.snapshot(from: node, project: project, host: host, viewer: viewer) else {
                     diagnostics.skippedPullRequests += 1
@@ -233,9 +233,7 @@ public struct GitLabAdapter: PlatformAdapter, OwnerDiscovering, DiagnosticsRepor
                 // A status note can fold merge requests away and raise a warning. Anyone can open a merge
                 // request from a fork under an agent's branch name, so only a branch in the project itself
                 // gets its notes read. Without the source project it counts as a fork.
-                if origin == .agent, let source = node.sourceProjectId, source == node.targetProjectId,
-                    Mapping.isValidPath(project.fullPath)
-                {
+                if origin == .agent, !Mapping.isFromFork(node), Mapping.isValidPath(project.fullPath) {
                     if agentIIDs[project.fullPath] == nil { agentPaths.append(project.fullPath) }
                     agentIIDs[project.fullPath, default: []].append(String(snapshot.number))
                 }
@@ -258,12 +256,4 @@ public struct GitLabAdapter: PlatformAdapter, OwnerDiscovering, DiagnosticsRepor
 
     /// GitLab pages by cursor; the bound also ends a loop on an answer that never stops.
     static let maxPages = 100
-
-    private actor LastRefresh {
-        var diagnostics: Diagnostics?
-
-        func store(_ diagnostics: Diagnostics) {
-            self.diagnostics = diagnostics
-        }
-    }
 }

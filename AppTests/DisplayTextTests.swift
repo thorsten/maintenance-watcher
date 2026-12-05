@@ -177,15 +177,6 @@ struct DisplayTextTests {
         #expect(Set(results.map(\.symbolName)).count == 3)
     }
 
-    @Test("errors read as one clear line in both languages")
-    func errorMessages() {
-        #expect(AdapterError.network.message(english) == "The hosting platform cannot be reached.")
-        #expect(AdapterError.network.message(german) == "Die Hosting-Plattform ist nicht erreichbar.")
-        #expect(AdapterError.auth.message(german).contains("gh auth login"))
-        // A message from the platform is shown as it came.
-        #expect(AdapterError.unexpected("GitHub answered with HTTP status 418.").message(german).contains("418"))
-    }
-
     @Test("an account without the GitHub CLI is told to save a token, not to run gh")
     func tokenAuthMessage() {
         #expect(

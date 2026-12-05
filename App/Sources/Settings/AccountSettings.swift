@@ -38,17 +38,14 @@ extension AppSettings {
             platforms.first { storedName(of: $0) == platform.lowercased() }.map(storedName(of:)) ?? platform
         }
 
-        /// The host of Azure DevOps; the organisation is the account's login.
-        static let azureDevOpsHost = "dev.azure.com"
-
-        /// The account with its platform and host as the settings hold them. An Azure DevOps account has its fixed
-        /// host and a trimmed organisation.
+        /// The account with its platform and host as the settings hold them. An account of a platform with one
+        /// host has that host, and an organisation is trimmed.
         var normalized: Self {
             var account = self
             account.platform = Self.normalizedPlatform(platform)
             account.host = Self.normalizedHost(host)
-            if account.knownPlatform == .azureDevOps {
-                account.host = Self.azureDevOpsHost
+            if let fixed = account.rules?.fixedHost { account.host = fixed }
+            if account.rules?.loginIsOrganization == true {
                 account.login = account.login.trimmingCharacters(in: .whitespaces)
             }
             return account
@@ -82,19 +79,22 @@ extension AppSettings.Account {
         Self.platforms.first { Self.storedName(of: $0) == platform.lowercased() }
     }
 
-    /// The organisation of an Azure DevOps account: its login. Nil for the other platforms.
-    var organization: String? { knownPlatform == .azureDevOps ? login : nil }
+    /// What the platform's adapter says about accounts on it; nil for a platform this version does not know.
+    var rules: AccountRules? { knownPlatform.map(AdapterFactory.rules(for:)) }
 
-    /// The first path segment of the links this account may open: the organisation. Nil for the other platforms,
-    /// whose links are checked by host only.
-    var linkPathPrefix: String? { organization }
+    /// The organisation of the account, on a platform whose login names one: the login. Nil otherwise.
+    var organization: String? { rules?.loginIsOrganization == true ? login : nil }
 
-    /// True when `gh` may supply the token: GitHub only. A GitLab or Azure DevOps account never starts a process.
-    var usesCLI: Bool { knownPlatform == .gitHub }
+    /// The first path segment of the links this account may open, when its platform has one (the organisation).
+    /// Nil for a platform whose links are checked by host only.
+    var linkPathPrefix: String? { rules?.linkPathPrefix(login: login) }
 
-    /// True when the platform reports linked security alerts, the request budget and the rights of the token:
-    /// GitHub. Without them Diagnostics explains how the platform is handled instead of calling them unavailable.
-    var reportsAlertsAndRights: Bool { knownPlatform == .gitHub }
+    /// True when `gh` may supply the token. An account of a platform without it never starts a process.
+    var usesCLI: Bool { rules?.tokenFromCLI ?? false }
+
+    /// True when the platform reports linked security alerts, the request budget and the rights of the token.
+    /// Without them Diagnostics explains how the platform is handled instead of calling them unavailable.
+    var reportsAlertsAndRights: Bool { rules?.reportsAlertsAndRights ?? false }
 
     /// `host`, with the login in brackets when it is set: "github.com (work)".
     var displayName: String {
@@ -114,68 +114,18 @@ extension AppSettings.Account {
     }
 
     /// The scope a refresh of this account uses. Entries that are not a repository path of the platform are left
-    /// out: `owner/name` on GitHub, two or more parts on GitLab, `project/repository` on Azure DevOps.
+    /// out; the platform's adapter says what such a path is. An account of a platform this version does not know
+    /// is never refreshed; its entries are read like GitHub's, as before.
     var adapterScope: Scope {
-        let host = self.host
-        let extras = scope.extraRepositories.compactMap { entry -> RepositoryRef? in
-            let parts: [String]
-            switch knownPlatform {
-            case .azureDevOps:
-                return azureDevOpsRepository(entry)
-            case .gitLab:
-                guard let path = Self.gitLabParts(of: entry) else { return nil }
-                parts = [path.dropLast().joined(separator: "/"), path[path.count - 1]]
-            default:
-                parts = entry.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
-                guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else { return nil }
-            }
-            guard let url = URL(string: "https://\(host)/\(parts[0])/\(parts[1])") else { return nil }
-            return RepositoryRef(host: host, owner: parts[0], name: parts[1], webURL: url)
-        }
+        let rules = rules ?? AdapterFactory.rules(for: .gitHub)
         return Scope(
             excludedOwners: scope.excludedOwners,
-            extraRepositories: extras,
+            extraRepositories: scope.extraRepositories.compactMap {
+                rules.extraRepository($0, host: host, login: login)
+            },
             includeForks: scope.includeForks,
             includeArchived: scope.includeArchived
         )
-    }
-
-    /// An extra repository of an Azure DevOps account, entered as `project/repository` and split at the first slash.
-    /// Both parts must be non-empty, not `.` or `..`, and free of control characters; the address percent-encodes
-    /// every part.
-    private func azureDevOpsRepository(_ entry: String) -> RepositoryRef? {
-        let parts = entry.split(separator: "/", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
-        guard let organization, parts.count == 2, parts.allSatisfy({ !$0.isEmpty && $0 != "." && $0 != ".." }),
-            !entry.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) })
-        else { return nil }
-        var components = URLComponents()
-        components.scheme = "https"
-        components.host = host
-        components.percentEncodedPath = [organization, parts[0], "_git", parts[1]]
-            .map { "/" + Self.encodedSegment($0) }.joined()
-        guard let url = components.url else { return nil }
-        return RepositoryRef(host: host, owner: "\(organization)/\(parts[0])", name: parts[1], webURL: url)
-    }
-
-    private static func encodedSegment(_ segment: String) -> String {
-        segment.addingPercentEncoding(
-            withAllowedCharacters: CharacterSet(
-                charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")) ?? segment
-    }
-
-    /// The parts of a GitLab project path, or nil when it is not a valid path of two or more parts: ASCII letters,
-    /// digits, `-`, `_` and `.`, joined by `/`, no empty part, no part `.` or `..`, at most 255 characters. The
-    /// adapter checks the same rule again.
-    static func gitLabParts(of path: String) -> [String]? {
-        guard path.count <= 255 else { return nil }
-        let parts = path.split(separator: "/", omittingEmptySubsequences: false).map(String.init)
-        let valid =
-            parts.count >= 2
-            && parts.allSatisfy { part in
-                !part.isEmpty && part != "." && part != ".."
-                    && part.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-_.".contains($0)) }
-            }
-        return valid ? parts : nil
     }
 }
 
@@ -201,7 +151,7 @@ extension AppSettings.Account {
         self.init(id: id, connection: container)
         platform = Self.normalizedPlatform(container.value(.platform, or: platform))
         login = container.value(.login, or: login).trimmingCharacters(in: .whitespaces)
-        if knownPlatform == .azureDevOps { host = Self.azureDevOpsHost }
+        if let fixed = rules?.fixedHost { host = fixed }
         scope = container.value(.scope, or: scope)
     }
 

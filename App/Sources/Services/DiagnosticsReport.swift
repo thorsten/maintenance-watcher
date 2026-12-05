@@ -26,6 +26,8 @@ struct DiagnosticsReport: Equatable {
         /// The display name, or "Account 2" without names.
         var title: String
         var checks: [DiagnosticCheck]
+        /// Whether the account's token can write, as the refresh of this run reported it; nil when it did not say.
+        var tokenCanWrite: Bool?
     }
 
     var accounts: [AccountBlock]
@@ -54,6 +56,8 @@ struct DiagnosticsReport: Equatable {
 /// The checks that do not belong to an account.
 struct GeneralChecks: Sendable {
     var settingsProblem: SettingsStore.Problem?
+    /// How many entries of the account list in the settings file were left out when it was read.
+    var ignoredAccountEntries = 0
     /// Whether the automatic update check is on; `nil` when this build has no updater.
     var updates: Bool?
     var strings: Strings
@@ -75,6 +79,9 @@ struct GeneralChecks: Sendable {
     private func settingsCheck() -> DiagnosticCheck {
         let title = strings(.diagSettingsFile)
         switch settingsProblem {
+        case nil where ignoredAccountEntries > 0:
+            return DiagnosticCheck(
+                title: title, result: .fail, detail: strings(.settingsEntriesIgnored, ignoredAccountEntries))
         case nil: return DiagnosticCheck(title: title, result: .pass, detail: strings(.diagSettingsFileOk))
         case .unreadable:
             return DiagnosticCheck(title: title, result: .fail, detail: strings(.settingsProblemUnreadable))

@@ -32,12 +32,14 @@ final class Stub: @unchecked Sendable {
         case failure(URLError.Code)
         /// The answer is only given to a request of this kind.
         case to(Kind, Answer)
+        /// The server redirects the request to `location`.
+        case redirect(status: Int = 302, location: String)
 
         /// The kind of query this answer belongs to, read from the data it carries.
         var kind: Kind? {
             switch self {
             case .to(let kind, _): return kind
-            case .failure: return nil
+            case .failure, .redirect: return nil
             case .http(_, _, let body):
                 let root = (try? JSONSerialization.jsonObject(with: body)) as? [String: Any]
                 guard let data = root?["data"] as? [String: Any] else { return nil }
@@ -183,6 +185,23 @@ final class StubURLProtocol: URLProtocol {
         // The request counts as in flight until its answer is on the way.
         stub.finished()
         switch answer {
+        case .redirect(let status, let location):
+            guard let target = URL(string: location),
+                let response = HTTPURLResponse(
+                    url: url, statusCode: status, httpVersion: "HTTP/1.1", headerFields: ["Location": location])
+            else { return }
+            // Like a real server: the follow-up request carries the headers of the original one.
+            var followUp = URLRequest(url: target)
+            followUp.httpMethod = request.httpMethod
+            followUp.allHTTPHeaderFields = request.allHTTPHeaderFields
+            // swift-corelibs-foundation stops with a fatal error when a protocol reports a redirect, so on
+            // Linux the 302 is only delivered; the delegate itself is covered in AdapterSupportTests.
+            #if !canImport(FoundationNetworking)
+                client?.urlProtocol(self, wasRedirectedTo: followUp, redirectResponse: response)
+            #endif
+            // When the client declines the redirect, the 302 answer itself is the result.
+            client?.urlProtocol(self, didReceive: response, cacheStoragePolicy: .notAllowed)
+            client?.urlProtocolDidFinishLoading(self)
         case .to:
             client?.urlProtocol(self, didFailWithError: URLError(.unknown))
         case .failure(let code):

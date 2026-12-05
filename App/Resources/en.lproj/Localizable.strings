@@ -52,6 +52,8 @@
 "account.failureNoList" = "%@: %@ – no list yet";
 "error.rateLimited" = "Rate limit reached. The next refresh waits for the reset.";
 "error.network" = "The hosting platform cannot be reached.";
+"error.unexpected" = "The hosting platform sent an unexpected answer.";
+"error.unexpected.detail" = "Unexpected answer from the hosting platform: %@";
 "status.name" = "Maintenance Watcher";
 "status.toReview" = "%d to review";
 "status.attention" = "needs attention";
@@ -77,6 +79,7 @@
 "settings.group.hidden" = "Ignored";
 "settings.problem.unreadable" = "settings.json cannot be read. Changes are not saved until the file is fixed or removed.";
 "settings.problem.newer" = "settings.json was written by a newer version (schema %d). Changes are not saved.";
+"settings.problem.entries_ignored" = "settings.json holds %d account entries the app cannot use: without an id, or a duplicate. They stay in the file.";
 "account.host" = "Host";
 "account.source" = "Credential source";
 "account.source.automatic" = "GitHub CLI, then own token";

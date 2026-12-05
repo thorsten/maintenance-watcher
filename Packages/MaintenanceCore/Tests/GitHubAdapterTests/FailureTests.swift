@@ -41,6 +41,8 @@ struct FailureTests {
         #expect(await refreshError(Stub([.http(status: 403, body: body)])) == .auth)
     }
 
+    // MARK: Redirects and cookies
+
     // MARK: Rate limits
 
     @Test("a GraphQL rate-limit answer backs off until the reset time, without sending anything")

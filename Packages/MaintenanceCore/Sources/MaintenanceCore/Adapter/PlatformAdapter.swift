@@ -7,7 +7,28 @@ import Foundation
 public protocol PlatformAdapter: Sendable {
     var platform: Platform { get }
     func checkAuth() async throws -> AccountInfo
-    func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest]
+    /// One refresh: the open dependency updates of the scope, and what the adapter found out while reading them.
+    /// Both come from the same run, so two refreshes at the same time never see each other's findings.
+    func refresh(in scope: Scope) async throws -> RefreshResult
+}
+
+extension PlatformAdapter {
+    /// The list of a refresh, for a caller that does not need its diagnostics.
+    public func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
+        try await refresh(in: scope).updates
+    }
+}
+
+/// What one refresh returns.
+public struct RefreshResult: Hashable, Sendable {
+    public var updates: [UpdatePullRequest]
+    /// `nil` when the adapter has nothing to explain.
+    public var diagnostics: RefreshDiagnostics?
+
+    public init(updates: [UpdatePullRequest], diagnostics: RefreshDiagnostics? = nil) {
+        self.updates = updates
+        self.diagnostics = diagnostics
+    }
 }
 
 /// The account that the adapter is authenticated as.
@@ -118,10 +139,4 @@ public struct RefreshDiagnostics: Hashable, Sendable {
     public var tokenCanWrite: Bool?
 
     public init() {}
-}
-
-/// Adapters that can explain their last refresh.
-public protocol DiagnosticsReporting: Sendable {
-    /// `nil` until the first successful refresh.
-    func refreshDiagnostics() async -> RefreshDiagnostics?
 }

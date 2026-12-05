@@ -9,25 +9,31 @@ public enum OriginClassifier {
             headBranch: snapshot.headBranch,
             labels: snapshot.labels,
             title: snapshot.title,
-            rules: rules
+            rules: rules,
+            isFromFork: snapshot.isFromFork
         )
     }
 
-    /// The same decision from the four fields it depends on. An adapter can use it to decide early which
-    /// pull requests are worth fetching in full.
+    /// The same decision from the fields it depends on. An adapter can use it to decide early which
+    /// pull requests are worth fetching in full. `isFromFork` says that the head branch is not in the
+    /// repository itself; the branch rules do not apply then.
     public static func origin(
         author: String,
         headBranch: String,
         labels: [String],
         title: String,
-        rules: ClassificationRules = .default
+        rules: ClassificationRules = .default,
+        isFromFork: Bool = false
     ) -> Origin? {
-        if contains(labels, rules.agentLabel) || hasPrefix(headBranch, rules.agentBranchPrefix) { return .agent }
-        if isBot(author, named: "dependabot") || hasPrefix(headBranch, "dependabot/") { return .dependabot }
+        // Anyone can open a pull request from a fork and name its branch freely, so only a branch in the
+        // repository itself can set an origin. The author and the labels count for every pull request.
+        let ownBranch = isFromFork ? "" : headBranch
+        if contains(labels, rules.agentLabel) || hasPrefix(ownBranch, rules.agentBranchPrefix) { return .agent }
+        if isBot(author, named: "dependabot") || hasPrefix(ownBranch, "dependabot/") { return .dependabot }
         let isRenovate =
             isBot(author, named: "renovate")
             || rules.renovateAccounts.contains { !$0.isEmpty && $0.lowercased() == author.lowercased() }
-            || hasPrefix(headBranch, "renovate/")
+            || hasPrefix(ownBranch, "renovate/")
         if isRenovate {
             // Renovate's onboarding pull request adds its configuration. It updates no dependency (ADR 0012).
             // Its defaults: branch `renovate/configure`, title "Configure Renovate".

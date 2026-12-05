@@ -127,6 +127,8 @@ struct PullRequestNode: Decodable, Sendable {
     var updatedAt: Date
     var author: Owner?
     var headRefName: String
+    /// Whether the head branch is in a fork. Without the answer it counts as one.
+    var isCrossRepository: Bool?
     var labels: Nodes<Label>?
     var reviewDecision: String?
     var viewerLatestReview: State?

@@ -1,4 +1,3 @@
-import AzureDevOpsAdapter
 import Foundation
 import MaintenanceCore
 
@@ -134,24 +133,17 @@ extension AppController {
     /// Why `account` cannot be saved among `accounts`; nil when it can. An account is not its own duplicate.
     private func refusal(of edited: AppSettings.Account, among accounts: [AppSettings.Account]) -> AccountChange? {
         let account = edited.normalized
-        guard GitHubCLI.isValidHost(account.host) else { return .invalidHost }
+        guard HostName.isValid(account.host) else { return .invalidHost }
+        // The platform's adapter says what a login is. An organisation is required; another login may be left out.
+        // An account of a platform this version does not know is checked like a GitHub account, as before.
+        let rules = account.rules ?? AdapterFactory.rules(for: .gitHub)
         if let organization = account.organization {
-            guard AzureDevOpsAdapter.isValidOrganization(organization) else { return .invalidOrganization }
+            guard rules.isValidLogin(organization) else { return .invalidOrganization }
         } else {
-            guard account.login.isEmpty || Self.isValidLogin(account.login, of: account) else { return .invalidLogin }
+            guard account.login.isEmpty || rules.isValidLogin(account.login) else { return .invalidLogin }
         }
         var others = AppSettings()
         others.accounts = accounts.filter { $0.id != account.id }
         return others.canAdd(account) ? nil : .duplicate
-    }
-
-    /// A GitHub login becomes an argument of `gh` and is checked as such. A GitLab login is only a label that
-    /// tells accounts on one host apart; it may also contain a dot.
-    private static func isValidLogin(_ login: String, of account: AppSettings.Account) -> Bool {
-        guard account.knownPlatform == .gitLab else { return GitHubCLI.isValidLogin(login) }
-        guard let first = login.first, login.count <= 100, first.isASCII, first.isLetter || first.isNumber else {
-            return false
-        }
-        return login.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || "-_.".contains($0)) }
     }
 }

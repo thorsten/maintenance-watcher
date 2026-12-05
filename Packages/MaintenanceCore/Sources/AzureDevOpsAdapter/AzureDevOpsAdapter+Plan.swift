@@ -154,7 +154,8 @@ extension AzureDevOpsAdapter {
                 guard plan.keep.contains(id),
                     let origin = OriginClassifier.origin(
                         author: pull.createdBy?.displayName ?? "", headBranch: Mapping.headBranch(pull.sourceRefName),
-                        labels: (pull.labels ?? []).map(\.name), title: pull.title, rules: rules)
+                        labels: (pull.labels ?? []).map(\.name), title: pull.title, rules: rules,
+                        isFromFork: Mapping.isFromFork(pull))
                 else { continue }
                 found.append(Candidate(pull: pull, known: known, origin: origin))
             }

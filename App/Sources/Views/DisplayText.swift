@@ -264,8 +264,19 @@ extension AdapterError {
         case .auth: strings(usesCLI ? .errorAuth : .errorAuthToken)
         case .rateLimited: strings(.errorRateLimited)
         case .network: strings(.errorNetwork)
-        case .unexpected(let detail): detail
+        case .unexpected(let detail): AdapterError.unexpectedMessage(detail, strings)
         }
+    }
+}
+
+extension AdapterError {
+    /// What the adapter or the platform said, as plain text inside a sentence of the app's language; the sentence
+    /// alone when nothing was said.
+    fileprivate static func unexpectedMessage(_ detail: String, _ strings: Strings) -> String {
+        if detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return strings(.errorUnexpected)
+        }
+        return strings(.errorUnexpectedDetail, detail)
     }
 }
 

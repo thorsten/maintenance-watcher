@@ -86,7 +86,7 @@ struct FileLoggerTests {
             .refreshFinished(updates: 1, counter: 1, seconds: 1), .refreshFailed(account: 1, .auth),
             .rateLimitLow(account: 1, remaining: 10),
             .notificationsPosted(2), .settingsProblem(.unreadable), .settingsProblem(.newerVersion(4)), .settingsSaved,
-            .diagnosticsRun,
+            .diagnosticsRun, .settingsEntriesIgnored(2),
         ]
 
         #expect(events.allSatisfy { !$0.message.isEmpty && !$0.message.contains("\n") })

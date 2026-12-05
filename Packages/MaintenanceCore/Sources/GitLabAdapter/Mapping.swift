@@ -31,6 +31,7 @@ enum Mapping {
             // A deleted account has no author.
             author: node.author?.username ?? "",
             headBranch: node.sourceBranch,
+            isFromFork: isFromFork(node),
             labels: (node.labels?.nodes ?? []).compactMap { $0?.title },
             createdAt: node.createdAt,
             updatedAt: node.updatedAt,
@@ -47,6 +48,12 @@ enum Mapping {
             commitMessages: [],
             hasLinkedSecurityAlert: false
         )
+    }
+
+    /// True unless the source branch is in the project itself. Without the source project it counts as a fork.
+    static func isFromFork(_ node: MergeRequestNode) -> Bool {
+        guard let source = node.sourceProjectId else { return true }
+        return source != node.targetProjectId
     }
 
     /// The link, when it is an `https` address on the configured host.

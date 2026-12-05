@@ -21,7 +21,6 @@ actor GraphQLClient {
     private let decoder: JSONDecoder
 
     private(set) var rateLimit: RateLimitStatus?
-    private(set) var requestCount = 0
     private(set) var tokenScopes: [String]?
 
     /// Bounds the requests in flight and remembers a rate-limit block. Every part of a refresh sends through
@@ -46,8 +45,7 @@ actor GraphQLClient {
 
     /// `github.com` is served from `api.github.com`; GitHub Enterprise Server from `<host>/api/graphql`.
     static func endpoint(forHost host: String) -> URL? {
-        let allowed = host.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "." || $0 == "-") }
-        guard !host.isEmpty, allowed else { return nil }
+        guard HostName.isValid(host) else { return nil }
         let address =
             host.lowercased() == "github.com" ? "https://api.github.com/graphql" : "https://\(host)/api/graphql"
         return URL(string: address)
@@ -68,7 +66,7 @@ actor GraphQLClient {
         }
     }
 
-    private func makeRequest(query: String, variables: [String: GraphQLValue]) async throws -> URLRequest {
+    func makeRequest(query: String, variables: [String: GraphQLValue]) async throws -> URLRequest {
         guard let endpoint else { throw AdapterError.unexpected("The configured host is not a valid host name.") }
         let token: String
         do {
@@ -81,6 +79,8 @@ actor GraphQLClient {
         var request = URLRequest(url: endpoint)
         request.httpMethod = "POST"
         request.timeoutInterval = 30
+        // All accounts share one session; a cookie one host sets must not reach another account's request.
+        request.httpShouldHandleCookies = false
         request.setValue("bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
@@ -97,8 +97,8 @@ actor GraphQLClient {
         let data: Data
         let response: URLResponse
         do {
-            requestCount += 1
-            (data, response) = try await session.data(for: request)
+            RequestTally.note()
+            (data, response) = try await session.data(for: request, delegate: RedirectRefusal())
         } catch {
             // The underlying error can carry request details; it is not passed on.
             throw AdapterError.network

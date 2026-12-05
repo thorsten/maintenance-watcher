@@ -26,7 +26,18 @@ struct DiagnosticsRunner: Sendable {
     private var cli: GitHubCLI { resolver.cli }
     private var isAzureDevOps: Bool { resolver.account.knownPlatform == .azureDevOps }
 
+    /// What the checks of one account found.
+    struct Outcome: Sendable {
+        var checks: [DiagnosticCheck]
+        /// Whether the token can write, as the refresh of this run reported it; nil when it did not say.
+        var tokenCanWrite: Bool?
+    }
+
     func run() async -> [DiagnosticCheck] {
+        await examine().checks
+    }
+
+    func examine() async -> Outcome {
         var checks: [DiagnosticCheck] = []
         // Only an account that may use `gh` has a check for it; the others have no such line.
         if resolver.account.usesCLI { checks.append(await cliCheck()) }
@@ -46,39 +57,44 @@ struct DiagnosticsRunner: Sendable {
         checks.append(tokenCheck(origin: origin, account: account, error: authError))
         checks.append(hostCheck(origin: origin, account: account, error: authError))
 
+        // The list and what the refresh found out come from this run's own refresh, never from another one.
         var updates: [UpdatePullRequest]?
+        var details: RefreshDiagnostics?
         var refreshError: AdapterError?
         if account != nil {
             do {
-                updates = try await adapter.listUpdatePullRequests(in: scope)
+                let result = try await adapter.refresh(in: scope)
+                updates = result.updates
+                details = result.diagnostics
             } catch let error as AdapterError {
                 refreshError = error
             } catch {
                 refreshError = .unexpected("")
             }
         }
-        let details = await (adapter as? any DiagnosticsReporting)?.refreshDiagnostics()
-        checks += refreshChecks(updates: updates, details: updates == nil ? nil : details)
+        checks += refreshChecks(updates: updates, details: details)
         checks.append(await rateLimitCheck())
-        checks += permissionChecks(details: updates == nil ? nil : details)
+        checks += permissionChecks(details: details)
         checks.append(lastErrorCheck(refreshError ?? authError ?? lastError))
-        return checks
+        return Outcome(checks: checks, tokenCanWrite: details?.tokenCanWrite)
     }
 
     /// The checks of every account at the same time; the blocks keep the order of `runners`.
     static func report(runners: [DiagnosticsRunner], general: GeneralChecks) async -> DiagnosticsReport {
-        let results = await withTaskGroup(of: (Int, [DiagnosticCheck]).self) { group in
+        let results = await withTaskGroup(of: (Int, Outcome).self) { group in
             for (index, runner) in runners.enumerated() {
-                group.addTask { (index, await runner.run()) }
+                group.addTask { (index, await runner.examine()) }
             }
-            var results = [[DiagnosticCheck]](repeating: [], count: runners.count)
-            for await (index, checks) in group {
-                results[index] = checks
+            var results = [Outcome](repeating: Outcome(checks: []), count: runners.count)
+            for await (index, outcome) in group {
+                results[index] = outcome
             }
             return results
         }
-        let blocks = zip(runners, results).map { runner, checks in
-            DiagnosticsReport.AccountBlock(id: runner.resolver.account.id, title: runner.title, checks: checks)
+        let blocks = zip(runners, results).map { runner, outcome in
+            DiagnosticsReport.AccountBlock(
+                id: runner.resolver.account.id, title: runner.title, checks: outcome.checks,
+                tokenCanWrite: outcome.tokenCanWrite)
         }
         return DiagnosticsReport(accounts: blocks, general: general.checks())
     }
@@ -207,7 +223,9 @@ struct DiagnosticsRunner: Sendable {
 
     /// What is left of the budget and the whole minutes (rounded up, never below 0) until the platform resets it.
     private func budgetText(_ status: RateLimitStatus) -> String {
-        let minutes = max(0, Int((status.resetAt.timeIntervalSince(now()) / 60).rounded(.up)))
+        // A time a platform sent: bounded before the conversion, which traps on a value no Int holds.
+        let left = (status.resetAt.timeIntervalSince(now()) / 60).rounded(.up)
+        let minutes = left.isFinite ? Int(min(max(left, 0), 525_600)) : 0
         return strings(.diagRateLimitCountReset, status.remaining, status.limit, minutes)
     }
 

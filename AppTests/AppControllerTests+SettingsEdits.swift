@@ -10,6 +10,10 @@ private struct OwnersAdapter: PlatformAdapter, OwnerDiscovering {
     let owners: [String]
 
     func checkAuth() async throws -> AccountInfo { AccountInfo(login: "octocat") }
+    func refresh(in scope: Scope) async throws -> RefreshResult {
+        RefreshResult(updates: try await listUpdatePullRequests(in: scope))
+    }
+
     func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] { [] }
     func discoverOwners() async throws -> [String] { owners }
 }

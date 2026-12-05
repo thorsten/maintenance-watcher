@@ -27,12 +27,14 @@ enum LogEvent: Equatable {
     case rateLimitLow(account: Int, remaining: Int)
     case notificationsPosted(Int)
     case settingsProblem(SettingsStore.Problem)
+    /// Entries of the account list that were left out when the file was read. Only their number.
+    case settingsEntriesIgnored(Int)
     case settingsSaved
     case diagnosticsRun
 
     var level: LogLevel {
         switch self {
-        case .refreshFailed, .settingsProblem: .error
+        case .refreshFailed, .settingsProblem, .settingsEntriesIgnored: .error
         case .started, .refreshFinished, .rateLimitLow, .notificationsPosted, .settingsSaved, .diagnosticsRun: .info
         case .refreshStarted: .debug
         }
@@ -50,6 +52,7 @@ enum LogEvent: Equatable {
         case .notificationsPosted(let count): "notifications posted count=\(count)"
         case .settingsProblem(.unreadable): "settings file unreadable; not written"
         case .settingsProblem(.newerVersion(let version)): "settings file from newer version=\(version); not written"
+        case .settingsEntriesIgnored(let count): "settings file has account entries left out count=\(count)"
         case .settingsSaved: "settings saved"
         case .diagnosticsRun: "diagnostics run"
         }

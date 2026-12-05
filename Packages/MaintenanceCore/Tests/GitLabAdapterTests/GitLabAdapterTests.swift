@@ -218,6 +218,19 @@ struct GitLabAdapterTests {
         #expect(theirs.map(\.review) == [ReviewState.none, ReviewState.none, .reviewRequired, ReviewState.none])
     }
 
+    @Test("two refreshes of one adapter at the same time each return their own diagnostics")
+    func diagnosticsOfConcurrentRefreshes() async throws {
+        let adapter = makeAdapter(instance().stub()).adapter
+
+        async let first = adapter.refresh(in: .default)
+        async let second = adapter.refresh(in: .default)
+        let results = try await [first, second]
+
+        // Each run counts its own seven requests, not the fourteen both sent.
+        #expect(results.map { $0.diagnostics?.requestCount } == [7, 7])
+        #expect(results[0] == results[1])
+    }
+
     @Test("Diagnostics describe the last refresh, and nothing before the first")
     func diagnostics() async throws {
         let gitlab = instance()

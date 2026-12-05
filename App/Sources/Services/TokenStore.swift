@@ -172,19 +172,24 @@ struct KeychainTokenStore: TokenStoring {
         add(token, for: key, retiring: { TokenLayout.isRemoved($0, deleting: key.account) })
     }
 
-    /// Adds the token under the key's entry, then removes the other entries `retiring` names. They stay when
-    /// the token could not be stored, so a token that is taken over from another entry is never lost.
+    /// Stores the token under the key's entry, then removes the other entries `retiring` names. They stay when
+    /// the token could not be stored, so a token that is taken over from another entry is never lost; a token
+    /// already stored under the key stays as it was then.
     @discardableResult
     private func add(_ token: String, for key: TokenKey, retiring: (String) -> Bool) -> Bool {
         let trimmed = token.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty, let data = trimmed.data(using: .utf8) else { return false }
         let target = TokenLayout.attribute(for: key)
-        // An entry of the same name has to go first; the keychain refuses a duplicate.
-        _ = remove { $0 == target }
-        var attributes = query(target)
-        attributes[kSecValueData as String] = data
-        attributes[kSecAttrLabel as String] = "Maintenance Watcher token (\(key.host.lowercased()))"
-        guard SecItemAdd(attributes as CFDictionary, nil) == errSecSuccess else { return false }
+        let label = "Maintenance Watcher token (\(key.host.lowercased()))"
+        // An entry of the same name is changed in place. Deleting it first would lose the token when the
+        // keychain then refuses the new one.
+        let changes: [String: Any] = [kSecValueData as String: data, kSecAttrLabel as String: label]
+        var status = SecItemUpdate(query(target) as CFDictionary, changes as CFDictionary)
+        if status == errSecItemNotFound {
+            let attributes = query(target).merging(changes) { _, new in new }
+            status = SecItemAdd(attributes as CFDictionary, nil)
+        }
+        guard status == errSecSuccess else { return false }
         _ = remove { $0 != target && retiring($0) }
         return true
     }
@@ -221,5 +226,46 @@ struct CredentialResolver: Sendable {
 
     func token() async throws -> String {
         try await resolve().token
+    }
+}
+
+/// Keeps a looked-up token for the length of a refresh, in memory only, so that the requests of one refresh
+/// do not each start `gh` (ADR 0027). The adapter still asks for the token with every request and stores none.
+///
+/// Requests at the same time share one lookup. A failed lookup is not kept, and neither is a token the lookup
+/// says must not be kept: one from the keychain is cheap to read and may have just been replaced in Settings.
+actor TokenMemo {
+    typealias Lookup = @Sendable () async throws -> (token: String, mayKeep: Bool)
+
+    /// Longer than a usual refresh takes, short enough that the next scheduled one looks the token up again.
+    static let defaultLifetime: TimeInterval = 10
+
+    private let lifetime: TimeInterval
+    private let now: @Sendable () -> Date
+    private let lookup: Lookup
+    private var kept: (token: String, until: Date)?
+    private var running: Task<(token: String, mayKeep: Bool), any Error>?
+
+    init(
+        lifetime: TimeInterval = TokenMemo.defaultLifetime, now: @escaping @Sendable () -> Date = Date.init,
+        lookup: @escaping Lookup
+    ) {
+        self.lifetime = lifetime
+        self.now = now
+        self.lookup = lookup
+    }
+
+    func token() async throws -> String {
+        if let kept, kept.until > now() { return kept.token }
+        kept = nil
+        if let running { return try await running.value.token }
+        let task = Task { [lookup] in try await lookup() }
+        running = task
+        defer { running = nil }
+        let found = try await task.value
+        if found.mayKeep {
+            kept = (found.token, now().addingTimeInterval(lifetime))
+        }
+        return found.token
     }
 }

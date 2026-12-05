@@ -32,3 +32,6 @@ Each record has: Status, Context, Decision, Consequences.
 | [0024](0024-azure-devops-adapter.md) | Azure DevOps adapter: own target, REST with GET only, CI from policy evaluations, unconfirmed assumptions (M7, delivery 3) |
 | [0025](0025-adapter-support.md) | Shared support code for the adapters: target `AdapterSupport`, what moved and what stayed |
 | [0026](0026-request-cost-criterion.md) | The acceptance criterion on request cost: no request per repository, what a refresh on GitHub costs |
+| [0027](0027-hostile-input-and-a-stalled-gh.md) | Input the app does not trust: a branch from a fork sets no origin, bounded rate limit waits, no redirects or cookies on GitHub, `gh` with a timeout and one lookup per refresh |
+| [0028](0028-refresh-result-and-account-rules.md) | `refresh(in:)` returns list and diagnostics together, requests counted per refresh, `AccountRules` from each adapter, typed internal failures |
+| [0029](0029-nothing-is-lost-or-cut-off-silently.md) | The account list is merged entry by entry, a cut-off list says so, unexpected errors as a sentence in both languages, a token changed in place |

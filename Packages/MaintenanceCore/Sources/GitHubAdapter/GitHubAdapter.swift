@@ -10,7 +10,7 @@ import MaintenanceCore
 ///
 /// It reads with GraphQL queries only and has no write path. A refresh takes two steps: a light search
 /// per owner finds the dependency updates, then their details are fetched by id (ADR 0013).
-public struct GitHubAdapter: PlatformAdapter, RateLimitReporting, OwnerDiscovering, DiagnosticsReporting {
+public struct GitHubAdapter: PlatformAdapter, RateLimitReporting, OwnerDiscovering {
     public static let defaultHost = "github.com"
 
     public let platform: Platform = .gitHub
@@ -18,7 +18,6 @@ public struct GitHubAdapter: PlatformAdapter, RateLimitReporting, OwnerDiscoveri
     public let rules: ClassificationRules
     let limits: Limits
     let client: GraphQLClient
-    private let notes: Notes
 
     /// How much the adapter asks for at once. The defaults come from measurements (ADR 0013).
     public struct Limits: Hashable, Sendable {
@@ -55,7 +54,6 @@ public struct GitHubAdapter: PlatformAdapter, RateLimitReporting, OwnerDiscoveri
         client = GraphQLClient(
             host: host, tokenProvider: tokenProvider, session: session,
             maxConcurrentRequests: limits.maxConcurrentRequests, now: now)
-        notes = Notes()
     }
 
     public func checkAuth() async throws -> AccountInfo {
@@ -74,9 +72,16 @@ public struct GitHubAdapter: PlatformAdapter, RateLimitReporting, OwnerDiscoveri
         await client.tokenScopes
     }
 
-    public func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
+    /// The diagnostics contain no token and no pull request body.
+    public func refresh(in scope: Scope) async throws -> RefreshResult {
+        // The requests are counted for this run alone: another refresh of this adapter may run at the same time.
+        var (result, requests) = try await RequestTally.counting { try await readAll(in: scope) }
+        result.diagnostics?.requestCount = requests
+        return result
+    }
+
+    private func readAll(in scope: Scope) async throws -> RefreshResult {
         var diagnostics = Diagnostics()
-        let startCount = await client.requestCount
 
         // Step one: find the dependency updates among all open pull requests.
         let found = try await candidates(in: scope, diagnostics: &diagnostics)
@@ -103,10 +108,8 @@ public struct GitHubAdapter: PlatformAdapter, RateLimitReporting, OwnerDiscoveri
         diagnostics.updatePullRequests = updates.count
         diagnostics.agentPullRequests = updates.count { $0.origin == .agent }
         diagnostics.agentStatusComments = updates.count { $0.agent?.result != nil }
-        diagnostics.requestCount = await client.requestCount - startCount
         diagnostics.tokenCanWrite = TokenScopes.canWrite(await client.tokenScopes)
-        await notes.store(diagnostics)
-        return updates
+        return RefreshResult(updates: updates, diagnostics: diagnostics)
     }
 
     /// The ids of the dependency updates among all open pull requests of the scope, and their repositories.
@@ -132,7 +135,9 @@ public struct GitHubAdapter: PlatformAdapter, RateLimitReporting, OwnerDiscoveri
                     headBranch: candidate.headRefName,
                     labels: (candidate.labels?.nodes ?? []).compactMap { $0?.name },
                     title: candidate.title,
-                    rules: rules
+                    rules: rules,
+                    // Without the answer it counts as a fork: a branch name then proves nothing.
+                    isFromFork: candidate.isCrossRepository != false
                 )
                 guard let origin else { continue }
                 ids.append(candidate.id)
@@ -182,23 +187,5 @@ public struct GitHubAdapter: PlatformAdapter, RateLimitReporting, OwnerDiscoveri
         await client.rateLimit
     }
 
-    /// What the last refresh found out, for the Diagnostics panel. Contains no token and no pull request body.
-    public func refreshDiagnostics() async -> RefreshDiagnostics? {
-        await notes.diagnostics
-    }
-
-    /// The same under its earlier name.
-    public func lastDiagnostics() async -> RefreshDiagnostics? {
-        await notes.diagnostics
-    }
-
     public typealias Diagnostics = RefreshDiagnostics
-
-    private actor Notes {
-        var diagnostics: Diagnostics?
-
-        func store(_ diagnostics: Diagnostics) {
-            self.diagnostics = diagnostics
-        }
-    }
 }

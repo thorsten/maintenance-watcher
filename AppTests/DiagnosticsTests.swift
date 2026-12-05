@@ -5,7 +5,7 @@ import Testing
 @testable import MaintenanceWatcher
 
 /// An adapter that explains itself like the GitHub adapter does.
-actor ExplainingAdapter: PlatformAdapter, RateLimitReporting, DiagnosticsReporting {
+actor ExplainingAdapter: PlatformAdapter, RateLimitReporting {
     nonisolated let platform: Platform = .gitHub
     private let list: Result<[UpdatePullRequest], AdapterError>
     private let auth: Result<AccountInfo, AdapterError>
@@ -27,6 +27,10 @@ actor ExplainingAdapter: PlatformAdapter, RateLimitReporting, DiagnosticsReporti
     }
 
     func checkAuth() async throws -> AccountInfo { try auth.get() }
+
+    func refresh(in scope: Scope) async throws -> RefreshResult {
+        RefreshResult(updates: try await listUpdatePullRequests(in: scope), diagnostics: await refreshDiagnostics())
+    }
 
     func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
         let result = try list.get()
@@ -109,6 +113,16 @@ struct DiagnosticsTests {
             lastError: lastError, strings: strings)
         return await DiagnosticsRunner.report(
             runners: [runner], general: GeneralChecks(settingsProblem: problem, updates: nil, strings: strings))
+    }
+
+    @Test("account entries the app left out of settings.json fail the settings line, with their number")
+    func ignoredEntries() {
+        let checks = GeneralChecks(settingsProblem: nil, ignoredAccountEntries: 2, updates: nil, strings: .english)
+
+        let check = checks.checks()[0]
+
+        #expect(check.result == .fail)
+        #expect(check.detail == Strings.english(.settingsEntriesIgnored, 2))
     }
 
     func line(_ report: DiagnosticsReport, _ title: String, _ strings: Strings = .english) -> String? {
@@ -279,7 +293,8 @@ struct DiagnosticsTests {
         let shown = await run(adapter: adapter, cli: try cli(loggedIn: true), includeNames: true)
 
         #expect(line(hidden, "Last error") == "[FAIL] Last error: unexpected")
-        #expect(line(shown, "Last error") == "[FAIL] Last error: Could not resolve acme/secret-project")
+        let sentence = "Unexpected answer from the hosting platform: Could not resolve acme/secret-project"
+        #expect(line(shown, "Last error") == "[FAIL] Last error: \(sentence)")
     }
 
     @Test("an adapter that cannot explain itself still gets a report")

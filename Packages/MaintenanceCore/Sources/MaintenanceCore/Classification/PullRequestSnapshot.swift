@@ -15,6 +15,9 @@ public struct PullRequestSnapshot: Hashable, Codable, Sendable {
     /// The author's login, for example `dependabot[bot]`.
     public var author: String
     public var headBranch: String
+    /// True when the head branch is not in the repository itself. Anyone can open such a pull request and
+    /// name its branch freely, so the branch rules of the classification do not apply to it.
+    public var isFromFork: Bool
     public var labels: [String]
     public var createdAt: Date
     public var updatedAt: Date
@@ -40,6 +43,7 @@ public struct PullRequestSnapshot: Hashable, Codable, Sendable {
         webURL: URL,
         author: String,
         headBranch: String,
+        isFromFork: Bool = false,
         labels: [String] = [],
         createdAt: Date,
         updatedAt: Date,
@@ -59,6 +63,7 @@ public struct PullRequestSnapshot: Hashable, Codable, Sendable {
         self.webURL = webURL
         self.author = author
         self.headBranch = headBranch
+        self.isFromFork = isFromFork
         self.labels = labels
         self.createdAt = createdAt
         self.updatedAt = updatedAt

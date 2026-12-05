@@ -13,6 +13,10 @@ private struct CountingAdapter: PlatformAdapter {
     let pullRequests: [UpdatePullRequest]
 
     func checkAuth() async throws -> AccountInfo { AccountInfo(login: "octocat") }
+    func refresh(in scope: Scope) async throws -> RefreshResult {
+        RefreshResult(updates: try await listUpdatePullRequests(in: scope))
+    }
+
     func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
         await counter.increment()
         return pullRequests
@@ -25,13 +29,31 @@ private struct LimitedAdapter: PlatformAdapter, RateLimitReporting {
     let status: RateLimitStatus
 
     func checkAuth() async throws -> AccountInfo { AccountInfo(login: "octocat") }
+    func refresh(in scope: Scope) async throws -> RefreshResult {
+        RefreshResult(updates: try await listUpdatePullRequests(in: scope))
+    }
+
     func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] { throw error }
     func rateLimitStatus() async -> RateLimitStatus? { status }
+}
+
+private struct ExplainingAdapter: PlatformAdapter {
+    let platform: Platform = .gitHub
+    let diagnostics: RefreshDiagnostics
+
+    func checkAuth() async throws -> AccountInfo { AccountInfo(login: "octocat") }
+    func refresh(in scope: Scope) async throws -> RefreshResult {
+        RefreshResult(updates: [], diagnostics: diagnostics)
+    }
 }
 
 private struct ThrowingAdapter: PlatformAdapter {
     let platform: Platform = .gitHub
     func checkAuth() async throws -> AccountInfo { throw CancellationError() }
+    func refresh(in scope: Scope) async throws -> RefreshResult {
+        RefreshResult(updates: try await listUpdatePullRequests(in: scope))
+    }
+
     func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] { throw CancellationError() }
 }
 
@@ -71,6 +93,10 @@ private struct SuspendingAdapter: PlatformAdapter {
     let pullRequests: [UpdatePullRequest]
 
     func checkAuth() async throws -> AccountInfo { AccountInfo(login: "octocat") }
+    func refresh(in scope: Scope) async throws -> RefreshResult {
+        RefreshResult(updates: try await listUpdatePullRequests(in: scope))
+    }
+
     func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
         await withTaskCancellationHandler {
             await gate.pass()
@@ -110,6 +136,18 @@ struct AccountRefreshTests {
         #expect(numbers(result[first]) == [2, 3])
         #expect(result[first]?.fetchedAt == now)
         #expect(result[first]?.error == nil)
+    }
+
+    @Test("what a refresh found out is kept with its list, and a failed refresh keeps the last findings")
+    func keepsDiagnostics() async {
+        var found = RefreshDiagnostics()
+        found.requestCount = 4
+        let explained = await run([source(first, ExplainingAdapter(diagnostics: found))])
+        #expect(explained[first]?.diagnostics == found)
+
+        let failed = await run([source(first, MockAdapter.failing(.network))], previous: explained)
+        #expect(failed[first]?.diagnostics == found)
+        #expect(failed[first]?.error == .network)
     }
 
     @Test("a failed account keeps its list and its time")

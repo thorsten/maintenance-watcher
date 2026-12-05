@@ -122,4 +122,33 @@ struct GitHubCLITests {
 
         #expect(output == "auth token --hostname github.com --user octo_corp")
     }
+
+    @Test("a gh that does not answer is ended after the timeout and counts as not logged in")
+    func timesOut() async throws {
+        // `exec` so that the stand-in is the process that holds the pipe, as `gh` itself would be.
+        let path = try script("gh-hangs", "exec sleep 30")
+        let started = Date()
+
+        #expect(await authError(GitHubCLI(locations: [path], timeout: 0.3)))
+        #expect(Date().timeIntervalSince(started) < 10)
+    }
+
+    @Test("cancelling the lookup ends gh")
+    func cancellationEndsProcess() async throws {
+        let path = try script("gh-hangs", "exec sleep 30")
+        let cli = GitHubCLI(locations: [path], timeout: 60)
+        let started = Date()
+
+        let lookup = Task { try await cli.token(host: "github.com") }
+        try await Task.sleep(for: .milliseconds(200))
+        lookup.cancel()
+
+        await #expect(throws: AdapterError.auth) { try await lookup.value }
+        #expect(Date().timeIntervalSince(started) < 10)
+    }
+
+    @Test("gh gets ten seconds by default")
+    func defaultTimeout() {
+        #expect(GitHubCLI().timeout == 10)
+    }
 }

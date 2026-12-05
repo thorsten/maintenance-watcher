@@ -13,15 +13,41 @@ enum SettingsPane: String, CaseIterable, Identifiable {
 extension AppController {
     /// True while Settings is open and the draft differs from the saved settings, or a token is typed: "Save"
     /// would store it. An edit of a host's case alone is no difference: hosts are kept in lower case.
-    var hasUnsavedSettings: Bool {
-        guard var draft = settingsDraft else { return false }
-        draft.accounts = draft.accounts.map(\.normalized)
-        return draft != settings || hasTypedToken
-    }
+    var hasUnsavedSettings: Bool { editor.hasUnsaved(saved: settings) }
 
     /// True when the token field holds more than blanks.
-    var hasTypedToken: Bool {
-        !draftToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    var hasTypedToken: Bool { editor.hasTypedToken }
+
+    // MARK: The parts of the editor the views bind to
+
+    /// The account Settings shows and works on (see `SettingsEditor.selectedAccount`).
+    var selectedAccount: AccountID {
+        get { editor.selectedAccount }
+        set { editor.selectedAccount = newValue }
+    }
+
+    /// The token typed in Settings for the selected account.
+    var draftToken: String {
+        get { editor.token }
+        set { editor.token = newValue }
+    }
+
+    /// Why "Save" refused the edits of the selected account.
+    var accountRefusal: AccountChange? {
+        get { editor.refusal }
+        set { editor.refusal = newValue }
+    }
+
+    /// The settings being edited; nil while Settings is closed. Applied as a whole by `saveSettings()`.
+    var settingsDraft: AppSettings? {
+        get { editor.draft }
+        set { editor.draft = newValue }
+    }
+
+    /// The area of Settings that is shown.
+    var settingsPane: SettingsPane {
+        get { editor.pane }
+        set { editor.pane = newValue }
     }
 
     /// What the settings window does when it is asked to close.
@@ -36,8 +62,7 @@ extension AppController {
 
     /// Starts a draft from the saved settings; keeps an existing draft.
     func beginSettings() {
-        if settingsDraft == nil {
-            settingsDraft = settings
+        if editor.begin(from: settings) {
             clearTokenFailure()
         }
     }
@@ -75,35 +100,28 @@ extension AppController {
 
     /// Drops the draft, the typed token and the refusal.
     func discardSettings() {
-        settingsDraft = nil
-        draftToken = ""
-        accountRefusal = nil
+        editor.discard()
         clearTokenFailure()
     }
 
     /// Changes the selected account in the draft; does nothing without a draft.
     func editSelectedAccount(_ change: (inout AppSettings.Account) -> Void) {
-        guard var draft = settingsDraft, let index = draft.accounts.firstIndex(where: { $0.id == selectedAccount })
-        else { return }
-        change(&draft.accounts[index])
-        settingsDraft = draft
+        editor.editSelectedAccount(change)
     }
 
     // MARK: What the panes show and change
 
     /// The draft; the saved settings while none is open.
-    var editedSettings: AppSettings { settingsDraft ?? settings }
+    var editedSettings: AppSettings { editor.edited(saved: settings) }
 
     /// Changes the draft; an edit without a draft is dropped.
     func editDraft(_ change: (inout AppSettings) -> Void) {
-        guard var draft = settingsDraft else { return }
-        change(&draft)
-        settingsDraft = draft
+        editor.edit(change)
     }
 
     /// The selected account as the draft holds it.
     var editedAccount: AppSettings.Account {
-        editedSettings.accounts.first { $0.id == selectedAccount } ?? .default
+        editor.editedAccount(saved: settings)
     }
 
     /// The owners of the selected account to show a switch for: the discovered ones, plus those that are switched

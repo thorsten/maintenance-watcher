@@ -29,6 +29,9 @@ struct SettingsStore: Sendable {
     struct Loaded: Equatable {
         var settings: AppSettings
         var problem: Problem?
+        /// How many entries of the account list were left out: without an id, a duplicate, or no object. They
+        /// stay in the file; diagnostics and the log say that they exist.
+        var ignoredAccountEntries = 0
     }
 
     /// Never fails: with a problem the result holds the defaults (or what could be read of a newer file),
@@ -48,17 +51,27 @@ struct SettingsStore: Sendable {
         if version < AppSettings.currentSchemaVersion {
             migrate(data, from: version, settings: settings)
         }
-        return Loaded(settings: settings, problem: nil)
+        let entries = object[SettingsStore.accountsKey] as? [Any] ?? []
+        let leftOut = SettingsStore.mergeAccounts(
+            known: [], into: entries, read: Set(settings.accounts.map(\.id.rawValue)))
+        return Loaded(settings: settings, problem: nil, ignoredAccountEntries: leftOut.count)
     }
 
     /// Writes the settings. Returns false, and writes nothing, while the file on disk has a problem.
     @discardableResult
     func save(_ settings: AppSettings) -> Bool {
         var existing: [String: Any] = [:]
+        // The ids of the accounts this version read from the file; every other entry of its list was left out.
+        var readAccounts: Set<String> = []
         if let data = try? Data(contentsOf: fileURL) {
             guard let object = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return false }
             if (object[SettingsStore.versionKey] as? Int ?? 0) > AppSettings.currentSchemaVersion { return false }
             existing = object
+            if object[SettingsStore.accountsKey] != nil,
+                let read = try? JSONDecoder().decode(AppSettings.self, from: data)
+            {
+                readAccounts = Set(read.accounts.map(\.id.rawValue))
+            }
         }
         guard let encoded = try? JSONEncoder().encode(settings),
             var known = (try? JSONSerialization.jsonObject(with: encoded)) as? [String: Any]
@@ -66,6 +79,9 @@ struct SettingsStore: Sendable {
         known[SettingsStore.versionKey] = AppSettings.currentSchemaVersion
 
         var merged = SettingsStore.merge(known: known, into: existing)
+        merged[SettingsStore.accountsKey] = SettingsStore.mergeAccounts(
+            known: known[SettingsStore.accountsKey] as? [[String: Any]] ?? [],
+            into: existing[SettingsStore.accountsKey] as? [Any] ?? [], read: readAccounts)
         SettingsStore.removeMovedKeys(from: &merged)
         guard
             let data = try? JSONSerialization.data(
@@ -89,6 +105,7 @@ struct SettingsStore: Sendable {
     }
 
     private static let versionKey = "schema_version"
+    private static let accountsKey = "accounts"
 
     /// Keeps a backup of the previous file, then writes it in the current schema. Decoding has already read
     /// the older layout (version 1: one `account`, the fetch keys in `scope`), and `save` drops the keys that
@@ -121,5 +138,31 @@ struct SettingsStore: Sendable {
             }
         }
         return result
+    }
+
+    /// The account list to write. An account keeps the keys its entry in the file holds and this version does not
+    /// know. An entry this version left out when it read the file (one without an id, a duplicate, something
+    /// that is no object) is kept as it is, after the accounts, so that a save never loses it. An entry that was
+    /// read and is not among `known` any more was removed by the owner and goes.
+    ///
+    /// `read` holds the ids of the accounts that were read from the file; the first entry with such an id is
+    /// that account's.
+    static func mergeAccounts(known: [[String: Any]], into existing: [Any], read: Set<String>) -> [Any] {
+        var entries: [String: [String: Any]] = [:]
+        var leftOut: [Any] = []
+        for entry in existing {
+            guard let object = entry as? [String: Any], let id = object["id"] as? String, read.contains(id),
+                entries[id] == nil
+            else {
+                leftOut.append(entry)
+                continue
+            }
+            entries[id] = object
+        }
+        let accounts: [Any] = known.map { account in
+            guard let id = account["id"] as? String, let old = entries[id] else { return account }
+            return merge(known: account, into: old)
+        }
+        return accounts + leftOut
     }
 }

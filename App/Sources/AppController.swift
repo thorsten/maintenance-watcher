@@ -32,37 +32,17 @@ final class AppController {
 
     private(set) var settings: AppSettings
     private(set) var settingsProblem: SettingsStore.Problem?
+    /// How many entries of the account list in the settings file were left out when it was read.
+    private(set) var ignoredAccountEntries = 0
     let model: PullRequestListModel
 
     /// Usable height of the display the popover opens on; the popover's height follows it.
     var screenHeight: CGFloat?
     var showsFilter = false
 
-    /// The account Settings shows and works on. Selecting another one empties the typed token and the refusal:
-    /// both belong to the account they were made for.
-    var selectedAccount: AccountID {
-        didSet {
-            if selectedAccount != oldValue {
-                draftToken = ""
-                accountRefusal = nil
-            }
-        }
-    }
-    /// The token typed in Settings for the selected account. It goes to the token store only, never into
-    /// the settings.
-    var draftToken = ""
-    /// Why "Save" refused the edits of the selected account.
-    var accountRefusal: AccountChange?
-    /// The settings being edited; nil while Settings is closed. Applied as a whole by `saveSettings()`.
-    var settingsDraft: AppSettings?
-    /// The area of Settings that is shown. The typed token belongs to the accounts pane only.
-    var settingsPane = SettingsPane.accounts {
-        didSet {
-            if settingsPane != .accounts {
-                draftToken = ""
-            }
-        }
-    }
+    /// What the settings window holds while it is open: the draft, the typed token, the selection and the rules
+    /// between them. The properties below hand its parts to the views.
+    var editor: SettingsEditor
     /// Set by the app to open the settings window; the popover's gear and the status item's menu call it.
     @ObservationIgnored var openSettings: @MainActor () -> Void = {}
     private(set) var owners: [AccountID: [String]] = [:]
@@ -101,10 +81,14 @@ final class AppController {
         let loaded = dependencies.settingsStore?.load() ?? SettingsStore.Loaded(settings: AppSettings(), problem: nil)
         settings = loaded.settings
         settingsProblem = loaded.problem
+        ignoredAccountEntries = loaded.ignoredAccountEntries
         if let problem = loaded.problem {
             dependencies.logger.log(.settingsProblem(problem))
         }
-        selectedAccount = loaded.settings.accounts.first?.id ?? .primary
+        if loaded.ignoredAccountEntries > 0 {
+            dependencies.logger.log(.settingsEntriesIgnored(loaded.ignoredAccountEntries))
+        }
+        editor = SettingsEditor(selectedAccount: loaded.settings.accounts.first?.id ?? .primary)
         let accounts = loaded.settings.usableAccounts.map {
             AppController.configured($0, in: loaded.settings, dependencies: dependencies)
         }
@@ -303,10 +287,11 @@ final class AppController {
         defer { isRunningDiagnostics = false }
         dependencies.logger.log(.diagnosticsRun)
         let general = GeneralChecks(
-            settingsProblem: settingsProblem, updates: updatesAvailable ? checksForUpdatesAutomatically : nil,
+            settingsProblem: settingsProblem, ignoredAccountEntries: ignoredAccountEntries,
+            updates: updatesAvailable ? checksForUpdatesAutomatically : nil,
             strings: strings)
         report = await DiagnosticsRunner.report(runners: diagnosticsRunners(), general: general)
-        tokenCanWrite = await anyTokenCanWrite()
+        tokenCanWrite = anyTokenCanWrite()
     }
 
     func copyDiagnostics() {

@@ -210,4 +210,27 @@ struct RequestGateTests {
         #expect(RequestGate.defaultBackoff == 60)
         #expect(RequestGate.longestBackoff == 3600)
     }
+
+    @Test("a block never lasts longer than an hour, whatever time was asked for")
+    func blockIsCapped() async {
+        let clock = Clock()
+        let gate = makeGate(limit: 1, clock: clock)
+
+        let error = await gate.block(until: clock.now.addingTimeInterval(1e30))
+
+        #expect(error == .rateLimited(resetAt: clock.now.addingTimeInterval(RequestGate.longestBackoff)))
+    }
+
+    @Test(
+        "a block until a time that is not finite or not ahead lasts a minute",
+        arguments: [Double.infinity, -Double.infinity, Double.nan, -5, 0])
+    func blockWithoutUsableTime(_ offset: TimeInterval) async {
+        let clock = Clock()
+        let gate = makeGate(limit: 1, clock: clock)
+
+        let error = await gate.block(until: clock.now.addingTimeInterval(offset))
+
+        #expect(error == .rateLimited(resetAt: clock.now.addingTimeInterval(RequestGate.defaultBackoff)))
+        await #expect(throws: AdapterError.self) { try await gate.checkOpen() }
+    }
 }

@@ -25,8 +25,6 @@ actor GraphQLClient {
         return decoder
     }()
 
-    private(set) var requestCount = 0
-
     /// Bounds the requests in flight and remembers a rate-limit block. Every part of a refresh sends through
     /// this client, so the bound holds for all of them together.
     private let gate: RequestGate
@@ -47,8 +45,7 @@ actor GraphQLClient {
 
     /// GitLab serves GraphQL from `https://<host>/api/graphql`, on the default port and without a path prefix.
     static func endpoint(forHost host: String) -> URL? {
-        let allowed = host.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "." || $0 == "-") }
-        guard !host.isEmpty, allowed else { return nil }
+        guard HostName.isValid(host) else { return nil }
         return URL(string: "https://\(host)/api/graphql")
     }
 
@@ -56,14 +53,19 @@ actor GraphQLClient {
     func run<Payload: Decodable & Sendable>(
         _ query: String,
         variables: [String: GraphQLValue] = [:],
-        as type: Payload.Type = Payload.self
+        as type: Payload.Type = Payload.self,
+        reportsComplexity: Bool = false
     ) async throws -> (payload: Payload, partialErrors: [String]) {
         try await gate.checkOpen()
         let request = try await makeRequest(query: query, variables: variables)
         return try await gate.withSlot {
             let (data, http) = try await send(request)
             try await check(status: http)
-            return try await decode(data)
+            do {
+                return try await decode(data)
+            } catch is TooComplex where !reportsComplexity {
+                throw AdapterError.unexpected(GraphQLClient.tooComplexMessage)
+            }
         }
     }
 
@@ -98,7 +100,7 @@ actor GraphQLClient {
         let data: Data
         let response: URLResponse
         do {
-            requestCount += 1
+            RequestTally.note()
             (data, response) = try await session.data(for: request, delegate: RedirectRefusal())
         } catch {
             // The underlying error can carry request details; it is not passed on.
@@ -165,17 +167,22 @@ actor GraphQLClient {
         return current.addingTimeInterval(RequestGate.defaultBackoff)
     }
 
-    private static func failure(for errors: [GraphQLError]) -> AdapterError {
+    private static func failure(for errors: [GraphQLError]) -> any Error {
         guard let message = errors.compactMap(\.message).first else {
-            return .unexpected("GitLab sent a response without data.")
+            return AdapterError.unexpected("GitLab sent a response without data.")
         }
         if message.contains("exceeds max complexity") {
-            return .unexpected(tooComplexMessage)
+            return TooComplex()
         }
-        return .unexpected(ServerMessage.shortened(message))
+        return AdapterError.unexpected(ServerMessage.shortened(message))
     }
 
-    /// The message of the error for a query above GitLab's complexity limit. The adapter recognises the error by it.
+    /// GitLab refused the query as above its complexity limit. Only `run` with `reportsComplexity` throws it,
+    /// so that a caller that can ask for less tells the refusal by its type and not by a message's wording.
+    /// Every other caller gets `.unexpected(tooComplexMessage)`.
+    struct TooComplex: Error, Sendable {}
+
+    /// What the app reports for a query above GitLab's complexity limit.
     static let tooComplexMessage = "GitLab refused the query as too complex."
 }
 

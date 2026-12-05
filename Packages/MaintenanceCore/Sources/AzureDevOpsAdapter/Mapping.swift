@@ -142,6 +142,8 @@ enum Mapping {
             webURL: link,
             author: author,
             headBranch: headBranch(detail?.sourceRefName ?? list.sourceRefName),
+            // The detail says it for certain; the list may leave `forkSource` out.
+            isFromFork: isFromFork(detail ?? list),
             labels: (detail?.labels ?? list.labels ?? []).map(\.name),
             createdAt: list.creationDate,
             updatedAt: list.creationDate,

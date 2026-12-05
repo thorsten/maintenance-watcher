@@ -23,6 +23,8 @@ enum Mapping {
             // A deleted account has no author.
             author: node.author?.login ?? "",
             headBranch: node.headRefName,
+            // Without the answer it counts as a fork: a branch name then proves nothing.
+            isFromFork: node.isCrossRepository != false,
             labels: (node.labels?.nodes ?? []).compactMap { $0?.name },
             createdAt: node.createdAt,
             updatedAt: node.updatedAt,

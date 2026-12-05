@@ -23,14 +23,12 @@ extension AppController {
         }
     }
 
-    /// True when the token of any account in use can write; nil when no account reports it.
-    func anyTokenCanWrite() async -> Bool? {
-        var reported: [Bool] = []
-        for used in model.accounts {
-            let details = await (used.source.adapter as? any DiagnosticsReporting)?.refreshDiagnostics()
-            if let canWrite = details?.tokenCanWrite {
-                reported.append(canWrite)
-            }
+    /// True when the token of any account in use can write; nil when no account reports it. An account says it
+    /// with the refresh of the diagnostics run, or, when that run could not refresh, with its last refresh.
+    func anyTokenCanWrite() -> Bool? {
+        let reported = model.accounts.compactMap { used in
+            report?.accounts.first { $0.id == used.id }?.tokenCanWrite
+                ?? model.states[used.id]?.diagnostics?.tokenCanWrite
         }
         return reported.isEmpty ? nil : reported.contains(true)
     }

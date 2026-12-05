@@ -221,6 +221,22 @@ struct AppControllerTests {
         #expect(store.load().settings.general.launchAtLogin)
     }
 
+    @Test("account entries the app left out of the settings file are logged, by their number only")
+    func ignoredEntries() throws {
+        try FileManager.default.createDirectory(
+            at: store.fileURL.deletingLastPathComponent(), withIntermediateDirectories: true
+        )
+        let file = """
+            {"schema_version": 2, "accounts": [
+              {"id": "a", "platform": "github", "host": "github.com"}, {"host": "x"}]}
+            """
+        try file.write(to: store.fileURL, atomically: true, encoding: .utf8)
+
+        _ = makeController()
+
+        #expect(logger.events.contains(.settingsEntriesIgnored(1)))
+    }
+
     @Test("with an unreadable settings file the app runs on defaults and writes nothing")
     func unreadableFile() throws {
         try FileManager.default.createDirectory(

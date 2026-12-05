@@ -86,6 +86,12 @@ extension DiagnosticsTests {
         let partial = try await azureReport(
             names: false, budget: RateLimitStatus(limit: 200, remaining: 150, resetAt: testNow.addingTimeInterval(301)))
         let notYet = try await azureReport(names: false)
+        let endless = try await azureReport(
+            names: false,
+            budget: RateLimitStatus(limit: 200, remaining: 150, resetAt: Date(timeIntervalSince1970: .infinity)))
+        let farAway = try await azureReport(
+            names: false,
+            budget: RateLimitStatus(limit: 200, remaining: 150, resetAt: Date(timeIntervalSince1970: 1e30)))
         let german = try await azureReport(names: false, language: .de)
 
         #expect(line(reported, "Rate limit") == "[pass] Rate limit: 150 of 200 left, resets in 5 min")
@@ -93,6 +99,9 @@ extension DiagnosticsTests {
         #expect(line(partial, "Rate limit") == "[pass] Rate limit: 150 of 200 left, resets in 6 min")
         #expect(
             reportedGerman.text(Strings(language: .de)).contains("150 von 200 übrig, Zurücksetzung in 5 Min."))
+        // A time no platform means does not stop the app: no minutes, or a year of them at most.
+        #expect(line(endless, "Rate limit") == "[pass] Rate limit: 150 of 200 left, resets in 0 min")
+        #expect(line(farAway, "Rate limit") == "[pass] Rate limit: 150 of 200 left, resets in 525600 min")
         #expect(line(notYet, "Rate limit") == "[info] Rate limit: No request budget reported yet.")
         #expect(german.text(Strings(language: .de)).contains("Noch kein Anfragebudget gemeldet."))
     }
@@ -132,7 +141,7 @@ extension DiagnosticsTests {
 
 /// An adapter that explains itself like the Azure DevOps adapter does: details, and a request budget only once
 /// the service has sent one.
-actor AzureDevOpsStubAdapter: PlatformAdapter, DiagnosticsReporting, RateLimitReporting {
+actor AzureDevOpsStubAdapter: PlatformAdapter, RateLimitReporting {
     nonisolated let platform: Platform = .azureDevOps
     private let list: [UpdatePullRequest]
     private let details: RefreshDiagnostics
@@ -147,6 +156,10 @@ actor AzureDevOpsStubAdapter: PlatformAdapter, DiagnosticsReporting, RateLimitRe
 
     func checkAuth() async throws -> AccountInfo {
         AccountInfo(login: "11111111-2222-3333-4444-555555555555", displayName: "Tessa Tester")
+    }
+
+    func refresh(in scope: Scope) async throws -> RefreshResult {
+        RefreshResult(updates: try await listUpdatePullRequests(in: scope), diagnostics: await refreshDiagnostics())
     }
 
     func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {

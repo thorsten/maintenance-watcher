@@ -20,6 +20,10 @@ actor ScriptedAdapter: PlatformAdapter, RateLimitReporting {
         AccountInfo(login: "octocat")
     }
 
+    func refresh(in scope: Scope) async throws -> RefreshResult {
+        RefreshResult(updates: try await listUpdatePullRequests(in: scope))
+    }
+
     func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {
         guard !results.isEmpty else { throw AdapterError.unexpected("No scripted result left.") }
         return try results.removeFirst().get()
@@ -213,6 +217,10 @@ actor SwitchableAdapter: PlatformAdapter, RateLimitReporting {
 
     func checkAuth() async throws -> AccountInfo {
         AccountInfo(login: "octocat")
+    }
+
+    func refresh(in scope: Scope) async throws -> RefreshResult {
+        RefreshResult(updates: try await listUpdatePullRequests(in: scope))
     }
 
     func listUpdatePullRequests(in scope: Scope) async throws -> [UpdatePullRequest] {

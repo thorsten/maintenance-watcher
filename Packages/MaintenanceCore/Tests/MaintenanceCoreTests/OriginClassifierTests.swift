@@ -52,6 +52,52 @@ struct OriginClassifierTests {
         #expect(OriginClassifier.origin(of: snapshot, rules: rules) == testCase.expected)
     }
 
+    /// Anyone can open a pull request from a fork and name its branch as they like, so a branch from a fork
+    /// proves nothing. The author and the labels are the platform's and the repository's.
+    static let forkCases: [Case] = [
+        Case(testDescription: "Dependabot branch from a fork", headBranch: "dependabot/npm_and_yarn/x", expected: nil),
+        Case(testDescription: "Renovate branch from a fork", headBranch: "renovate/vite-8.x", expected: nil),
+        Case(testDescription: "agent branch from a fork", headBranch: "maintenance/2026-11-30", expected: nil),
+        Case(
+            testDescription: "Dependabot author, branch from a fork", author: "dependabot[bot]",
+            headBranch: "dependabot/npm_and_yarn/x", expected: .dependabot),
+        Case(
+            testDescription: "Renovate author with its fork mode", author: "renovate[bot]",
+            headBranch: "renovate/vite-8.x", expected: .renovate),
+        Case(
+            testDescription: "agent label on a pull request from a fork", headBranch: "maintenance/x",
+            labels: ["maintenance-agent"], expected: .agent),
+        Case(
+            testDescription: "dependencies label on a pull request from a fork", headBranch: "renovate/x",
+            labels: ["dependencies"], expected: .unknown),
+    ]
+
+    @Test("a branch name from a fork sets no origin", arguments: forkCases)
+    func originFromFork(_ testCase: Case) {
+        var snapshot = Fixtures.snapshot(
+            author: testCase.author, headBranch: testCase.headBranch, labels: testCase.labels
+        )
+        snapshot.isFromFork = true
+
+        #expect(OriginClassifier.origin(of: snapshot) == testCase.expected)
+        #expect(
+            OriginClassifier.origin(
+                author: testCase.author, headBranch: testCase.headBranch, labels: testCase.labels,
+                title: snapshot.title, isFromFork: true) == testCase.expected)
+    }
+
+    @Test("Renovate's onboarding pull request from a fork is judged by its author")
+    func renovateOnboardingFromFork() {
+        var fromBot = Fixtures.snapshot(
+            title: "Configure Renovate", author: "renovate[bot]", headBranch: "renovate/configure")
+        fromBot.isFromFork = true
+        var fromAnyone = Fixtures.snapshot(title: "Update x to 2 [security]", headBranch: "renovate/configure")
+        fromAnyone.isFromFork = true
+
+        #expect(OriginClassifier.origin(of: fromBot) == nil)
+        #expect(OriginClassifier.origin(of: fromAnyone) == nil)
+    }
+
     @Test("Renovate's onboarding pull request is not a dependency update")
     func renovateOnboarding() {
         let byBranch = Fixtures.snapshot(

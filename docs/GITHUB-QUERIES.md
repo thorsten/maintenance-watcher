@@ -58,7 +58,9 @@ One request per owner and page. The search string is `is:pr is:open archived:fal
 This search asks only for the fields that decide whether a pull request is a dependency update: author,
 head branch, labels and title, plus the repository's name and its fork and archive flags. Classification happens on the
 client: agent pull requests have a human or app author, so no search qualifier can select them.
-`isCrossRepository` says whether the branch is in a fork; the comments of such a pull request are never read.
+`isCrossRepository` says whether the branch is in a fork; the comments of such a pull request are never read,
+and its branch name sets no origin: anyone can open a pull request from a fork under a bot's branch name
+(ADR 0027). Step two asks for the field again, so that the core decides on the same answer.
 
 ```graphql
 query Candidates($searchQuery: String!, $first: Int!, $after: String) {
@@ -98,6 +100,7 @@ query Details($ids: [ID!]!) {
       updatedAt
       author { login }
       headRefName
+      isCrossRepository
       labels(first: 30) { nodes { name } }
       reviewDecision
       viewerLatestReview { state }

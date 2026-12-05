@@ -51,6 +51,7 @@ enum Queries {
               updatedAt
               author { login }
               headRefName
+              isCrossRepository
               labels(first: 30) { nodes { name } }
               reviewDecision
               viewerLatestReview { state }

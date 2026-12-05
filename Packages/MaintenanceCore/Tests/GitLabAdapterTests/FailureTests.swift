@@ -56,11 +56,16 @@ struct FailureTests {
             ])
         }
         let stub = gitlab.stub()
+        let adapter = makeAdapter(stub)
 
-        _ = try await makeAdapter(stub).listUpdatePullRequests(in: .default)
+        _ = try await adapter.listUpdatePullRequests(in: .default)
 
         #expect(stub.projectRequests.count == GitLabAdapter.maxPages)
         #expect(GitLabAdapter.maxPages == 100)
+        // The list is cut off there, and the refresh says so instead of looking complete.
+        #expect(
+            await adapter.refreshDiagnostics()?.partialErrors
+                == ["The account has more than 100 pages of projects; the rest was not read."])
     }
 
     /// An instance whose project `alice/app` always claims another page of merge requests.
@@ -94,10 +99,15 @@ struct FailureTests {
         let stub = endless(repeating: false).stub()
         let limits = GitLabAdapter.Limits(projectsPerRequest: 1, maxConcurrentRequests: 1)
 
-        let updates = try await makeAdapter(stub, limits: limits).listUpdatePullRequests(in: Scope(owners: ["alice"]))
+        let adapter = makeAdapter(stub, limits: limits)
+
+        let updates = try await adapter.listUpdatePullRequests(in: Scope(owners: ["alice"]))
 
         #expect(stub.mergeRequestRequests.filter { $0.paths == ["alice/app"] }.count == GitLabAdapter.maxPages)
         #expect(updates.count { $0.repository.fullName == "alice/app" } == GitLabAdapter.maxPages)
+        #expect(
+            await adapter.refreshDiagnostics()?.partialErrors
+                == ["alice/app has more than 100 pages of merge requests; the rest was not read."])
     }
 
     // MARK: Complexity
