@@ -70,7 +70,9 @@ body {
     var(--background);
   background-repeat: no-repeat;
   color: var(--text);
-  font: 1.0625rem/1.55 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  font: 1.0625rem/1.6 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 a { color: var(--link); }
@@ -142,10 +144,21 @@ address { font-style: normal; }
 .prose h1 { font-size: clamp(1.75rem, 5vw, 2.25rem); }
 .prose h2 { font-size: 1.25rem; margin-top: 2rem; }
 
-h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.12; letter-spacing: -0.02em; margin: 2.5rem 0 0.75rem; text-wrap: balance; }
-h2 { font-size: 1.5rem; letter-spacing: -0.01em; margin: 3rem 0 0.75rem; }
-h3 { font-size: 1.125rem; margin: 0 0 0.25rem; }
-.lead { font-size: 1.25rem; color: var(--muted); max-width: 42rem; margin: 0 0 1.5rem; }
+/* Headings: heavy and set tight, as large type wants; lines broken evenly. Running text avoids lone last words. */
+h1, h2, h3 { text-wrap: balance; }
+h1 { font-size: clamp(2.1rem, 6vw, 3rem); font-weight: 800; line-height: 1.08; letter-spacing: -0.03em; margin: 2.5rem 0 1rem; }
+h2 { font-size: clamp(1.5rem, 3.2vw, 1.875rem); font-weight: 750; line-height: 1.2; letter-spacing: -0.02em; margin: 4.5rem 0 1rem; }
+h3 { font-size: 1.125rem; font-weight: 650; letter-spacing: -0.01em; margin: 0 0 0.25rem; }
+p, li { text-wrap: pretty; }
+/* Running text in the page itself stays at a readable line length. */
+main > p { max-width: 46rem; }
+p code {
+  padding: 0.1em 0.35em;
+  border-radius: 0.35rem;
+  background: var(--surface);
+  font: 0.9em ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.lead { font-size: clamp(1.125rem, 2vw, 1.3rem); line-height: 1.55; color: var(--muted); max-width: 42rem; margin: 0 0 1.75rem; }
 
 .button {
   display: inline-block;
@@ -180,6 +193,7 @@ h3 { font-size: 1.125rem; margin: 0 0 0.25rem; }
 
 /* The heading's last words in the colours of the icon. */
 .accent {
+  white-space: nowrap;
   background: linear-gradient(90deg, var(--accent-from), var(--accent-to));
   -webkit-background-clip: text;
   background-clip: text;
@@ -314,7 +328,7 @@ figcaption { color: var(--muted); font-size: 0.95rem; margin-top: 0.4rem; }
 
 /* "Read-only, and private": a panel with a check per promise. */
 .trust {
-  margin-top: 3.5rem;
+  margin-top: 4.5rem;
   padding: 1.75rem 1.5rem 1.5rem;
   border: 1px solid var(--border);
   border-radius: 1.1rem;
@@ -396,7 +410,7 @@ pre {
 }
 
 footer {
-  margin-top: 3.5rem;
+  margin-top: 5rem;
   padding-top: 1.25rem;
   padding-bottom: 2.5rem;
   border-top: 1px solid var(--border);
