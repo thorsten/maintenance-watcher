@@ -17,15 +17,13 @@ jobs:
     name: macOS (app, package, lint, format)
     runs-on: macos-26
     timeout-minutes: 30
-    env:
-      HOMEBREW_NO_AUTO_UPDATE: "1"
-      HOMEBREW_NO_INSTALL_CLEANUP: "1"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       - name: Install SwiftLint and XcodeGen
-        run: brew install swiftlint xcodegen
+        # The versions a release is checked with (scripts/install-ci-tools.sh).
+        run: scripts/install-ci-tools.sh "$RUNNER_TEMP/tools"
       - name: Show tool versions
         run: |
           xcodebuild -version

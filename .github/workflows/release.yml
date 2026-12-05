@@ -21,6 +21,9 @@ jobs:
     name: Build, sign and publish
     runs-on: macos-26
     timeout-minutes: 60
+    # The owner sets up this environment with himself as required reviewer (docs/RELEASING.md): a pushed tag
+    # then waits for his approval before a step sees a secret. Without that setting the job runs as before.
+    environment: release
     permissions:
       contents: write # create the GitHub release
     outputs:
@@ -30,14 +33,20 @@ jobs:
       notarised: ${{ steps.notarise.outputs.notarised }}
       feed: ${{ steps.appcast.outputs.feed }}
     env:
-      HOMEBREW_NO_AUTO_UPDATE: "1"
-      HOMEBREW_NO_INSTALL_CLEANUP: "1"
       SPARKLE_SHA256: 1a856d2a9edb8e628de88121d7be04cf0e2167f8641650b78fca00b14244cf27
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
           persist-credentials: false
+
+      - name: Check that the tag is on main
+        run: |
+          # A tag on any other commit would publish code that never passed review on main.
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main || {
+            echo "The tagged commit $GITHUB_SHA is not on main; nothing is released."
+            exit 1
+          }
 
       - name: Read the version from the tag
         id: version
@@ -52,7 +61,8 @@ jobs:
           echo "build=$(git rev-list --count HEAD)" >> "$GITHUB_OUTPUT"
 
       - name: Install XcodeGen and SwiftLint
-        run: brew install xcodegen swiftlint
+        # Fixed versions with checked checksums, not what Homebrew has today.
+        run: scripts/install-ci-tools.sh "$RUNNER_TEMP/tools"
 
       - name: Run all checks
         run: scripts/check.sh
@@ -227,6 +237,8 @@ jobs:
     if: needs.build.outputs.signed == 'true' && needs.build.outputs.notarised == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    # The same environment as the build: the tap token is a secret too.
+    environment: release
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

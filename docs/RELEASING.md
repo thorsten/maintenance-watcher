@@ -44,6 +44,19 @@ The `github-pages` environment accepts deployments from `main` only. Leave it th
 
 Create the repository `thorsten/homebrew-tap`. Create a fine-grained token with **Contents: read and write on that repository only** and store it as the secret `HOMEBREW_TAP_TOKEN`. This is the release workflow's write access; the app itself never writes to a hosting platform.
 
+### 5. The `release` environment
+
+Both jobs of the Release workflow that use a secret run in the environment `release`. Set it up once, so that a pushed tag cannot publish anything before you looked at it:
+
+1. Repository Settings > Environments > New environment, name `release`.
+2. Required reviewers: yourself. A run then waits for your approval before a step of the job starts.
+3. Deployment branches and tags: selected tags only, pattern `v*`.
+4. Move the secrets of sections 1, 2 and 4 from the repository secrets into this environment. A workflow on another branch or tag pattern cannot read them then.
+
+Until the environment exists with these settings, GitHub creates it empty on the first run and the workflow runs without waiting, as it did before.
+
+The workflow also refuses a tag whose commit is not on `main`, and it installs SwiftLint and XcodeGen in the fixed versions of `scripts/install-ci-tools.sh`, checked against their checksums.
+
 ## What happens when a secret is missing
 
 | Missing | Result |
