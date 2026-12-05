@@ -30,33 +30,55 @@
       </div>
     </header>
     <main id="content">
-      <h1>Your open dependency updates, in the menu bar</h1>
-      <p class="lead">Maintenance Watcher shows every open dependency-update pull request and merge request across your GitHub, GitLab and Azure DevOps repositories, and how many of them wait for your review. It only reads.</p>
-      <p><a class="button" href="https://github.com/thorsten/maintenance-watcher/releases/latest">Download for macOS</a></p>
-      <p class="note">Version @VERSION@. Requires macOS 26 or later on Apple silicon.</p>
+      <div class="hero">
+        <div class="hero-text">
+          <h1>Your open dependency updates, <span class="accent">in the menu bar</span></h1>
+          <p class="lead">Maintenance Watcher shows every open dependency-update pull request and merge request across your GitHub, GitLab and Azure DevOps repositories, and how many of them wait for your review. It only reads.</p>
+          <p><a class="button" href="https://github.com/thorsten/maintenance-watcher/releases/latest">Download for macOS</a></p>
+          <p class="note">Version @VERSION@. Requires macOS 26 or later on Apple silicon.</p>
+          <ul class="pills" aria-label="Works with">
+            <li>GitHub</li>
+            <li>GitHub Enterprise</li>
+            <li>GitLab</li>
+            <li>Azure DevOps</li>
+          </ul>
+          <ul class="pills pills-trust" aria-label="Trust">
+            <li><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>Signed and notarised</li>
+            <li><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>Signed updates</li>
+            <li><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>No telemetry</li>
+            <li><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg>Open source, MIT</li>
+          </ul>
+        </div>
 
-      <div class="shots">
-        <figure>
-          <img src="assets/popover-light-en.png" alt="Popover with fourteen update pull requests and merge requests grouped by six repositories, two of them GitLab projects. Each row shows package and version change, update type, origin, CI status and age. A security update is at the top." width="1120" height="1368" loading="lazy">
-          <figcaption>The list in light appearance, with sample data.</figcaption>
-        </figure>
-        <figure>
-          <img src="assets/popover-dark-en.png" alt="The same popover in dark appearance." width="1120" height="1368" loading="lazy">
-          <figcaption>The list in dark appearance, with sample data.</figcaption>
+        <!-- One screenshot, in the appearance the page is shown in. The other one is hidden by the stylesheet. -->
+        <figure class="hero-shot">
+          <div class="menubar" aria-hidden="true">
+            <span class="menubar-item">
+              <svg viewBox="0 0 1024 1024" width="16" height="16" focusable="false"><g fill="none" stroke="currentColor" stroke-width="76" stroke-linejoin="round" stroke-linecap="round"><path d="M192 440 L512 290 L832 440 L832 790 L512 940 L192 790 Z"/><path d="M192 440 L512 590 L832 440"/><path d="M512 590 L512 940"/><path d="M512 480 L512 84"/><path d="M400 196 L512 84 L624 196"/></g></svg>
+              <span class="menubar-count">12</span>
+            </span>
+            <span class="menubar-clock">Fri 9:41</span>
+          </div>
+          <img class="only-light" src="assets/popover-light-en.png" alt="Popover with fourteen update pull requests and merge requests grouped by six repositories, two of them GitLab projects. Each row shows package and version change, update type, origin, CI status and age. A security update is at the top." width="1120" height="1368" loading="lazy">
+          <img class="only-dark" src="assets/popover-dark-en.png" alt="Popover with fourteen update pull requests and merge requests grouped by six repositories, two of them GitLab projects. Each row shows package and version change, update type, origin, CI status and age. A security update is at the top." width="1120" height="1368" loading="lazy">
+          <figcaption><span class="only-light">The list in light appearance, with sample data.</span><span class="only-dark">The list in dark appearance, with sample data.</span></figcaption>
         </figure>
       </div>
 
       <h2>What it does</h2>
       <ul class="features">
         <li>
+          <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 9.5 12.5 7.5V16.5"/><path d="M10 16.5h5"/></g></svg></span>
           <h3>One number</h3>
           <p>The menu bar shows how many update pull requests and merge requests still need your review. It disappears when there is nothing to do.</p>
         </li>
         <li>
+          <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6.5h11M9 12h11M9 17.5h11"/><circle cx="4.5" cy="6.5" r="1"/><circle cx="4.5" cy="12" r="1"/><circle cx="4.5" cy="17.5" r="1"/></g></svg></span>
           <h3>One list</h3>
           <p>All open updates from Dependabot, Renovate and your maintenance agent, grouped by repository: package, version change, update type, CI status and age. Several accounts, on GitHub, GitHub Enterprise, self-hosted GitLab and Azure DevOps in the cloud, end up in the same list. A click opens the pull request or merge request in your browser.</p>
         </li>
         <li>
+          <span class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" focusable="false"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 1.5h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></g></svg></span>
           <h3>One notification</h3>
           <p>When a security update arrives or CI turns red on an update pull request, you are told once.</p>
         </li>

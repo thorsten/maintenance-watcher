@@ -6,9 +6,19 @@
   --text: #1c1d21;
   --muted: #4d5261;
   --link: #0b4fc4;
-  --button: #1b4fd8;
-  --button-text: #ffffff;
   --border: #c9cdd6;
+  /* The colours of the app icon: its blue gradient and the green of the update arrow. */
+  --brand-top: #2f6feb;
+  --brand-bottom: #1b3fa8;
+  --brand-green: #9be28a;
+  --check: #1f7a35;
+  --accent-from: #2f6feb;
+  --accent-to: #1b3fa8;
+  --glow-blue: rgba(47, 111, 235, 0.16);
+  --glow-green: rgba(155, 226, 138, 0.18);
+  --menubar: rgba(255, 255, 255, 0.72);
+  --menubar-item: rgba(0, 0, 0, 0.1);
+  --shot-shadow: 0 1.5rem 3.5rem -1rem rgba(27, 63, 168, 0.35), 0 0.4rem 1rem rgba(16, 18, 22, 0.08);
 }
 
 /* Dark: when the system asks for it and the visitor did not choose light, or when the visitor chose dark. */
@@ -20,9 +30,15 @@
     --text: #f1f2f5;
     --muted: #b6bbc8;
     --link: #9cc0ff;
-    --button: #9cc0ff;
-    --button-text: #0b1530;
     --border: #3a3f4b;
+    --accent-from: #9cc0ff;
+    --check: #9be28a;
+    --accent-to: #9be28a;
+    --glow-blue: rgba(47, 111, 235, 0.3);
+    --glow-green: rgba(155, 226, 138, 0.1);
+    --menubar: rgba(40, 43, 51, 0.8);
+    --menubar-item: rgba(255, 255, 255, 0.16);
+    --shot-shadow: 0 1.5rem 4rem -1rem rgba(47, 111, 235, 0.45), 0 0.4rem 1rem rgba(0, 0, 0, 0.4);
   }
 }
 :root[data-theme="dark"] {
@@ -32,16 +48,27 @@
   --text: #f1f2f5;
   --muted: #b6bbc8;
   --link: #9cc0ff;
-  --button: #9cc0ff;
-  --button-text: #0b1530;
   --border: #3a3f4b;
+  --accent-from: #9cc0ff;
+  --check: #9be28a;
+  --accent-to: #9be28a;
+  --glow-blue: rgba(47, 111, 235, 0.3);
+  --glow-green: rgba(155, 226, 138, 0.1);
+  --menubar: rgba(40, 43, 51, 0.8);
+  --menubar-item: rgba(255, 255, 255, 0.16);
+  --shot-shadow: 0 1.5rem 4rem -1rem rgba(47, 111, 235, 0.45), 0 0.4rem 1rem rgba(0, 0, 0, 0.4);
 }
 
 * { box-sizing: border-box; }
 
 body {
   margin: 0;
-  background: var(--background);
+  /* A soft glow in the colours of the icon behind the top of the page. */
+  background:
+    radial-gradient(60rem 36rem at 88% -8%, var(--glow-blue), transparent 70%),
+    radial-gradient(40rem 28rem at 4% -6%, var(--glow-green), transparent 70%),
+    var(--background);
+  background-repeat: no-repeat;
   color: var(--text);
   font: 1.0625rem/1.55 -apple-system, BlinkMacSystemFont, "Helvetica Neue", Helvetica, Arial, sans-serif;
 }
@@ -115,8 +142,8 @@ address { font-style: normal; }
 .prose h1 { font-size: clamp(1.75rem, 5vw, 2.25rem); }
 .prose h2 { font-size: 1.25rem; margin-top: 2rem; }
 
-h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.15; margin: 2.5rem 0 0.75rem; }
-h2 { font-size: 1.5rem; margin: 3rem 0 0.75rem; }
+h1 { font-size: clamp(2rem, 6vw, 3rem); line-height: 1.12; letter-spacing: -0.02em; margin: 2.5rem 0 0.75rem; text-wrap: balance; }
+h2 { font-size: 1.5rem; letter-spacing: -0.01em; margin: 3rem 0 0.75rem; }
 h3 { font-size: 1.125rem; margin: 0 0 0.25rem; }
 .lead { font-size: 1.25rem; color: var(--muted); max-width: 42rem; margin: 0 0 1.5rem; }
 
@@ -124,28 +151,102 @@ h3 { font-size: 1.125rem; margin: 0 0 0.25rem; }
   display: inline-block;
   padding: 0.7rem 1.2rem;
   border-radius: 0.6rem;
-  background: var(--button);
-  color: var(--button-text);
+  /* The gradient of the app icon; white text keeps at least 4.5:1 on both ends. */
+  background: linear-gradient(180deg, var(--brand-top), var(--brand-bottom));
+  color: #ffffff;
   font-weight: 600;
   text-decoration: none;
+  box-shadow: 0 0.35rem 1rem -0.25rem rgba(27, 63, 168, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.button:hover { background: linear-gradient(180deg, #3b7af0, #1e46b8); }
+@media (prefers-reduced-motion: no-preference) {
+  .button { transition: transform 0.15s ease, box-shadow 0.15s ease; }
+  .button:hover { transform: translateY(-1px); box-shadow: 0 0.6rem 1.4rem -0.3rem rgba(27, 63, 168, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
 }
 .note { color: var(--muted); font-size: 0.95rem; margin-top: 0.6rem; }
 
-.shots {
+/* The top of the page: text on the left, the app on the right on wide screens; one above the other on narrow ones. */
+.hero {
+  margin-top: 1.5rem;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: 1.25rem;
-  margin: 2.5rem 0 0;
-  padding: 0;
+  gap: 2.5rem;
+  align-items: center;
 }
-.shots figure { margin: 0; }
-.shots img {
+.hero h1 { margin-top: 3rem; }
+@media (min-width: 52rem) {
+  .hero { grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr); gap: 3.5rem; }
+  .hero h1 { margin-top: 1rem; }
+}
+
+/* The heading's last words in the colours of the icon. */
+.accent {
+  background: linear-gradient(90deg, var(--accent-from), var(--accent-to));
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+@media (forced-colors: active) {
+  .accent { background: none; color: CanvasText; }
+}
+
+.hero-shot {
+  margin: 0 auto;
+  width: 100%;
+  max-width: 27rem;
+}
+.hero-shot img {
   display: block;
   width: 100%;
   height: auto;
   border: 1px solid var(--border);
-  border-radius: 0.75rem;
+  border-radius: 0.9rem;
+  box-shadow: var(--shot-shadow);
 }
+
+/* A drawn menu bar above the screenshot: the item with the count the app shows, opened. Decoration only. */
+.menubar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.9rem;
+  margin-bottom: 0.6rem;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 0.6rem;
+  background: var(--menubar);
+  font-size: 0.8rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.menubar-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.35rem;
+  background: var(--menubar-item);
+}
+.menubar-item svg { display: block; }
+.menubar-count {
+  min-width: 1.25rem;
+  padding: 0 0.35rem;
+  border-radius: 0.6rem;
+  background: var(--brand-green);
+  color: #10300a;
+  text-align: center;
+}
+
+/* Things shown in one appearance only: the screenshot and its caption. */
+.only-dark, .hero-shot .only-dark { display: none; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .only-light { display: none; }
+  :root:not([data-theme="light"]) img.only-dark { display: block; }
+  :root:not([data-theme="light"]) span.only-dark { display: inline; }
+}
+:root[data-theme="dark"] .only-light { display: none; }
+:root[data-theme="dark"] img.only-dark { display: block; }
+:root[data-theme="dark"] span.only-dark { display: inline; }
+
 figcaption { color: var(--muted); font-size: 0.95rem; margin-top: 0.4rem; }
 
 .features {
@@ -158,10 +259,58 @@ figcaption { color: var(--muted); font-size: 0.95rem; margin-top: 0.4rem; }
 }
 .features li {
   background: var(--surface);
-  border-radius: 0.75rem;
-  padding: 1rem 1.1rem;
+  border: 1px solid var(--border);
+  border-radius: 0.9rem;
+  padding: 1.25rem 1.25rem 1.35rem;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .features li { transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; }
+  .features li:hover {
+    transform: translateY(-3px);
+    border-color: var(--brand-top);
+    box-shadow: 0 1rem 2rem -1rem rgba(27, 63, 168, 0.45);
+  }
+}
+.features h3 { margin-top: 0.85rem; }
 .features p { margin: 0; color: var(--muted); }
+
+/* The icon of a feature: a small tile in the colours of the app icon. */
+.feature-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: 0.75rem;
+  background: linear-gradient(180deg, var(--brand-top), var(--brand-bottom));
+  color: #ffffff;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.feature-icon svg { display: block; }
+
+/* Short facts under the download button: where it works, and why it can be trusted. */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 0;
+  margin: 1.1rem 0 0;
+  list-style: none;
+  font-size: 0.875rem;
+}
+.pills li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--background);
+  color: var(--text);
+}
+.pills-trust { margin-top: 0.5rem; }
+.pills-trust li { color: var(--muted); }
+.pills-trust svg { display: block; flex: none; color: var(--check); }
 
 pre {
   background: var(--surface);
