@@ -2,6 +2,17 @@
 
 Generated from the commit history by `scripts/changelog.sh`. Do not edit by hand.
 
+## v0.8.3 (2026-12-05)
+
+### Features
+
+- **site:** show the privacy promises as a panel with checks (177882f)
+- **site:** add a hero, brand colours and feature icons to the page (e2ce460)
+
+### Fixes
+
+- distrust fork branches, return refresh findings, lose no accounts (22957a8)
+
 ## v0.8.2 (2026-12-02)
 
 ### Features
