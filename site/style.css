@@ -312,6 +312,50 @@ figcaption { color: var(--muted); font-size: 0.95rem; margin-top: 0.4rem; }
 .pills-trust li { color: var(--muted); }
 .pills-trust svg { display: block; flex: none; color: var(--check); }
 
+/* "Read-only, and private": a panel with a check per promise. */
+.trust {
+  margin-top: 3.5rem;
+  padding: 1.75rem 1.5rem 1.5rem;
+  border: 1px solid var(--border);
+  border-radius: 1.1rem;
+  background:
+    radial-gradient(40rem 18rem at 100% 0%, var(--glow-blue), transparent 70%),
+    radial-gradient(30rem 16rem at 0% 100%, var(--glow-green), transparent 70%),
+    var(--surface);
+}
+.trust h2 { margin-top: 0; }
+.trust-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  gap: 1rem 1.75rem;
+  padding: 0;
+  margin: 1.25rem 0 0;
+  list-style: none;
+}
+.trust-list li { display: flex; align-items: flex-start; gap: 0.75rem; }
+.trust-list p { margin: 0; color: var(--muted); }
+.trust-list strong { color: var(--text); }
+.trust-check {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  margin-top: 0.05rem;
+  border-radius: 50%;
+  background: var(--brand-green);
+  color: #10300a;
+}
+.trust-check svg { display: block; }
+.trust-site {
+  margin: 1.5rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
 pre {
   background: var(--surface);
   border-radius: 0.6rem;
@@ -337,6 +381,11 @@ pre {
   cursor: pointer;
 }
 .copy:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+/* On a narrow screen the command needs the whole width: the button goes below it. */
+@media (max-width: 36rem) {
+  .command pre { padding-right: 1rem; margin-bottom: 0.5rem; }
+  .copy { position: static; }
+}
 .copy-status {
   position: absolute;
   width: 1px;

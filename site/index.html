@@ -93,10 +93,28 @@
       </div>
       <p>The app updates itself and verifies every update's signature before installing it. For GitHub it signs in through the GitHub CLI (<code>gh auth login</code>) or with a read-only token that you store in the macOS keychain. For GitLab (version 18 or later, Community and Enterprise Edition) it uses a token with the <code>read_api</code> scope from the keychain. For Azure DevOps it uses a token for one organisation with the <code>Code (Read)</code> scope from the keychain.</p>
 
-      <h2>Read-only, and private</h2>
-      <p>Maintenance Watcher never writes to GitHub, GitLab or Azure DevOps: no approving, no merging, no closing, no commenting. Review and merge happen on the platform, in your browser.</p>
-      <p>It talks to the hosts of the accounts you set up, and to GitHub for its own updates, and to nothing else. There is no telemetry, no sign-up, no server of ours. Your tokens stay in the GitHub CLI or the keychain; the app's cache holds pull request and merge request metadata only.</p>
-      <p>This website sets no cookies, loads nothing from other servers and does not track you. Details are in the <a href="legal.html#privacy">privacy information</a>.</p>
+      <section class="trust" aria-labelledby="trust-heading">
+        <h2 id="trust-heading">Read-only, and private</h2>
+        <ul class="trust-list">
+          <li>
+            <span class="trust-check" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></span>
+            <p><strong>Never writes.</strong> Maintenance Watcher never writes to GitHub, GitLab or Azure DevOps: no approving, no merging, no closing, no commenting. Review and merge happen on the platform, in your browser.</p>
+          </li>
+          <li>
+            <span class="trust-check" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></span>
+            <p><strong>Talks to your hosts only.</strong> It talks to the hosts of the accounts you set up, and to GitHub for its own updates, and to nothing else.</p>
+          </li>
+          <li>
+            <span class="trust-check" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></span>
+            <p><strong>No telemetry.</strong> There is no telemetry, no sign-up, no server of ours.</p>
+          </li>
+          <li>
+            <span class="trust-check" aria-hidden="true"><svg viewBox="0 0 16 16" width="14" height="14" focusable="false"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M3.5 8.5 6.5 11.5 12.5 4.5"/></svg></span>
+            <p><strong>Tokens stay with you.</strong> Your tokens stay in the GitHub CLI or the keychain; the app's cache holds pull request and merge request metadata only.</p>
+          </li>
+        </ul>
+        <p class="trust-site">This website sets no cookies, loads nothing from other servers and does not track you. Details are in the <a href="legal.html#privacy">privacy information</a>.</p>
+      </section>
     </main>
     <footer>
       <ul>
