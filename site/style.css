@@ -176,6 +176,17 @@ p code {
   .button { transition: transform 0.15s ease, box-shadow 0.15s ease; }
   .button:hover { transform: translateY(-1px); box-shadow: 0 0.6rem 1.4rem -0.3rem rgba(27, 63, 168, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
 }
+.actions { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+/* The second button: an outline, so the download stays the first choice. */
+.button.button-secondary {
+  background: var(--background);
+  color: var(--text);
+  border: 1px solid var(--border);
+  box-shadow: none;
+  padding: calc(0.7rem - 1px) calc(1.2rem - 1px);
+}
+.button.button-secondary:hover { background: var(--surface); border-color: var(--link); box-shadow: none; }
+
 .note { color: var(--muted); font-size: 0.95rem; margin-top: 0.6rem; }
 
 /* The top of the page: text on the left, the app on the right on wide screens; one above the other on narrow ones. */
@@ -394,6 +405,7 @@ pre {
   font-size: 0.9rem;
   cursor: pointer;
 }
+.copy:hover { background: var(--surface); }
 .copy:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
 /* On a narrow screen the command needs the whole width: the button goes below it. */
 @media (max-width: 36rem) {
@@ -418,3 +430,21 @@ footer {
   font-size: 0.95rem;
 }
 footer ul { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; padding: 0; margin: 0 0 0.75rem; list-style: none; }
+
+/* Motion, for those who have not asked their system for less: the top of the page comes in once, and the
+   small controls answer the pointer. Without motion everything is simply there. */
+@media (prefers-reduced-motion: no-preference) {
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(0.9rem); }
+    to { opacity: 1; transform: none; }
+  }
+  .hero-text > * { animation: rise 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .hero-text > :nth-child(2) { animation-delay: 0.06s; }
+  .hero-text > :nth-child(3) { animation-delay: 0.12s; }
+  .hero-text > :nth-child(n+4) { animation-delay: 0.18s; }
+  .hero-shot { animation: rise 0.8s 0.15s cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+
+  .icon-button, .copy, .button.button-secondary, .pills li { transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease; }
+  .icon-button:hover { transform: translateY(-1px); }
+  .icon-button:active, .button:active { transform: translateY(0); }
+}

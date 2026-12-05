@@ -7,6 +7,18 @@
     <meta name="referrer" content="no-referrer">
     <title>Maintenance Watcher: your open dependency updates in the menu bar</title>
     <meta name="description" content="A read-only macOS menu bar app that shows every open dependency-update pull request and merge request across your GitHub, GitLab and Azure DevOps repositories and how many wait for your review.">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#101216" media="(prefers-color-scheme: dark)">
+    <!-- The card a link to this page gets when shared. Absolute addresses, because the card is built elsewhere. -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://thorsten.github.io/maintenance-watcher/">
+    <meta property="og:title" content="Maintenance Watcher: your open dependency updates in the menu bar">
+    <meta property="og:description" content="A read-only macOS menu bar app for every open dependency-update pull request and merge request on GitHub, GitLab and Azure DevOps.">
+    <meta property="og:image" content="https://thorsten.github.io/maintenance-watcher/assets/og-image.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Maintenance Watcher: your open dependency updates, in the menu bar. Beside it the app's list of update pull requests in dark appearance.">
+    <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="assets/app-icon.svg" type="image/svg+xml">
     <link rel="stylesheet" href="style.css">
     <script src="theme.js"></script>
@@ -34,7 +46,7 @@
         <div class="hero-text">
           <h1>Your open dependency updates, <span class="accent">in the menu bar</span></h1>
           <p class="lead">Maintenance Watcher shows every open dependency-update pull request and merge request across your GitHub, GitLab and Azure DevOps repositories, and how many of them wait for your review. It only reads.</p>
-          <p><a class="button" href="https://github.com/thorsten/maintenance-watcher/releases/latest">Download for macOS</a></p>
+          <p class="actions"><a class="button" href="https://github.com/thorsten/maintenance-watcher/releases/latest">Download for macOS</a> <a class="button button-secondary" href="https://github.com/thorsten/maintenance-watcher">View on GitHub</a></p>
           <p class="note">Version @VERSION@. Requires macOS 26 or later on Apple silicon.</p>
           <ul class="pills" aria-label="Works with">
             <li>GitHub</li>
